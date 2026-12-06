@@ -2,11 +2,7 @@ import { HttpClient } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 
 import { ApplicationSettingsParameter } from 'src/app/shared/definitions/applicationSettings.definitions';
-import {
-	ApplicationParameterDto,
-	ApplicationParameterModificationDto,
-	ApplicationParametersDto
-} from 'src/app/shared/definitions/dtos.definitions';
+import { ApplicationParameterDto, ApplicationParametersDto } from 'src/app/shared/definitions/dtos.definitions';
 import { ApplicationSettingsParameterBase } from 'src/app/shared/models/applicationSettings/applicationSettingsParameterBase.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { ApplicationSettingsMapper } from 'src/app/shared/utils/mappers/applicationSettingsMapper.utils';
@@ -43,23 +39,9 @@ export class ApplicationSettingsDataAccessService {
 	 * @returns Los parámetros con su valor actual; se descartan los que el front no conoce.
 	 */
 	public GetAll(): Observable<ApplicationSettingsParameterBase[]> {
-		return this._Http.get<ApplicationParametersDto>(this._BaseUrl).pipe(
-			map((dto: ApplicationParametersDto): ApplicationSettingsParameterBase[] => {
-				const result: ApplicationSettingsParameterBase[] = [];
-
-				for (const item of dto.parameters) {
-					const parameter: ApplicationSettingsParameterBase | null = ApplicationSettingsMapper.ToModel(item);
-
-					if (!CheckUtils.IsNull(parameter)) {
-						result.push(parameter);
-					} else {
-						// Ya se ha avisado en el mapper
-					}
-				}
-
-				return result;
-			})
-		);
+		return this._Http
+			.get<ApplicationParametersDto>(this._BaseUrl)
+			.pipe(map((dto: ApplicationParametersDto): ApplicationSettingsParameterBase[] => ApplicationSettingsMapper.ToModels(dto)));
 	}
 
 	/**
@@ -69,23 +51,22 @@ export class ApplicationSettingsDataAccessService {
 	 * @returns El parámetro modificado; la petición falla (400) si el valor no es válido, o (403) si el rol no permite modificarlo.
 	 */
 	public Update(parameter: ApplicationSettingsParameter, value: string): Observable<ApplicationSettingsParameterBase> {
-		const body: ApplicationParameterModificationDto = { value: value };
+		return this._Http
+			.put<ApplicationParameterDto>(`${this._BaseUrl}/${parameter}`, ApplicationSettingsMapper.ToModificationDto(value))
+			.pipe(
+				map((dto: ApplicationParameterDto): ApplicationSettingsParameterBase => {
+					const result: ApplicationSettingsParameterBase | null = ApplicationSettingsMapper.ToModel(dto);
 
-		return this._Http.put<ApplicationParameterDto>(`${this._BaseUrl}/${parameter}`, body).pipe(
-			map((dto: ApplicationParameterDto): ApplicationSettingsParameterBase => {
-				const result: ApplicationSettingsParameterBase | null = ApplicationSettingsMapper.ToModel(dto);
+					if (CheckUtils.IsNull(result)) {
+						// El mapper ya ha avisado de cuál es el parámetro
+						throw new Error('ApplicationSettingsDataAccessService.Update() => el API devolvió un parámetro desconocido');
+					} else {
+						// Parámetro conocido
+					}
 
-				if (CheckUtils.IsNull(result)) {
-					throw new Error(
-						'ApplicationSettingsDataAccessService.Update() => el API devolvió un parámetro desconocido: ' + dto.type
-					);
-				} else {
-					// Parámetro conocido
-				}
-
-				return result;
-			})
-		);
+					return result;
+				})
+			);
 	}
 
 	//#endregion PUBLIC METHODS

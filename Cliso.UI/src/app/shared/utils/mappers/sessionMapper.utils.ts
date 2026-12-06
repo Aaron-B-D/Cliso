@@ -1,4 +1,4 @@
-import { SessionDto } from 'src/app/shared/definitions/dtos.definitions';
+import { LoginDto, SessionDto } from 'src/app/shared/definitions/dtos.definitions';
 import { Permission } from 'src/app/shared/definitions/user.definitions';
 import { Session } from 'src/app/shared/models/session/session.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
@@ -7,6 +7,16 @@ import { UserMapper } from 'src/app/shared/utils/mappers/userMapper.utils';
 /** Convierte la sesión entre el formato del API y la clase del front. */
 export class SessionMapper {
 	//#region PUBLIC STATIC METHODS
+
+	/**
+	 * Convierte las credenciales en lo que espera el API para iniciar sesión.
+	 * @param nick Alias del usuario.
+	 * @param password Contraseña en texto plano.
+	 * @returns Las credenciales para el API.
+	 */
+	public static ToLoginDto(nick: string, password: string): LoginDto {
+		return { nick: nick, password: password };
+	}
 
 	/**
 	 * Convierte la sesión que envía el API en una sesión del front.

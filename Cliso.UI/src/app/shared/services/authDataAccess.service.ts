@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { map, Observable, timeout } from 'rxjs';
 
-import { LoginDto, SessionDto } from 'src/app/shared/definitions/dtos.definitions';
+import { SessionDto } from 'src/app/shared/definitions/dtos.definitions';
 import { Session } from 'src/app/shared/models/session/session.models';
 import { SessionMapper } from 'src/app/shared/utils/mappers/sessionMapper.utils';
 
@@ -57,9 +57,9 @@ export class AuthDataAccessService {
 	 * @returns La sesión abierta; la petición falla (401) si las credenciales no son correctas, o (429) si hay demasiados intentos.
 	 */
 	public Login(nick: string, password: string): Observable<Session> {
-		const body: LoginDto = { nick: nick, password: password };
-
-		return this._Http.post<SessionDto>(`${this._BaseUrl}/login`, body).pipe(map((dto: SessionDto) => SessionMapper.ToModel(dto)));
+		return this._Http
+			.post<SessionDto>(`${this._BaseUrl}/login`, SessionMapper.ToLoginDto(nick, password))
+			.pipe(map((dto: SessionDto) => SessionMapper.ToModel(dto)));
 	}
 
 	/**

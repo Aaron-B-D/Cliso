@@ -1,10 +1,15 @@
-import { ApplicationParameterDto } from 'src/app/shared/definitions/dtos.definitions';
+import {
+	ApplicationParameterDto,
+	ApplicationParameterModificationDto,
+	ApplicationParametersDto
+} from 'src/app/shared/definitions/dtos.definitions';
 import { ApplicationSettingsParameter } from 'src/app/shared/definitions/applicationSettings.definitions';
 import { ApplicationSettingsParameterBase } from 'src/app/shared/models/applicationSettings/applicationSettingsParameterBase.models';
 import { BimModelsDirectorySettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelsDirectorySettingsParameter.models';
 import { BimModelsRefreshIntervalSettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelsRefreshIntervalSettingsParameter.models';
 import { LanguageSettingsParameter } from 'src/app/shared/models/applicationSettings/languageSettingsParameter.models';
 import { SessionTimeoutSettingsParameter } from 'src/app/shared/models/applicationSettings/sessionTimeoutSettingsParameter.models';
+import { CheckUtils } from 'src/app/shared/utils/check.utils';
 
 /** Convierte los parámetros de la aplicación entre el formato del API y la clase propia de cada parámetro del front. */
 export class ApplicationSettingsMapper {
@@ -40,6 +45,36 @@ export class ApplicationSettingsMapper {
 		}
 
 		return result;
+	}
+
+	/**
+	 * Convierte los parámetros que envía el API en las clases propias de cada parámetro.
+	 * @param dto Parámetros tal y como los envía el API.
+	 * @returns Los parámetros conocidos; se descartan los que el front no conoce (ya se avisa por consola).
+	 */
+	public static ToModels(dto: ApplicationParametersDto): ApplicationSettingsParameterBase[] {
+		const result: ApplicationSettingsParameterBase[] = [];
+
+		for (const item of dto.parameters) {
+			const parameter: ApplicationSettingsParameterBase | null = ApplicationSettingsMapper.ToModel(item);
+
+			if (!CheckUtils.IsNull(parameter)) {
+				result.push(parameter);
+			} else {
+				// Ya se ha avisado en ToModel
+			}
+		}
+
+		return result;
+	}
+
+	/**
+	 * Convierte el valor nuevo de un parámetro en lo que espera el API para modificarlo.
+	 * @param value Valor nuevo, como texto.
+	 * @returns La modificación para el API.
+	 */
+	public static ToModificationDto(value: string): ApplicationParameterModificationDto {
+		return { value: value };
 	}
 
 	//#endregion PUBLIC STATIC METHODS
