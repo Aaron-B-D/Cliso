@@ -114,7 +114,7 @@ Si se rompe alguna regla, no se guarda y se muestra:
   `←` para volver. El pie sigue fijo abajo, con los mismos iconos que en escritorio.
 - **Paneles de la barra en móvil:** *Edición* se expande dentro del menú desplegable (acordeón) y *Cerrar sesión* va
   al final, junto al usuario.
-- **Home en móvil:** fichas en una columna y paneles de visualización apilados a ancho completo.
+- **Home en móvil:** fichas en una columna; en el modelo abierto, el visor a pantalla completa y el panel de visualizaciones y piezas sobre su parte inferior, plegable.
 - Los diagramas móviles son páginas «(móvil)» de cada `.drawio`, de ≈ 360 px, y sirven de referencia de responsividad.
 
 ## Pantallas
@@ -226,10 +226,24 @@ Editor de los usuarios, con la estructura de los editores, con estas diferencias
 ### Home (diagrama «Home»)
 
 Catálogo de modelos en fichas, cada una con sus visualizaciones como etiquetas, y un único buscador de modelos y
-visualizaciones. Clic en la ficha abre el modelo con todas sus visualizaciones; clic en una etiqueta (o en un
-resultado de visualización del buscador) lo abre mostrando solo esa. Es una misma pantalla con más o menos etiquetas
-encendidas: una barra de etiquetas muestra/oculta cada visualización y la ✕ del panel la oculta. Pendiente: la
-disposición de los paneles en escritorio (en móvil, apilados).
+visualizaciones. Clic en la ficha abre el modelo general, sin ninguna visualización elegida; clic en una etiqueta (o en
+un resultado de visualización del buscador) lo abre con esa visualización ya elegida. Es una misma pantalla (el modelo
+abierto) con una visualización elegida o sin ella.
+
+**Visibilidad de las visualizaciones (decidido):** una visualización pública lleva el icono *compartir* (`share`) y una
+privada el icono *candado* (`lock`), tanto en las etiquetas del catálogo como en el panel del modelo abierto y en la
+lista del editor de visualizaciones. Las de otros usuarios que se pueden ver son siempre públicas.
+
+**Visualizaciones del modelo abierto (decidido):** el visor lleva integrado un panel plegable —flota sobre su borde
+derecho y, en móvil, sobre su parte inferior— que empieza plegado y se abre y cierra con un botón de la barra de
+herramientas. Tiene dos pestañas, *Visualizaciones* y *Piezas*. *Visualizaciones* lista las del modelo en dos grupos que no se mezclan, «Mías» (las del usuario conectado, sean
+o no públicas) y «Compartidas por otros» (las públicas de otros usuarios), con las mismas fichas que la lista del
+editor. Un clic en una ficha elige esa visualización —solo una a la vez— sin salir de la pantalla, y un clic en la
+elegida vuelve al modelo general. Mientras se cargan sus piezas, la ficha elegida y el visor muestran una barra de
+progreso y las demás fichas siguen activas (elegir otra cancela la carga). *Piezas* está desactivada hasta que la
+visualización elegida termina de cargar y es el mismo panel de piezas del editor, en solo lectura. La visualización
+elegida se guarda con la configuración del modelo y se recupera al recargar la página. En móvil el visor va arriba y el
+panel apilado debajo.
 
 **Abrir un modelo (decidido):** al pulsar una ficha se pide confirmación («¿Abrir el modelo…?»); al aceptar, el visor 3D
 del modelo **sustituye al catálogo en la misma pantalla**, con el nombre del modelo y un botón «← Volver a la lista»

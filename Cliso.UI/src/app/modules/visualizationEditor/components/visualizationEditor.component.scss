@@ -43,6 +43,13 @@
 	padding: var(--space-4);
 }
 
+// Todo el alto del detalle menos la cabecera de las pestañas (3 rem en Material) y un margen: el visor ocupa ese alto sin que
+// haya que desplazar la pestaña
+.ve_pieces {
+	height: calc(100cqh - 3.25rem);
+	padding-block: var(--space-4) 0;
+}
+
 .ve_observations {
 	height: max(4rem, calc((100cqh - 18rem) * 0.55));
 	resize: none;

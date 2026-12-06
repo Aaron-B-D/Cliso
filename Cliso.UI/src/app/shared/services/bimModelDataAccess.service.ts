@@ -1,9 +1,15 @@
-import { HttpClient, HttpEvent, HttpHeaders, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { HttpClient, HttpEvent, HttpEventType, HttpHeaders, HttpParams } from '@angular/common/http';
+import { map, Observable } from 'rxjs';
 
 import { BimModelDto } from 'src/app/shared/definitions/dtos.definitions';
+import { BimModel } from 'src/app/shared/models/bimModel/bimModel.models';
+import { CheckUtils } from 'src/app/shared/utils/check.utils';
+import { BimModelMapper } from 'src/app/shared/utils/mappers/bimModelMapper.utils';
 
-/** Llamadas al API de los modelos BIM. Cada llamada devuelve el `Observable` de `HttpClient`. */
+/**
+ * Llamadas al API de los modelos BIM. Cada llamada devuelve el `Observable` de `HttpClient`, con lo que responde el API ya
+ * convertido a `BimModel` en cuanto llega: el JSON del API no sale de esta clase.
+ */
 export class BimModelDataAccessService {
 	//#region PRIVATE PROPERTIES
 
@@ -35,8 +41,10 @@ export class BimModelDataAccessService {
 	 * @param model Datos del modelo.
 	 * @returns El modelo creado, con su identificador.
 	 */
-	public Add(model: BimModelDto): Observable<BimModelDto> {
-		return this._Http.post<BimModelDto>(this._BaseUrl, model);
+	public Add(model: BimModel): Observable<BimModel> {
+		return this._Http
+			.post<BimModelDto>(this._BaseUrl, BimModelMapper.ToDto(model))
+			.pipe(map((dto: BimModelDto): BimModel => BimModelMapper.ToModel(dto)));
 	}
 
 	/**
@@ -56,16 +64,20 @@ export class BimModelDataAccessService {
 	 * @param id Identificador del modelo.
 	 * @returns El modelo.
 	 */
-	public Get(id: number): Observable<BimModelDto> {
-		return this._Http.get<BimModelDto>(`${this._BaseUrl}/${id}`);
+	public Get(id: number): Observable<BimModel> {
+		return this._Http
+			.get<BimModelDto>(`${this._BaseUrl}/${id}`)
+			.pipe(map((dto: BimModelDto): BimModel => BimModelMapper.ToModel(dto)));
 	}
 
 	/**
 	 * Obtiene todos los modelos BIM activos.
 	 * @returns Los modelos.
 	 */
-	public GetAll(): Observable<BimModelDto[]> {
-		return this._Http.get<BimModelDto[]>(this._BaseUrl);
+	public GetAll(): Observable<BimModel[]> {
+		return this._Http
+			.get<BimModelDto[]>(this._BaseUrl)
+			.pipe(map((dtos: BimModelDto[]): BimModel[] => dtos.map((dto: BimModelDto): BimModel => BimModelMapper.ToModel(dto))));
 	}
 
 	/**
@@ -87,16 +99,18 @@ export class BimModelDataAccessService {
 	 * @param file Fichero IFC.
 	 * @returns Los eventos de la subida; el último trae el modelo con el nombre del fichero ya actualizado.
 	 */
-	public SetContent(id: number, file: File): Observable<HttpEvent<BimModelDto>> {
+	public SetContent(id: number, file: File): Observable<HttpEvent<BimModel>> {
 		const params: HttpParams = new HttpParams().set('file_name', file.name);
 		const headers: HttpHeaders = new HttpHeaders().set('Content-Type', 'application/octet-stream');
 
-		return this._Http.put<BimModelDto>(`${this._BaseUrl}/${id}/content`, file, {
-			headers: headers,
-			observe: 'events',
-			params: params,
-			reportProgress: true
-		});
+		return this._Http
+			.put<BimModelDto>(`${this._BaseUrl}/${id}/content`, file, {
+				headers: headers,
+				observe: 'events',
+				params: params,
+				reportProgress: true
+			})
+			.pipe(map((event: HttpEvent<BimModelDto>): HttpEvent<BimModel> => BimModelDataAccessService.toModelEvent(event)));
 	}
 
 	/**
@@ -105,9 +119,33 @@ export class BimModelDataAccessService {
 	 * @param model Nuevos datos del modelo.
 	 * @returns El modelo modificado.
 	 */
-	public Update(id: number, model: BimModelDto): Observable<BimModelDto> {
-		return this._Http.put<BimModelDto>(`${this._BaseUrl}/${id}`, model);
+	public Update(id: number, model: BimModel): Observable<BimModel> {
+		return this._Http
+			.put<BimModelDto>(`${this._BaseUrl}/${id}`, BimModelMapper.ToDto(model))
+			.pipe(map((dto: BimModelDto): BimModel => BimModelMapper.ToModel(dto)));
 	}
 
 	//#endregion PUBLIC METHODS
+
+	//#region PRIVATE STATIC METHODS
+
+	/**
+	 * Convierte un evento de la subida: la respuesta final lleva el modelo ya convertido; los de progreso pasan como están.
+	 * @param event Evento recibido del API.
+	 * @returns El mismo evento, con el modelo del front si era la respuesta.
+	 */
+	private static toModelEvent(event: HttpEvent<BimModelDto>): HttpEvent<BimModel> {
+		// Un evento de progreso no lleva modelo: pasa como llegó
+		let result: HttpEvent<BimModel> = event as HttpEvent<BimModel>;
+
+		if (event.type === HttpEventType.Response) {
+			result = event.clone({ body: CheckUtils.IsNull(event.body) ? null : BimModelMapper.ToModel(event.body) });
+		} else {
+			// No es la respuesta final: no hay nada que convertir
+		}
+
+		return result;
+	}
+
+	//#endregion PRIVATE STATIC METHODS
 }

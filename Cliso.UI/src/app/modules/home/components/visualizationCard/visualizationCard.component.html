@@ -1,0 +1,26 @@
+<mat-card class="homeVisualizationCardDir" appearance="outlined">
+	<button class="hvc_button"
+		type="button"
+		matTooltip="{{ OPEN_TOOLTIP }}"
+		(click)="OnCardClicked()"
+	>
+		<span class="hvc_cover">
+			<img class="hvc_image" alt="" [src]="CoverIcon" />
+		</span>
+		<span class="hvc_text">
+			<span class="hvc_name">{{ Item.Visualization.Name }}</span>
+			<span class="hvc_model">{{ Item.ModelText }}</span>
+			<span class="hvc_description">{{ Item.Visualization.Description }}</span>
+			<span class="hvc_visibility">
+				<img class="hvc_icon" alt="" [src]="Item.IconUrl" />
+				<span>{{ Item.IconText }}</span>
+			</span>
+		</span>
+	</button>
+	<footer class="hvc_footer">
+		<button class="hvc_footer_button" mat-stroked-button type="button"
+			matTooltip="{{ VIEW_MODEL_TOOLTIP }}"
+			(click)="OnModelClicked()"
+		>{{ VIEW_MODEL_TEXT }}</button>
+	</footer>
+</mat-card>

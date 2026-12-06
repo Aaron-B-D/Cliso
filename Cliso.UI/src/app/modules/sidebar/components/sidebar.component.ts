@@ -23,6 +23,7 @@ import { ErrorUtils } from 'src/app/shared/utils/error.utils';
 import { HttpRequestCanceller } from 'src/app/shared/utils/httpRequestCanceller.utils';
 import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
+import { LocalStorageManager } from 'src/app/shared/utils/localStorage/localStorageManager.utils';
 import { RequestUtils } from 'src/app/shared/utils/request.utils';
 import { LoggedUserManager } from 'src/app/shared/utils/session/loggedUserManager.utils';
 import { SessionManager } from 'src/app/shared/utils/session/sessionManager.utils';
@@ -279,6 +280,8 @@ export class SidebarComponent implements OnDestroy, OnInit {
 
 			if (result.Success) {
 				SessionManager.SetCurrentSession(null);
+				// El modelo que se tenía abierto en Home es de este usuario: no se recupera al entrar otro
+				LocalStorageManager.ClearLastBimModelConfiguration();
 				await this._Router.navigateByUrl('/' + AppRoute.LOGIN);
 			} else {
 				// Petición cancelada: no hay nada que hacer

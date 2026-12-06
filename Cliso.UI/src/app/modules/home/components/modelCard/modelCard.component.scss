@@ -1,0 +1,108 @@
+// La ficha es una tarjeta vertical: portada arriba y texto debajo. Al pasar el ratón se marca su borde
+.homeModelCardDir {
+	height: 100%;
+	overflow: hidden; // Recorta la portada a las esquinas redondeadas de la tarjeta
+
+	&:hover {
+		border-color: var(--color-muted);
+	}
+}
+
+.hmc_button {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	display: flex;
+	flex: 1; // Ocupa el alto que deja el pie, para que las fichas de una fila midan lo mismo
+	flex-direction: column;
+	font: inherit;
+	padding: 0;
+	text-align: start;
+	width: 100%;
+}
+
+// Portada: hasta que el modelo tenga imagen propia, un fondo de superficie con el icono grande
+.hmc_cover {
+	align-items: center;
+	aspect-ratio: 16 / 9;
+	background-color: var(--color-surface);
+	border-block-end: var(--border);
+	display: flex;
+	justify-content: center;
+	width: 100%;
+
+	.homeModelCardDir:hover & {
+		background-color: var(--color-hover);
+	}
+}
+
+.hmc_description {
+	color: var(--color-muted);
+	font-size: var(--font-size-small);
+	// Descripción larga: se recorta a tres líneas para que todas las fichas tengan un alto parecido
+	-webkit-box-orient: vertical;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
+// Pie con el botón de las visualizaciones del modelo
+.hmc_footer {
+	display: flex;
+	padding: 0 var(--space-4) var(--space-4);
+}
+
+// El botón ocupa toda la línea del pie
+.hmc_footer_button {
+	flex: 1;
+	min-height: var(--touch-target);
+}
+
+.hmc_image {
+	height: 4rem;
+	opacity: 0.5;
+	width: 4rem;
+}
+
+.hmc_name {
+	color: var(--color-white);
+	font-size: var(--font-size-h3);
+	font-weight: 700;
+	// Nombre largo: una línea con puntos suspensivos (el tooltip de la ficha lo muestra entero)
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+// Panel flotante con las visualizaciones: sobre --color-surface y con scroll si son muchas
+.hmc_panel {
+	background-color: var(--color-surface);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-1);
+	list-style: none;
+	margin: 0;
+	max-height: 50dvh;
+	max-width: calc(100vw - 2rem); // Nunca más ancho que la pantalla
+	min-width: 14rem;
+	overflow: auto; // Muchas visualizaciones: se desplazan dentro del panel
+	padding: var(--space-2);
+}
+
+.hmc_panel_item {
+	justify-content: flex-start;
+	min-height: var(--touch-target);
+	width: 100%;
+}
+
+.hmc_text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	// Sin esto el texto largo ensancha la ficha en vez de recortarse
+	min-width: 0;
+	padding: var(--space-4);
+}

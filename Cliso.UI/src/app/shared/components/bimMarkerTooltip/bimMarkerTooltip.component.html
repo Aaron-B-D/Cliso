@@ -1,0 +1,25 @@
+@if (IsVisible) {
+	<aside class="bmt_tooltip"
+		[style.bottom.px]="Bottom"
+		[style.left.px]="Left"
+		[style.max-height.px]="MaxHeight"
+		[style.max-width.px]="MaxWidth"
+		[style.right.px]="Right"
+		[style.top.px]="Top"
+		(pointerenter)="OnPointerEnter()"
+		(pointerleave)="OnPointerLeave()"
+	>
+		@if (HasTitle) {
+			<p class="bmt_title">{{ Title }}</p>
+		}
+		@if (HasDescription) {
+			<p class="bmt_description">{{ Description }}</p>
+		}
+		@if (HasLink) {
+			<a class="bmt_link" rel="noopener noreferrer"
+				[href]="LinkUrl"
+				[target]="LinkTarget"
+			>{{ LinkUrl }}</a>
+		}
+	</aside>
+}

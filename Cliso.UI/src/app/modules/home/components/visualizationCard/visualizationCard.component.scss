@@ -1,0 +1,108 @@
+// La ficha es una tarjeta vertical, igual que la de un modelo: portada arriba y texto debajo. Al pasar el ratón se marca su borde
+.homeVisualizationCardDir {
+	height: 100%;
+	overflow: hidden; // Recorta la portada a las esquinas redondeadas de la tarjeta
+
+	&:hover {
+		border-color: var(--color-muted);
+	}
+}
+
+.hvc_button {
+	background: none;
+	border: 0;
+	color: inherit;
+	cursor: pointer;
+	display: flex;
+	flex-direction: column;
+	flex: 1; // Ocupa el alto que deja el pie, para que las fichas de una fila midan lo mismo
+	font: inherit;
+	padding: 0;
+	text-align: start;
+	width: 100%;
+}
+
+// Pie con el botón que lleva al modelo
+.hvc_footer {
+	display: flex;
+	padding: 0 var(--space-4) var(--space-4);
+}
+
+.hvc_cover {
+	align-items: center;
+	aspect-ratio: 16 / 9;
+	background-color: var(--color-surface);
+	border-block-end: var(--border);
+	display: flex;
+	justify-content: center;
+	width: 100%;
+
+	.homeVisualizationCardDir:hover & {
+		background-color: var(--color-hover);
+	}
+}
+
+.hvc_description {
+	color: var(--color-muted);
+	font-size: var(--font-size-small);
+	// Descripción larga: se recorta a tres líneas para que todas las fichas tengan un alto parecido
+	-webkit-box-orient: vertical;
+	display: -webkit-box;
+	-webkit-line-clamp: 3;
+	line-clamp: 3;
+	overflow: hidden;
+	overflow-wrap: anywhere;
+}
+
+// El botón ocupa toda la línea del pie
+.hvc_footer_button {
+	flex: 1;
+	min-height: var(--touch-target);
+}
+
+.hvc_icon {
+	height: 1rem;
+	opacity: 0.7;
+	width: 1rem;
+}
+
+.hvc_image {
+	height: 4rem;
+	opacity: 0.5;
+	width: 4rem;
+}
+
+.hvc_model {
+	color: var(--color-muted);
+	font-size: var(--font-size-small);
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hvc_name {
+	color: var(--color-white);
+	font-size: var(--font-size-h3);
+	font-weight: 700;
+	// Nombre largo: una línea con puntos suspensivos (el tooltip de la ficha lo muestra entero)
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.hvc_text {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	// Sin esto el texto largo ensancha la ficha en vez de recortarse
+	min-width: 0;
+	padding: var(--space-4);
+}
+
+.hvc_visibility {
+	align-items: center;
+	color: var(--color-muted);
+	display: flex;
+	font-size: var(--font-size-small);
+	gap: var(--space-2);
+}

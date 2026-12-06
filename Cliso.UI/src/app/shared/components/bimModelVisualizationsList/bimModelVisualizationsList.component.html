@@ -1,0 +1,33 @@
+<div class="bimModelVisualizationsListDir">
+	@if (IsLoading) {
+		<div class="bmvl_loading">
+			<p class="bmvl_empty">{{ LOADING_TEXT }}</p>
+			<mat-progress-bar mode="indeterminate"></mat-progress-bar>
+		</div>
+	} @else if (HasItems) {
+		@for (group of Groups; track group.Title) {
+			<section class="bmvl_group">
+				<h3 class="bmvl_group_title">{{ group.Title }}</h3>
+				<ul class="bmvl_list">
+					@for (row of group.Rows; track row.Item.Visualization.Id) {
+						<li class="bmvl_row">
+							<app-editor-card
+								[IconText]="row.Item.IconText"
+								[IconUrl]="row.Item.IconUrl"
+								[IsSelected]="row.Item.IsSelected"
+								[Subtitle]="row.Item.Visualization.Description"
+								[Title]="row.Item.Visualization.Name"
+								(clicked)="OnVisualizationClicked(row.Item.Visualization)"
+							/>
+							@if (row.IsLoading) {
+								<mat-progress-bar mode="indeterminate"></mat-progress-bar>
+							}
+						</li>
+					}
+				</ul>
+			</section>
+		}
+	} @else {
+		<p class="bmvl_empty">{{ NO_ITEMS_TEXT }}</p>
+	}
+</div>

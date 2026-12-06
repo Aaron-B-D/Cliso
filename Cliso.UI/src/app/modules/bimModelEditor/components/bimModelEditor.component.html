@@ -42,76 +42,84 @@
 	</div>
 	<div class="bme_detail" editorDetail>
 		@if (HasDetail) {
-			<mat-tab-group class="bme_tabs"
-				[selectedIndex]="TabIndex"
-				(selectedIndexChange)="OnTabIndexChanged($event)"
+			<nav class="bme_tabs" mat-tab-nav-bar
+				[tabPanel]="tabPanel"
 			>
-				<mat-tab label="{{ GENERAL_TEXT }}">
-					<div class="bme_general">
-						<mat-form-field appearance="outline" subscriptSizing="dynamic">
-							<mat-label>{{ NAME_TEXT }}</mat-label>
-							<input matInput
-								[appInvalid]="NameInvalid"
-								[appReadOnly]="IsReadOnly"
-								[ngModel]="Draft.Name"
-								(ngModelChange)="OnNameChanged($event)"
+				@for (tab of Tabs; track tab.Id) {
+					<button mat-tab-link type="button"
+						[active]="tab.IsSelected"
+						(click)="OnTabSelected(tab.Id)"
+					>{{ tab.Text }}</button>
+				}
+			</nav>
+			<mat-tab-nav-panel #tabPanel>
+				<div class="bme_general"
+					[hidden]="IsGeneralHidden"
+				>
+					<mat-form-field appearance="outline" subscriptSizing="dynamic">
+						<mat-label>{{ NAME_TEXT }}</mat-label>
+						<input matInput
+							[appInvalid]="NameInvalid"
+							[appReadOnly]="IsReadOnly"
+							[ngModel]="Draft.Name"
+							(ngModelChange)="OnNameChanged($event)"
+						/>
+					</mat-form-field>
+					<mat-form-field appearance="outline" subscriptSizing="dynamic">
+						<mat-label>{{ DESCRIPTION_TEXT }}</mat-label>
+						<textarea class="bme_description" matInput
+							[appReadOnly]="IsReadOnly"
+							[ngModel]="Draft.Description"
+							(ngModelChange)="OnDescriptionChanged($event)"
+						></textarea>
+					</mat-form-field>
+					<mat-form-field appearance="outline" subscriptSizing="dynamic">
+						<mat-label>{{ OBSERVATIONS_TEXT }}</mat-label>
+						<textarea class="bme_observations" matInput
+							[appReadOnly]="IsReadOnly"
+							[ngModel]="Draft.Observations"
+							(ngModelChange)="OnObservationsChanged($event)"
+						></textarea>
+					</mat-form-field>
+					@if (IsEditing) {
+						<label class="bme_drop"
+							(dragover)="OnFileDragOver($event)"
+							(drop)="OnFileDropped($event)"
+						>
+							<input class="bme_drop_input" type="file"
+								[attr.accept]="FILE_EXTENSION"
+								(change)="OnFileSelected($event)"
 							/>
-						</mat-form-field>
-						<mat-form-field appearance="outline" subscriptSizing="dynamic">
-							<mat-label>{{ DESCRIPTION_TEXT }}</mat-label>
-							<textarea class="bme_description" matInput
-								[appReadOnly]="IsReadOnly"
-								[ngModel]="Draft.Description"
-								(ngModelChange)="OnDescriptionChanged($event)"
-							></textarea>
-						</mat-form-field>
-						<mat-form-field appearance="outline" subscriptSizing="dynamic">
-							<mat-label>{{ OBSERVATIONS_TEXT }}</mat-label>
-							<textarea class="bme_observations" matInput
-								[appReadOnly]="IsReadOnly"
-								[ngModel]="Draft.Observations"
-								(ngModelChange)="OnObservationsChanged($event)"
-							></textarea>
-						</mat-form-field>
-						@if (IsEditing) {
-							<label class="bme_drop"
-								(dragover)="OnFileDragOver($event)"
-								(drop)="OnFileDropped($event)"
-							>
-								<input class="bme_drop_input" type="file"
-									[attr.accept]="FILE_EXTENSION"
-									(change)="OnFileSelected($event)"
-								/>
-								<span>{{ DROP_FILE_TEXT }}</span>
-								<span class="bme_info">{{ PendingFileText }}</span>
-							</label>
-						}
-						@if (ShowUpload) {
-							<p class="bme_info">{{ UploadText }}</p>
-							<mat-progress-bar mode="determinate"
-								[value]="UploadPercent"
-							></mat-progress-bar>
+							<span>{{ DROP_FILE_TEXT }}</span>
+							<span class="bme_info">{{ PendingFileText }}</span>
+						</label>
+					}
+					@if (ShowUpload) {
+						<p class="bme_info">{{ UploadText }}</p>
+						<mat-progress-bar mode="determinate"
+							[value]="UploadPercent"
+						></mat-progress-bar>
+					}
+				</div>
+				<!-- El visor arrastra el motor 3D: se crea al abrir por primera vez esta pestaña, y después se oculta en vez de destruirse -->
+				@if (HasOpenedPreview) {
+					<div class="bme_preview"
+						[hidden]="IsPreviewHidden"
+					>
+						@defer (on immediate) {
+							<app-bim-model-workspace
+								[ShowPanel]="false"
+								[ShowToolbar]="false"
+								(compiled)="OnPreviewCompiled($event)"
+							/>
+						} @placeholder {
+							<p class="bme_empty">{{ LOADING_TEXT }}</p>
+						} @loading {
+							<p class="bme_empty">{{ LOADING_TEXT }}</p>
 						}
 					</div>
-				</mat-tab>
-				<mat-tab label="{{ PREVIEW_TEXT }}">
-					<ng-template matTabContent>
-						<div class="bme_preview">
-							<!-- El visor arrastra el motor 3D: se descarga aparte, solo al abrir esta pestaña, para que el editor abra enseguida -->
-							@defer (on immediate) {
-								<app-bim-viewer
-									[Content]="PreviewContent"
-									[DownloadProgress]="PreviewProgress"
-								/>
-							} @placeholder {
-								<p class="bme_empty">{{ LOADING_TEXT }}</p>
-							} @loading {
-								<p class="bme_empty">{{ LOADING_TEXT }}</p>
-							}
-						</div>
-					</ng-template>
-				</mat-tab>
-			</mat-tab-group>
+				}
+			</mat-tab-nav-panel>
 		} @else {
 			<p class="bme_empty">{{ NO_SELECTION_TEXT }}</p>
 		}

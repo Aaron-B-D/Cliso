@@ -81,6 +81,24 @@ export type LanguageBase = {
 	/** Observaciones del parámetro del tiempo de caducidad de la sesión (parámetros de la aplicación). */
 	AS_SESSION_TIMEOUT_OBSERVATIONS: string;
 
+	/** Mensaje mientras se descarga el modelo y aún no se conoce el avance (BimModelDownloadPanel). */
+	BMDP_DOWNLOADING_NO_PROGRESS: string;
+
+	/** Aviso de que no se ha podido descargar el modelo (BimModelDownloadPanel). */
+	BMDP_ERROR: string;
+
+	/** Título del bloque con los datos del modelo (BimModelDownloadPanel). */
+	BMDP_GENERAL_INFO: string;
+
+	/** Botón de reintentar la descarga del modelo (BimModelDownloadPanel). */
+	BMDP_RETRY: string;
+
+	/** Etiqueta del tamaño del modelo (BimModelDownloadPanel). */
+	BMDP_SIZE: string;
+
+	/** Aviso de que la descarga del modelo se ha detenido, cancelada (BimModelDownloadPanel). */
+	BMDP_STOPPED: string;
+
 	/** Aviso de que el modelo se ha añadido correctamente (BimModelEditor). */
 	BME_ADDED: string;
 
@@ -120,71 +138,86 @@ export type LanguageBase = {
 	/** Aviso de que el modelo se ha guardado pero no se ha podido subir su fichero (BimModelEditor). */
 	BME_UPLOAD_ERROR: string;
 
-	/** Aviso de que no se ha podido descargar el modelo para previsualizarlo (BimModelPreview). */
-	BMP_DOWNLOAD_ERROR: string;
+	/** Título del grupo de visualizaciones del propio usuario (BimModelVisualizationsList). */
+	BMVL_MINE: string;
 
-	/** Aviso de que la descarga del modelo se ha cancelado (BimViewerLoadingPanel). */
-	BVLP_CANCELED: string;
+	/** Mensaje cuando el modelo no tiene visualizaciones que el usuario pueda ver (BimModelVisualizationsList). */
+	BMVL_NO_VISUALIZATIONS: string;
 
-	/** Mensaje mientras se descarga el modelo y aún no se conoce el avance (BimViewerLoadingPanel). */
-	BVLP_DOWNLOADING_NO_PROGRESS: string;
+	/** Título del grupo de visualizaciones que otros usuarios han hecho públicas (BimModelVisualizationsList). */
+	BMVL_SHARED: string;
 
-	/** Aviso de que no se ha podido descargar el modelo (BimViewerLoadingPanel). */
-	BVLP_ERROR: string;
+	/** Color de fondo del visor en el menú de estilos (BimModelViewerToolbar). */
+	BMVT_BACKGROUND_COLOR: string;
 
-	/** Título del bloque con los datos del modelo (BimViewerLoadingPanel). */
-	BVLP_GENERAL_INFO: string;
+	/** Color de la rejilla en el menú de estilos (BimModelViewerToolbar). */
+	BMVT_GRID_COLOR: string;
 
-	/** Botón de reintentar la descarga del modelo (BimViewerLoadingPanel). */
-	BVLP_RETRY: string;
+	/** Tamaño de las cuadrículas de la rejilla secundaria en el menú de estilos (BimModelViewerToolbar). */
+	BMVT_GRID_SECONDARY_SIZE: string;
 
-	/** Color de fondo del visor en el menú de estilos (BimViewerPanel). */
-	BVP_BACKGROUND_COLOR: string;
+	/** Tamaño de las cuadrículas de la rejilla primaria en el menú de estilos (BimModelViewerToolbar). */
+	BMVT_GRID_SIZE: string;
 
-	/** Aviso de que se ha fijado la vista actual como vista inicial (BimViewerPanel). */
-	BVP_DEFAULT_VIEW_SET: string;
+	/** Color del resaltado de elementos en el menú de estilos (BimModelViewerToolbar). */
+	BMVT_HIGHLIGHT_COLOR: string;
 
-	/** Botón de mostrar u ocultar la rejilla (BimViewerPanel). */
-	BVP_GRID: string;
+	/** Botón que abre el menú de estilos (BimModelViewerToolbar). */
+	BMVT_STYLES: string;
 
-	/** Color de la rejilla en el menú de estilos (BimViewerPanel). */
-	BVP_GRID_COLOR: string;
+	/** Nombre accesible de la barra de herramientas del visor (BimModelViewerToolbar). */
+	BMVT_TOOLBAR: string;
 
-	/** Tamaño de las cuadrículas de la rejilla secundaria en el menú de estilos (BimViewerPanel). */
-	BVP_GRID_SECONDARY_SIZE: string;
+	/** Aviso de que no se ha podido anclar la pieza al elemento elegido (BimModelWorkspace). */
+	BMW_ANCHOR_ERROR: string;
 
-	/** Tamaño de las cuadrículas de la rejilla primaria en el menú de estilos (BimViewerPanel). */
-	BVP_GRID_SIZE: string;
+	/** Nombre accesible del visor 3D (BimModelWorkspace). */
+	BMW_CANVAS: string;
 
-	/** Botón de activar o desactivar el resaltado de elementos al hacer clic (BimViewerPanel). */
-	BVP_HIGHLIGHT: string;
+	/** Nombre por defecto de una pieza, con el nombre de su tipo en `{0}` y su número en `{1}` (BimModelWorkspace). */
+	BMW_DEFAULT_NAME: string;
 
-	/** Color del resaltado de elementos en el menú de estilos (BimViewerPanel). */
-	BVP_HIGHLIGHT_COLOR: string;
+	/** Aviso de que se ha fijado la vista actual como vista inicial (BimModelWorkspace). */
+	BMW_DEFAULT_VIEW_SET: string;
 
-	/** Botón de volver con la cámara a la vista inicial (BimViewerPanel). */
-	BVP_RESET_VIEW: string;
+	/** Aviso de que no se han podido cargar los elementos del modelo para anclar piezas (BimModelWorkspace). */
+	BMW_ELEMENTS_LOAD_ERROR: string;
 
-	/** Botón de fijar la vista actual como vista inicial (BimViewerPanel). */
-	BVP_SET_DEFAULT_VIEW: string;
+	/** Mensaje cuando no hay ningún modelo que mostrar (BimModelWorkspace). */
+	BMW_EMPTY: string;
 
-	/** Botón que abre el menú de estilos (BimViewerPanel). */
-	BVP_STYLES: string;
+	/** Mensaje cuando el modelo no se ha podido mostrar (BimModelWorkspace). */
+	BMW_ERROR: string;
 
-	/** Nombre accesible de la barra de herramientas del visor (BimViewerToolbar). */
-	BVT_TOOLBAR: string;
+	/** Botón de mostrar u ocultar la rejilla (BimModelWorkspace). */
+	BMW_GRID: string;
 
-	/** Nombre accesible del lienzo del visor 3D (BimViewer). */
-	BV_CANVAS: string;
+	/** Botón de activar o desactivar el resaltado de elementos al hacer clic (BimModelWorkspace). */
+	BMW_HIGHLIGHT: string;
 
-	/** Mensaje cuando no hay ningún modelo que mostrar (BimViewer). */
-	BV_EMPTY: string;
+	/** Aviso de que no se ha podido llevar la vista a la pieza (BimModelWorkspace). */
+	BMW_LOCATE_ERROR: string;
 
-	/** Mensaje cuando el modelo no se ha podido mostrar (BimViewer). */
-	BV_ERROR: string;
+	/** Botón de desplegar o plegar el panel integrado en el visor (BimModelWorkspace). */
+	BMW_PANEL: string;
 
-	/** Mensaje mientras se procesa el modelo ya descargado (BimViewer). */
-	BV_PROCESSING: string;
+	/** Aviso de que no se ha podido crear la pieza del tipo elegido (BimModelWorkspace). */
+	BMW_PIECE_CREATE_ERROR: string;
+
+	/** Indicación de que el siguiente clic en el modelo coloca la pieza elegida (BimModelWorkspace). */
+	BMW_PLACING: string;
+
+	/** Mensaje mientras se procesa el modelo ya descargado (BimModelWorkspace). */
+	BMW_PROCESSING: string;
+
+	/** Botón de volver con la cámara a la vista inicial (BimModelWorkspace). */
+	BMW_RESET_VIEW: string;
+
+	/** Aviso de que no se ha podido volver a la vista inicial (BimModelWorkspace). */
+	BMW_RESET_VIEW_ERROR: string;
+
+	/** Botón de fijar la vista actual como vista inicial (BimModelWorkspace). */
+	BMW_SET_DEFAULT_VIEW: string;
 
 	/** Botón de añadir del pie del editor (EditorShell). */
 	ES_ADD: string;
@@ -219,20 +252,56 @@ export type LanguageBase = {
 	/** Botón de guardar del pie del editor (EditorShell). */
 	ES_SAVE: string;
 
+	/** Tooltip del botón de la ficha de un modelo que abre sus visualizaciones (HomeModelCard). */
+	HMC_VISUALIZATIONS_TOOLTIP: string;
+
+	/** Botón que vuelve un grupo del catálogo a una sola fila de fichas (Home). */
+	HOME_GROUP_COLLAPSE: string;
+
+	/** Botón que muestra todas las fichas de un grupo del catálogo en rejilla (Home). */
+	HOME_GROUP_EXPAND: string;
+
+	/** Título de un grupo del catálogo, con su nombre en `{0}` y cuántas fichas tiene en `{1}` (Home). */
+	HOME_GROUP_TITLE: string;
+
+	/** Modelo al que pertenece una visualización, con su nombre en `{0}` (Home). */
+	HOME_MODEL_OF: string;
+
+	/** Botón de la ficha de un modelo que abre sus visualizaciones, con cuántas tiene en `{0}` (Home). */
+	HOME_MODEL_VISUALIZATIONS: string;
+
 	/** Aviso de que el modelo elegido no tiene fichero IFC que mostrar (Home). */
 	HOME_NO_FILE: string;
 
-	/** Mensaje cuando el buscador no encuentra ningún modelo (Home). */
+	/** Mensaje cuando el buscador no encuentra ningún modelo ni visualización (Home). */
 	HOME_NO_RESULTS: string;
 
 	/** Pregunta de confirmación antes de abrir un modelo, con su nombre en `{0}` (Home). */
 	HOME_OPEN_CONFIRM: string;
+
+	/** Pregunta de confirmación antes de abrir una visualización, con su nombre en `{0}` (Home). */
+	HOME_OPEN_VISUALIZATION_CONFIRM: string;
 
 	/** Pregunta de si se recupera el modelo y la configuración con los que se estaba trabajando antes de recargar (Home). */
 	HOME_RESTORE_CONFIRM: string;
 
 	/** Texto de ayuda del buscador de la pantalla principal (módulo Home). */
 	HOME_SEARCH_PLACEHOLDER: string;
+
+	/** Tooltip de la ficha de un modelo: qué abre y su fichero, con el nombre del fichero en `{0}` (Home). */
+	HOME_MODEL_TOOLTIP: string;
+
+	/** Botón que pasa de ver una sola visualización a ver el modelo con todas las suyas (Home). */
+	HOME_SHOW_ALL: string;
+
+	/** Tooltip de la ficha de una visualización: qué abre (HomeVisualizationCard). */
+	HVC_OPEN_TOOLTIP: string;
+
+	/** Botón de la ficha de una visualización que abre su modelo con todas sus visualizaciones (HomeVisualizationCard). */
+	HVC_VIEW_MODEL: string;
+
+	/** Tooltip del botón de la ficha de una visualización que abre su modelo (HomeVisualizationCard). */
+	HVC_VIEW_MODEL_TOOLTIP: string;
 
 	/** Aviso de que falta el nick o la contraseña (pantalla de inicio de sesión). */
 	LOGIN_ERROR_EMPTY: string;
@@ -390,9 +459,6 @@ export type LanguageBase = {
 	/** Aviso de que no se ha podido borrar una visualización (VisualizationEditor). */
 	VE_DELETE_ERROR: string;
 
-	/** Aviso de que no se han podido cargar las visualizaciones (VisualizationEditor). */
-	VE_LOAD_ERROR: string;
-
 	/** Etiqueta del modelo BIM sobre el que trabaja una visualización (VisualizationEditor). */
 	VE_MODEL: string;
 
@@ -401,18 +467,6 @@ export type LanguageBase = {
 
 	/** Texto cuando no hay ninguna visualización seleccionada (VisualizationEditor). */
 	VE_NO_SELECTION: string;
-
-	/** Nombre accesible del icono de una visualización de otro usuario (VisualizationEditor). */
-	VE_OTHER_USER: string;
-
-	/** Nombre accesible del icono de una visualización del propio usuario (VisualizationEditor). */
-	VE_OWN: string;
-
-	/** Título de la pestaña con las piezas de la visualización (VisualizationEditor). */
-	VE_PIECES: string;
-
-	/** Aviso de que no se han podido cargar las piezas de una visualización (VisualizationEditor). */
-	VE_PIECES_LOAD_ERROR: string;
 
 	/** Casilla para que otros usuarios puedan ver la visualización (VisualizationEditor). */
 	VE_PUBLIC: string;
@@ -549,30 +603,6 @@ export type LanguageBase = {
 	/** Título del selector del tipo de pieza (VisualizationPiecePicker). */
 	VPP_TITLE: string;
 
-	/** Aviso de que no se ha podido anclar la pieza al elemento elegido (VisualizationPieceWorkspace). */
-	VPW_ANCHOR_ERROR: string;
-
-	/** Nombre por defecto de una pieza, con el nombre de su tipo en `{0}` y su número en `{1}` (VisualizationPieceWorkspace). */
-	VPW_DEFAULT_NAME: string;
-
-	/** Aviso de que no se han podido cargar los elementos del modelo para anclar piezas (VisualizationPieceWorkspace). */
-	VPW_ELEMENTS_LOAD_ERROR: string;
-
-	/** Botón que pliega el panel de piezas junto al visor (VisualizationPieceWorkspace). */
-	VPW_HIDE_PANEL: string;
-
-	/** Aviso de que no se ha podido llevar la vista a la pieza (VisualizationPieceWorkspace). */
-	VPW_LOCATE_ERROR: string;
-
-	/** Aviso de que no se ha podido crear la pieza del tipo elegido (VisualizationPieceWorkspace). */
-	VPW_PIECE_CREATE_ERROR: string;
-
-	/** Indicación de que el siguiente clic en el modelo coloca la pieza elegida (VisualizationPieceWorkspace). */
-	VPW_PLACING: string;
-
-	/** Botón que despliega el panel de piezas junto al visor (VisualizationPieceWorkspace). */
-	VPW_SHOW_PANEL: string;
-
 	/** Botón de aceptar (se usa en más de un sitio). */
 	WEB_ACCEPT: string;
 
@@ -639,6 +669,12 @@ export type LanguageBase = {
 	/** Nombre del tipo de pieza marcador (se usa en más de un sitio). */
 	WEB_PIECE_MARKER_NAME: string;
 
+	/** Piezas: pestaña con las piezas de una visualización (se usa en más de un sitio). */
+	WEB_PIECES: string;
+
+	/** Aviso de que no se han podido cargar las piezas de una visualización (se usa en más de un sitio). */
+	WEB_PIECES_LOAD_ERROR: string;
+
 	/** Pestaña de previsualización 3D (se usa en más de un sitio). */
 	WEB_PREVIEW: string;
 
@@ -648,6 +684,15 @@ export type LanguageBase = {
 	/** Usuarios: entrada del panel de edición y título de su editor (se usa en más de un sitio). */
 	WEB_USERS: string;
 
-	/** Visualizaciones: entrada del panel de edición y título de su editor (se usa en más de un sitio). */
+	/** Nombre accesible del icono de una visualización privada (se usa en más de un sitio). */
+	WEB_VISUALIZATION_PRIVATE: string;
+
+	/** Nombre accesible del icono de una visualización pública, que otros usuarios pueden ver (se usa en más de un sitio). */
+	WEB_VISUALIZATION_PUBLIC: string;
+
+	/** Visualizaciones: entrada del panel de edición, título de su editor y pestaña del panel de Home (se usa en más de un sitio). */
 	WEB_VISUALIZATIONS: string;
+
+	/** Aviso de que no se han podido cargar las visualizaciones (se usa en más de un sitio). */
+	WEB_VISUALIZATIONS_LOAD_ERROR: string;
 };

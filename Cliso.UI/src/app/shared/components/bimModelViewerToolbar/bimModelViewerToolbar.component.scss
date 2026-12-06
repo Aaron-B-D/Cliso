@@ -1,0 +1,55 @@
+.bimModelViewerToolbarDir {
+	border: var(--border);
+	border-radius: var(--radius-field);
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-1);
+	padding: var(--space-1);
+}
+
+.bmvt_color {
+	background: none;
+	border: var(--border);
+	border-radius: var(--radius-field);
+	cursor: pointer;
+	height: var(--touch-target);
+	padding: var(--space-1);
+	width: var(--touch-target);
+}
+
+.bmvt_field {
+	align-items: center;
+	display: flex;
+	gap: var(--space-4);
+	justify-content: space-between;
+}
+
+.bmvt_menu {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	padding: var(--space-3) var(--space-4);
+}
+
+.bmvt_slider {
+	width: 10rem;
+}
+
+// Botón pulsado: fondo claro con el icono oscuro, para distinguirlo del resto (el icono es blanco y se invierte)
+.bmvt_button-active {
+	background-color: var(--color-text);
+
+	.bmvt_icon {
+		filter: invert(1);
+	}
+}
+
+.bmvt_icon {
+	height: 1.5rem;
+	width: 1.5rem;
+}
+
+// Material no atenúa el icono (una imagen) de un botón deshabilitado: se hace aquí, con la opacidad de la guía de estilo
+.bmvt_button:disabled .bmvt_icon {
+	opacity: 0.5;
+}

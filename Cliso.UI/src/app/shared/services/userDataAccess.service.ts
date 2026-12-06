@@ -1,9 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
-import { UserCreationDto, UserDto, UserModificationDto } from 'src/app/shared/definitions/dtos.definitions';
+import { UserDto } from 'src/app/shared/definitions/dtos.definitions';
+import { User } from 'src/app/shared/models/user/user.models';
+import { UserMapper } from 'src/app/shared/utils/mappers/userMapper.utils';
 
-/** Llamadas al API de los usuarios. Cada llamada devuelve el `Observable` de `HttpClient`. */
+/**
+ * Llamadas al API de los usuarios. Cada llamada devuelve el `Observable` de `HttpClient`, con lo que responde el API ya
+ * convertido a `User` en cuanto llega: el JSON del API no sale de esta clase.
+ */
 export class UserDataAccessService {
 	//#region PRIVATE PROPERTIES
 
@@ -32,11 +37,14 @@ export class UserDataAccessService {
 
 	/**
 	 * Crea un usuario.
-	 * @param user Datos del usuario, con su contraseña.
+	 * @param user Datos del usuario. Su identificador no se envía: lo asigna el API.
+	 * @param password Contraseña en texto plano.
 	 * @returns El usuario creado, con su identificador; la petición falla (400) si los datos o la contraseña no son válidos, o (409) si el nick ya existe.
 	 */
-	public Add(user: UserCreationDto): Observable<UserDto> {
-		return this._Http.post<UserDto>(this._BaseUrl, user);
+	public Add(user: User, password: string): Observable<User> {
+		return this._Http
+			.post<UserDto>(this._BaseUrl, UserMapper.ToCreationDto(user, password))
+			.pipe(map((dto: UserDto): User => UserMapper.ToModel(dto)));
 	}
 
 	/**
@@ -55,18 +63,23 @@ export class UserDataAccessService {
 	 * Obtiene todos los usuarios activos.
 	 * @returns Los usuarios.
 	 */
-	public GetAll(): Observable<UserDto[]> {
-		return this._Http.get<UserDto[]>(this._BaseUrl);
+	public GetAll(): Observable<User[]> {
+		return this._Http
+			.get<UserDto[]>(this._BaseUrl)
+			.pipe(map((dtos: UserDto[]): User[] => dtos.map((dto: UserDto): User => UserMapper.ToModel(dto))));
 	}
 
 	/**
 	 * Modifica el nombre, los apellidos y el rol de un usuario y, si se indica, su contraseña. El nick no se puede cambiar.
 	 * @param id Identificador del usuario.
 	 * @param user Nuevos datos del usuario, con el nick que ya tiene.
+	 * @param password Contraseña nueva en texto plano, o `null` para conservar la que tiene.
 	 * @returns El usuario modificado; la petición falla (400) si los datos o la contraseña no son válidos, o (403) si se cambia el rol del usuario protegido.
 	 */
-	public Update(id: number, user: UserModificationDto): Observable<UserDto> {
-		return this._Http.put<UserDto>(`${this._BaseUrl}/${id}`, user);
+	public Update(id: number, user: User, password: string | null): Observable<User> {
+		return this._Http
+			.put<UserDto>(`${this._BaseUrl}/${id}`, UserMapper.ToModificationDto(user, password))
+			.pipe(map((dto: UserDto): User => UserMapper.ToModel(dto)));
 	}
 
 	//#endregion PUBLIC METHODS

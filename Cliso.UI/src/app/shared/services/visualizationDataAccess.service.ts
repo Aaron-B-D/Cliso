@@ -1,9 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { map, Observable } from 'rxjs';
 
 import { VisualizationDto } from 'src/app/shared/definitions/dtos.definitions';
+import { Visualization } from 'src/app/shared/models/visualization/visualization.models';
+import { VisualizationMapper } from 'src/app/shared/utils/mappers/visualizationMapper.utils';
 
-/** Llamadas al API de las visualizaciones. Cada llamada devuelve el `Observable` de `HttpClient`. */
+/**
+ * Llamadas al API de las visualizaciones. Cada llamada devuelve el `Observable` de `HttpClient`, con lo que responde el API ya
+ * convertido a `Visualization` (con sus piezas, si vienen) en cuanto llega: el JSON del API no sale de esta clase.
+ */
 export class VisualizationDataAccessService {
 	//#region PRIVATE PROPERTIES
 
@@ -35,8 +40,10 @@ export class VisualizationDataAccessService {
 	 * @param visualization Datos de la visualización, con sus piezas si las lleva.
 	 * @returns La visualización creada, con su identificador.
 	 */
-	public Add(visualization: VisualizationDto): Observable<VisualizationDto> {
-		return this._Http.post<VisualizationDto>(this._BaseUrl, visualization);
+	public Add(visualization: Visualization): Observable<Visualization> {
+		return this._Http
+			.post<VisualizationDto>(this._BaseUrl, VisualizationMapper.ToDto(visualization))
+			.pipe(map((dto: VisualizationDto): Visualization => VisualizationMapper.ToModel(dto)));
 	}
 
 	/**
@@ -57,10 +64,12 @@ export class VisualizationDataAccessService {
 	 * @param depth 0 para recuperarla sin piezas; 1 para incluirlas.
 	 * @returns La visualización.
 	 */
-	public Get(id: number, depth: number): Observable<VisualizationDto> {
+	public Get(id: number, depth: number): Observable<Visualization> {
 		const params: HttpParams = new HttpParams().set('depth', depth);
 
-		return this._Http.get<VisualizationDto>(`${this._BaseUrl}/${id}`, { params: params });
+		return this._Http
+			.get<VisualizationDto>(`${this._BaseUrl}/${id}`, { params: params })
+			.pipe(map((dto: VisualizationDto): Visualization => VisualizationMapper.ToModel(dto)));
 	}
 
 	/**
@@ -68,20 +77,28 @@ export class VisualizationDataAccessService {
 	 * @param depth 0 para recuperarlas sin piezas; 1 para incluirlas.
 	 * @returns Las visualizaciones.
 	 */
-	public GetAll(depth: number): Observable<VisualizationDto[]> {
+	public GetAll(depth: number): Observable<Visualization[]> {
 		const params: HttpParams = new HttpParams().set('depth', depth);
 
-		return this._Http.get<VisualizationDto[]>(this._BaseUrl, { params: params });
+		return this._Http
+			.get<VisualizationDto[]>(this._BaseUrl, { params: params })
+			.pipe(
+				map((dtos: VisualizationDto[]): Visualization[] =>
+					dtos.map((dto: VisualizationDto): Visualization => VisualizationMapper.ToModel(dto))
+				)
+			);
 	}
 
 	/**
 	 * Modifica el nombre, la descripción, las observaciones, la visibilidad y las piezas de una visualización. El modelo BIM no se puede cambiar.
 	 * @param id Identificador de la visualización.
-	 * @param visualization Nuevos datos. Con `pieces` a `null` las piezas guardadas no se tocan; con una lista, se sustituyen todas.
+	 * @param visualization Nuevos datos. Con las piezas a `null` las piezas guardadas no se tocan; con una lista, se sustituyen todas.
 	 * @returns La visualización modificada.
 	 */
-	public Update(id: number, visualization: VisualizationDto): Observable<VisualizationDto> {
-		return this._Http.put<VisualizationDto>(`${this._BaseUrl}/${id}`, visualization);
+	public Update(id: number, visualization: Visualization): Observable<Visualization> {
+		return this._Http
+			.put<VisualizationDto>(`${this._BaseUrl}/${id}`, VisualizationMapper.ToDto(visualization))
+			.pipe(map((dto: VisualizationDto): Visualization => VisualizationMapper.ToModel(dto)));
 	}
 
 	//#endregion PUBLIC METHODS

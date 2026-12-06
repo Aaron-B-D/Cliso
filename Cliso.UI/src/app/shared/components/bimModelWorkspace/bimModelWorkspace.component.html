@@ -1,0 +1,88 @@
+<div class="bimModelWorkspaceDir">
+	@if (ShowDownloadPanel) {
+		<app-bim-model-download-panel
+			[Description]="LoadingModel.Description"
+			[Downloaded]="DownloadedBytes"
+			[Name]="LoadingModel.Name"
+			[Observations]="LoadingModel.Observations"
+			[Size]="LoadingModel.FileSize"
+			[State]="DownloadState"
+			(cancelClicked)="OnCancelClicked()"
+			(retryClicked)="OnRetryClicked()"
+		></app-bim-model-download-panel>
+	}
+	<div class="bmw_workspace"
+		[hidden]="ShowDownloadPanel"
+	>
+		@if (ShowToolbar) {
+			<app-bim-model-viewer-toolbar
+				[Items]="ToolbarItems"
+				[StyleValues]="ToolbarStyle"
+				(itemClicked)="OnToolbarItemClicked($event)"
+				(styleChanged)="OnStyleChanged($event)"
+			/>
+		}
+		<div class="bmw_viewer">
+			<app-bim-viewer
+				[AccessibleLabel]="CANVAS_TEXT"
+				[DefaultView]="DefaultView"
+				[EmptyText]="EMPTY_TEXT"
+				[ErrorText]="ERROR_TEXT"
+				[Highlights]="Highlights"
+				[Markers]="Markers"
+				[MarkersDraggable]="CanEdit"
+				[ProcessingText]="PROCESSING_TEXT"
+				[SceneStyle]="SceneStyle"
+				[SelectedMarkerId]="SelectedMarkerId"
+				(compiled)="OnViewerCompiled($event)"
+				(markerClicked)="OnMarkerClicked($event)"
+				(markerHovered)="OnMarkerHovered($event)"
+				(markerMoved)="OnMarkerMoved($event)"
+				(pointClicked)="OnPointClicked($event)"
+				(viewChanged)="OnViewChanged($event)"
+			/>
+			<app-bim-marker-tooltip (compiled)="OnTooltipCompiled($event)" />
+			@if (ShowPanelButton) {
+				<button class="bmw_panel_toggle" mat-icon-button type="button"
+					[attr.aria-expanded]="IsSidePanelOpen"
+					[attr.aria-label]="PANEL_TEXT"
+					[class.bmw_panel_toggle-active]="IsSidePanelOpen"
+					matTooltip="{{ PANEL_TEXT }}"
+					(click)="OnPanelButtonClicked()"
+				>
+					<img class="bmw_panel_toggle_icon" alt="" [src]="PanelIcon" />
+				</button>
+			}
+			@if (ShowPanel) {
+				<div class="bmw_panel"
+					[hidden]="IsSidePanelClosed"
+				>
+					<app-bim-model-visualizations-panel
+						[CanEdit]="CanEdit"
+						[HasPieces]="HasPieces"
+						[IsLoadingVisualizations]="IsLoadingVisualizations"
+						[IsPickerOpen]="IsPickerOpen"
+						[Items]="Items"
+						[LoadingVisualizationId]="LoadingVisualizationId"
+						[MineVisualizations]="MineVisualizations"
+						[PieceEditorAccess]="PieceEditorAccess"
+						[SelectedPiece]="SelectedPiece"
+						[SharedVisualizations]="SharedVisualizations"
+						[ShowVisualizations]="ShowVisualizations"
+						(addClicked)="OnAddPieceClicked()"
+						(addPanelClosed)="OnPickerClosed()"
+						(changed)="OnPieceChanged()"
+						(deleted)="OnPieceDeleted()"
+						(locateRequested)="OnPieceLocateRequested()"
+						(pieceSelected)="OnPieceSelected($event)"
+						(typeChosen)="OnPickerTypeChosen($event)"
+						(visualizationSelected)="OnVisualizationSelected($event)"
+					/>
+				</div>
+			}
+		</div>
+	</div>
+	@if (IsPlacing) {
+		<p class="bmw_hint bmw_hint-floating">{{ PLACING_TEXT }}</p>
+	}
+</div>

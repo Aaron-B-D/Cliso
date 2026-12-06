@@ -144,7 +144,8 @@ La guía completa está en [`Documentation/UI/[Diseño] Cliso.UI - Guía de esti
   `app/validators` (validadores de formularios), `resources` (imágenes
   y textos multidioma) y `styles`. Las llamadas al API pasan por `DataAccessService`, agrupadas por concepto
   (`Auth`, `BimModels`, `Users`...), y se esperan con `RequestUtils.AwaitRequest` (o `AwaitRequestWithProgress`, para subir y descargar
-  ficheros con su porcentaje). Las normas
+  ficheros con su porcentaje). La capa de acceso a datos devuelve y recibe modelos (`BimModel`, `User`, `Visualization`...):
+  aplica los mappers por dentro y el JSON del API no sale de ella. Las normas
   de código (nombres, regiones, control de flujo, comentarios, HTML y CSS) están en `.ai/directrices-front.md`. El
   formato lo fija Prettier (tabuladores, 130 columnas) y `npm run lint` pasa ESLint sobre `src`.
 - **Tokens de diseño** (colores, espaciado, formas) como propiedades CSS en `Cliso.UI/src/styles/_variables.scss`;
@@ -160,7 +161,8 @@ La guía completa está en [`Documentation/UI/[Diseño] Cliso.UI - Guía de esti
 - **Campos en solo lectura:** se ven como el resto, sin atenuar, y con el cursor de acción no permitida. Los de texto
   usan la directiva `appReadOnly` (en vez de `[readonly]`) y los selectores, `appSelectReadOnly` sobre su
   `mat-form-field` (en vez de `[disabled]`): ni el ratón ni el teclado abren la lista; las casillas y los interruptores,
-  `appCheckboxReadOnly` (ni el ratón ni el teclado cambian su valor). Las directivas están en
+  `appCheckboxReadOnly` (ni el ratón ni el teclado cambian su valor); los selectores de color, `appColorReadOnly` (ni el
+  ratón ni el teclado abren la paleta). Las directivas están en
   `shared/directives` y sus estilos globales, en `styles/_directives.scss`.
 - **Validación de formularios:** cada editor valida al guardar con un validador propio (`NombreClaseValidator`, en
   `app/validators`, uno por clase o formulario) que hereda de `ValidatorBase`, donde están las comprobaciones comunes
@@ -207,8 +209,8 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   (`GET /auth/me`) si el navegador ya tiene una sesión abierta, porque la cookie sobrevive a recargar la página. Si la
   hay, recupera del API los parámetros de la aplicación (`LoadApplicationSettings`), los guarda en
   `ApplicationSettingsManager` y fija el idioma con el suyo; si fallan, lo deja en la consola y sigue con los valores
-  por defecto. Al iniciar sesión se hace lo mismo antes de ir al Home. Las visualizaciones aún no se recuperan (los
-  modelos BIM los pide el Home al abrirse).
+  por defecto. Al iniciar sesión se hace lo mismo antes de ir al Home. Los modelos BIM y las visualizaciones los pide
+  el Home al abrirse.
 - **Inicio de sesión** (`modules/login`): tarjeta centrada, sin barra lateral, con un selector de *Idioma*, *Nombre de usuario*
   (el nick) y *Contraseña*. El selector parte del último idioma elegido en él (guardado con `LocalStorageManager`, clave
   `LOGIN_LANGUAGE`) o, si no hay ninguno, del primero de los preferidos del navegador que se admita (inglés si
@@ -247,19 +249,36 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   `APPLICATION_PARAMETERS_EDIT`, `USERS_MANAGE`, `VISUALIZATIONS_CREATE`); el editor de modelos solo muestra el botón de
   borrar con `BIM_MODELS_DELETE` y el de visualizaciones deja editar o borrar la seleccionada según sea propia o de otro
   usuario (`VISUALIZATIONS_EDIT_OWN` o `_ANY`, `VISUALIZATIONS_DELETE_OWN` o `_ANY`).
-- **Home** (`modules/home`): catálogo de modelos BIM en fichas verticales (`HomeCardComponent`, de `mat-card`: portada
-  con un icono genérico mientras los modelos no tengan una propia, y debajo nombre y descripción; al pasar el ratón se
-  marca el borde), en una columna en móvil y hasta tres desde `lg`. Pide los modelos al API al abrirse (con barra de carga) y el buscador filtra por nombre y descripción, con
-  mensajes para «no hay modelos» y «ninguno coincide». Cada cierto tiempo, marcado por el parámetro
-  `BIM_MODELS_REFRESH_INTERVAL` (30 s por defecto; si el valor recibido está fuera de 5 s – 1 día, se usa el de por
-  defecto), vuelve a pedirlos para mostrar los que otro usuario o otra sesión
-  añada, y solo cambia la lista si hay diferencias (`BimModel.Equals`, de la interfaz `IComparable`). Al pulsar una
-  ficha, pide confirmación (un modelo sin fichero IFC avisa y no se abre) y el visor sustituye al catálogo, con el
-  nombre del modelo y el botón *Volver a la lista*; el visor ocupa todo el alto que queda. Mientras se descarga el
-  fichero se ve el panel de carga y, al terminar, el visor con su barra de herramientas (ver «Visor 3D»). Si se recarga
-  la página con un modelo abierto, al volver a Home pregunta si se recupera la sesión anterior y, si se acepta, reabre
-  el modelo con su configuración (ver «Visor con barra de herramientas»); al volver a la lista, o al salir de Home por
-  la aplicación, esa sesión se borra. Aún no hay portadas de los modelos ni visualizaciones en las fichas.
+- **Home** (`modules/home`): catálogo con dos grupos, *Modelos* y *Visualizaciones*
+  (las de todos los modelos que el usuario puede ver), cada uno con su título y su número de fichas. Cada grupo es una
+  sola fila de fichas que se desliza de lado (con tope en cada ficha) y, si hay fichas fuera de la vista, un botón
+  *Ver todas* la pasa a rejilla (*Ver menos* la devuelve a la fila); el botón solo aparece cuando hay algo que ver (lo
+  mide `OverflowDirective`). Pide los modelos y las visualizaciones al API al abrirse (con barra de carga) y el buscador
+  filtra las dos listas por nombre y descripción (y las visualizaciones también por el nombre de su modelo), con
+  mensajes para «no hay modelos» y «nada coincide»; al buscar, los grupos pasan a rejilla para ver todos los
+  resultados. Cada cierto tiempo, marcado por el parámetro `BIM_MODELS_REFRESH_INTERVAL` (30 s por defecto; si el valor
+  recibido está fuera de 5 s – 1 día, se usa el de por defecto), vuelve a pedirlos para mostrar los que otro usuario o
+  otra sesión añada, y solo cambia las listas si hay diferencias (`BimModel.Equals`, de la interfaz `IComparable`; en
+  las visualizaciones, sus datos).
+  - **Fichas:** la de un modelo (`HomeModelCardComponent`, de `mat-card`: portada con un icono genérico mientras los
+    modelos no tengan una propia, y debajo nombre y descripción) y la de una visualización (`HomeVisualizationCardComponent`:
+    nombre, modelo, descripción y si es pública o privada). Al pasar el ratón se marca el borde. La de un modelo lleva,
+    si el modelo tiene visualizaciones, un botón *Visualizaciones (n)* que abre un panel flotante con ellas, para ir
+    directamente a una; la de una visualización lleva el botón *Ver el modelo*. Los tooltips solo dicen lo que la ficha
+    no enseña (qué abre y con qué alcance, el fichero del modelo, la descripción de cada visualización).
+  - **Abrir:** al pulsar una ficha se pide confirmación (un modelo sin fichero IFC avisa y no se abre) y el visor
+    sustituye al catálogo, con el botón *Volver a la lista*; el visor ocupa todo el alto que queda. Pulsar un modelo (o
+    *Ver el modelo*) lo abre con todas sus visualizaciones en el panel del visor; pulsar una visualización abre el modelo
+    **solo con esa visualización**: el encabezado muestra su nombre (con el modelo debajo), el panel solo lleva sus
+    piezas y el botón *Ver el modelo con todas las visualizaciones* pasa al modo completo sin volver al catálogo.
+    Mientras se descarga el fichero se ve el panel de descarga y, al terminar, el visor con su barra de herramientas (ver
+    «Espacio de trabajo del modelo»). Las piezas de la visualización elegida se piden al elegirla y se descartan al volver
+    al catálogo o abrir otro modelo.
+  - **Sesión:** si se recarga la página con un modelo abierto, al volver a Home pregunta si se recupera la sesión anterior
+    y, si se acepta, reabre el modelo con su configuración y la visualización elegida (ver «Espacio de trabajo del modelo»;
+    no se recuerda que se viera una sola); al volver a la lista, al salir de Home por la aplicación o al cerrar sesión,
+    esa sesión se borra. Va ligada al usuario que la guardó: si al volver a entrar es otro usuario, no se le ofrece y se
+    descarta; si es el mismo (por ejemplo, tras caducar la sesión), sí. Aún no hay portadas de los modelos.
 - **Editor de modelos BIM** (`modules/bimModelEditor`, se abre desde *Edición → Modelos*): lista de modelos con
   buscador (con una barra de carga mientras llegan, y vacía si no se pueden recuperar), detalle con las pestañas
   *General* (nombre, descripción, observaciones y carga del fichero IFC, que se sube al guardar con su porcentaje) y
@@ -269,7 +288,11 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   diálogo no se puede cerrar (ni con Escape ni pulsando fuera), para no cancelar la operación a medias. Las fichas de la lista llevan borde
   y sombra sólida; la lista tiene su propio scroll vertical. El editor
   se descarga aparte al mostrarse la barra lateral, y el visor 3D, que es lo pesado, solo al abrir *Previsualización*
-  (`@defer`), para que el modal abra sin esperas.
+  (`@defer`), para que el modal abra sin esperas. La previsualización es el espacio de trabajo del modelo
+  (`BimModelWorkspace`, sin barra de herramientas ni panel): se crea la primera vez que se abre la pestaña y desde
+  entonces solo se oculta (`[hidden]`), igual que *General*, para no volver a cargar el modelo al cambiar de pestaña.
+  Qué muestra se le pide con su `Access`: el fichero elegido (`SetContent`), el modelo guardado (`SetModel`) o nada
+  (`ClearModel`).
 - **Editor de usuarios** (`modules/userEditor`, se abre desde *Edición → Usuarios*): lista de usuarios ordenada por
   nick (nick y nombre completo) con buscador por nick, nombre y apellidos, y un detalle sin pestañas con *Nombre de
   usuario*, *Nombre*, *Apellidos* y *Rol*. Las longitudes máximas de los campos replican las del API.
@@ -287,9 +310,12 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   un icono que distingue las propias de las de otros usuarios, y un detalle con dos pestañas.
   - **General:** modelo BIM (solo se elige al añadir; después no se puede cambiar, porque las piezas guardan
     coordenadas y elementos de ese modelo), nombre, descripción, observaciones y si es pública.
-  - **Piezas:** el visor 3D del modelo (`BimModelPreview`) con las piezas pintadas encima y un panel lateral plegable (por
-    defecto plegado, para dar todo el sitio al visor) con la lista de piezas, el botón de añadir y el detalle de la
-    seleccionada. Todo esto vive en `pieceWorkspace`, que es dueño del visor y de su `Access`.
+  - **Piezas:** el visor 3D del modelo con las piezas pintadas encima y un panel lateral plegable (por defecto plegado,
+    para dar todo el sitio al visor) con la lista de piezas, el botón de añadir y el detalle de la seleccionada. Todo
+    esto lo junta el espacio de trabajo del modelo (`BimModelWorkspace`, el mismo que usan Home y el editor de modelos), al
+    que el editor le pide el modelo (`SetModel`) y las piezas (`SetPieces`) con su `Access`. Sin barra de herramientas
+    (`ShowToolbar` a `false`), porque la visualización no guarda el aspecto del visor; el panel se despliega con un botón
+    suelto sobre el visor. Cada pieza nueva lleva un nombre por defecto con el primer número libre (nunca repite el de otra).
   - **Colocación:** al editar, *Añadir pieza* abre un panel flotante (`cdkConnectedOverlay`) con un tipo por ficha (hoy,
     *Marcador*); al elegirlo, el siguiente clic en el modelo coloca la pieza, anclada al elemento del modelo que haya bajo
     el clic. Se pueden arrastrar con el ratón, llevar la vista a una pieza (botón de diana) y quitarlas. El detalle
@@ -309,43 +335,67 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     carga falla, no se pueden editar (y guardar no las toca). El diálogo no se cierra mientras se guarda o se borra.
     Editar y borrar dependen de los permisos (`VISUALIZATIONS_*_OWN` o `_ANY`). Se abre más alto que los demás editores.
 - **Directivas** (`shared/directives`): `ReadOnlyDirective` (`appReadOnly`), `SelectReadOnlyDirective`
-  (`appSelectReadOnly`) y `CheckboxReadOnlyDirective` (`appCheckboxReadOnly`, para casillas e interruptores), ver
-  «Campos en solo lectura»; y `InvalidDirective` (`appInvalid`) y `SelectInvalidDirective` (`appSelectInvalid`), que
-  marcan en rojo un campo de texto o un selector con una regla rota, ver «Validación de formularios».
-- **Visor 3D reutilizable** (`shared/components/bimViewer`, motor en `BimViewerManager`): carga un IFC (`Blob`) con
-  ThatOpen, lo encuadra, permite orbitar y acercar y emite lo que se alcanza al hacer clic sobre el modelo (`BimViewerHit`:
-  el punto en coordenadas del mundo y el elemento que hay bajo él). Pinta los marcadores de las visualizaciones
-  (`BimViewerMarker`, con icono, título, tamaño, opacidad, color y más): cada uno es una figura que mira siempre a la
-  cámara, dibujada en un lienzo (`BimViewerMarkerPainter`, clase estática sin Angular), se puede arrastrar, se agrupa
-  con los cercanos y muestra una información emergente. Muestra la descarga con su porcentaje, el
-  procesado, el estado vacío y el error. Arranca con el aspecto por defecto (`BimViewerStyle`: el motor 3D no lee
-  variables CSS, así que el fondo y el color de la rejilla copian los tokens `--color-bg` y `--color-border`, y el
-  resaltado es gris plata), que se cambia con el `Access`: colores de fondo, rejilla y resaltado, tamaño de las
-  cuadrículas primaria y secundaria, visibilidad de la rejilla y resaltado de elementos. Las acciones (volver a la vista
-  inicial, fijar la vista actual como inicial, cambiar el aspecto, llevar la vista a un punto, listar los elementos del
-  modelo y calcular el centro de uno) no se piden con entradas: el visor emite
-  `compiled` (`BimViewerCompiledEvent`) cuando está listo, con un `Access` (`IBimViewerAccess`) para operarlo. Admite
-  como entradas la vista por defecto y la última posición de la cámara con las que arrancar (`BimViewerView`, de dos
-  `BimViewerPoint`) y emite `viewChanged` con la posición 500 ms después de que la cámara deje de moverse. Los colores
-  se manejan con la clase `Color` (`shared/models/color`, hexadecimal por dentro y hex, rgb, rgba, hsl y hsla por
-  fuera). El `.wasm` de `web-ifc` y el worker de ThatOpen se sirven como
-  assets (`angular.json`, carpeta `thatopen/`).
-- **Visor con barra de herramientas** (`shared/components/bimViewerPanel`, el que usa el Home): descarga el fichero
-  del modelo y muestra el panel de carga (`bimViewerLoadingPanel`: datos del modelo, barra de progreso y botones
-  *Cancelar* y *Reintentar*, con los estados descargando, cancelada y error) hasta que llega; entonces muestra el
-  visor, cargado aparte (`@defer`), con la barra de herramientas (`bimViewerToolbar`, que pinta los botones que
-  recibe y avisa de cuál se pulsa; los botones de vista esperan a que el visor esté listo): volver a la vista inicial,
-  fijar la vista actual como inicial (con un aviso), activar o desactivar el resaltado de elementos al hacer clic (el botón
-  pulsado se ve con fondo claro), mostrar u ocultar la rejilla y un menú de estilos con el color de fondo, el del
-  resaltado y el de la rejilla, y el tamaño de las cuadrículas primaria y secundaria. El panel trabaja con una
-  `BimViewerConfiguration` (`shared/models/bimViewer`: id del modelo, aspecto, vista inicial y última posición de la
-  cámara) y la emite cada vez que cambia. El Home la guarda en el almacenamiento local del navegador con
-  `LocalStorageManager` (clave `LAST_BIM_MODEL_CONFIGURATION`, sin cifrar): el JSON es la propia clase
-  (`JSON.stringify`) y `Convert` hace el camino inverso, dejando el valor por defecto en lo que falte o no sea válido.
+  (`appSelectReadOnly`), `CheckboxReadOnlyDirective` (`appCheckboxReadOnly`, para casillas e interruptores) y
+  `ColorReadOnlyDirective` (`appColorReadOnly`, para los selectores de color), ver
+  «Campos en solo lectura»; `InvalidDirective` (`appInvalid`) y `SelectInvalidDirective` (`appSelectInvalid`), que
+  marcan en rojo un campo de texto o un selector con una regla rota, ver «Validación de formularios»; y
+  `OverflowDirective` (`appOverflow`), que avisa (`overflowChanged`) de si el contenido de un elemento se sale por los
+  lados, al cargar y cuando cambia su tamaño o lo que lleva dentro.
+- **Visor 3D reutilizable** (`shared/components/bimViewer`, capa 0; el motor es `BimViewerEngine`, una clase sin
+  Angular): carga un IFC (`Blob`) con ThatOpen, lo encuadra, permite orbitar y acercar y emite lo que se alcanza al hacer
+  clic sobre el modelo (`BimViewerHit`: el punto en coordenadas del mundo y el elemento que hay bajo él). Pinta los
+  marcadores (`BimViewerMarker`, con icono, título, tamaño, opacidad, color y más): cada uno es una figura que mira
+  siempre a la cámara, dibujada en un lienzo (`BimViewerMarkerPainter`, clase estática sin Angular), se puede arrastrar y
+  se agrupa con los cercanos (`BimViewerMarkerLayer`). Es **agnóstico de la aplicación**: la carpeta lleva dentro sus
+  definiciones, modelos y utilidades, sin i18n, sin Material, sin tokens CSS y sin conceptos de dominio (piezas,
+  visualizaciones), y una regla de ESLint (`no-restricted-imports`) le impide importar nada de fuera salvo dos utilidades,
+  de modo que se pueda copiar a otra aplicación (su `CLAUDE.md` lo explica). Pinta los avisos de su propio estado
+  (sin modelo, procesando y error) con los textos que le llegan por entrada y los colores de dos variables CSS. El aspecto
+  (`BimViewerSceneStyle`: el motor 3D no lee variables CSS, así que quien lo usa le pasa los colores ya resueltos),
+  los marcadores, los resaltados (`BimViewerHighlight`, ya calculados), el marcador seleccionado y la vista por defecto
+  entran como `@Input`. Las acciones y los cambios de contenido no se piden con entradas: el visor emite `compiled`
+  (`BimViewerCompiledEvent`) cuando está listo, con un `Access` (`IBimViewerAccess`) para operarlo: `SetContent` (pone el
+  IFC, o lo vacía con `null`, con su vista inicial; termina al acabar la carga y lanza el fallo si no se pudo cargar),
+  `ResetView`, `GetCurrentView`, `FocusPoint`, `GetElements` y `GetElementCenter`. Emite `loadStateChanged`
+  (`EMPTY`, `PROCESSING`, `READY`, `ERROR`) y `viewChanged` con la posición de la cámara 500 ms después de que deje de
+  moverse. Una carga nueva descarta la anterior comparando su contenido, sin contadores. Los colores se manejan con la
+  clase `Color` (`shared/models/color`, hexadecimal por dentro y hex, rgb, rgba, hsl y hsla por fuera). El `.wasm` de
+  `web-ifc` y el worker de ThatOpen se sirven como assets (`angular.json`, carpeta `thatopen/`).
+- **Espacio de trabajo del modelo** (`shared/components/bimModelWorkspace`, capa 1; el que usan Home, el editor de
+  modelos y el editor de visualizaciones): junta las piezas del visor y traduce los datos de la aplicación (modelo,
+  configuración y piezas) a lo que entiende cada una:
+  - `bimModelDownloadPanel`: el estado de una descarga (descargando, detenida o error, con un enumerado que decide cómo
+    se ve), con los datos del modelo, la barra de progreso y los botones *Cancelar* y *Reintentar*.
+  - `bimModelViewerToolbar`: los botones (volver a la vista inicial, fijar la vista actual como inicial, resaltar
+    elementos al hacer clic, mostrar la rejilla y, si lleva panel, desplegarlo) y un menú de estilos con el color de
+    fondo, el del resaltado y el de la rejilla, y el tamaño de las cuadrículas. Los de vista esperan a que el visor esté
+    listo.
+  - `bimModelVisualizationsPanel`: el panel plegable integrado en el visor, con una pestaña *Visualizaciones*
+    (`bimModelVisualizationsList`: las propias y las compartidas por otros, solo si se pide) y otra *Piezas*
+    (`pieceList`, `piecePicker` y `pieceDetail`, que viven en `shared/components` porque también los usa Home en solo
+    lectura). Las pestañas se identifican por un enumerado y se pintan con `mat-tab-nav-bar`. No sabe de dónde salen los
+    datos: pinta lo que recibe y avisa de lo que se pide.
+  - `bimMarkerTooltip`: la información emergente de un marcador (título, descripción y enlace), que cubre el visor sin
+    quitarle el puntero y se coloca junto a él sin salirse; se opera con `Show` y `Hide`.
+  - `VisualizationPiecesSession` (`shared/utils/visualization`, sin Angular): la lista de piezas con la que se trabaja y
+    la seleccionada; añade, mueve y quita piezas y calcula las fichas de la lista y los marcadores del visor.
+  - **Cómo se opera:** el espacio de trabajo emite `compiled` con un `Access` (`IBimModelWorkspaceAccess`):
+    `SetModel` (descarga y muestra un modelo guardado; si ya es el que está puesto no hace nada, salvo que su descarga se
+    haya parado o fallado), `SetContent` (un IFC suelto), `ClearModel` y `SetPieces`. Las entradas `ShowToolbar` y
+    `ShowPanel` quitan la barra y el panel (el editor de modelos los quita), `ShowVisualizations` añade la pestaña de
+    visualizaciones (Home, salvo cuando se ve una sola), `CanEdit` deja cambiar piezas y emite `changed` (piezas),
+    `configurationChanged` (aspecto y vistas) y `visualizationSelected`.
+  - **Configuración:** trabaja con una copia de una `BimModelViewerConfiguration` (`shared/models/bimModelViewer`: id del
+    modelo, aspecto, vista inicial y última posición de la cámara, y la visualización elegida) y emite una copia cada vez
+    que cambia. El Home la guarda en el almacenamiento local del navegador con `LocalStorageManager` (clave
+    `LAST_BIM_MODEL_CONFIGURATION`, sin cifrar, y el id del usuario en `LAST_BIM_MODEL_USER_ID` para no ofrecérsela a
+    otro): el JSON es la propia clase (`JSON.stringify`) y `Convert` hace el camino inverso, dejando el valor por defecto
+    en lo que falte o no sea válido.
 - **Componentes compartidos** (`shared/components`): `EditorShell` (esqueleto de los editores), `EditorCard` (la ficha de
-  las listas de los editores), `ValidationAlert` (botón de alerta y panel con los errores de un formulario), `ConfirmDialog`, el visor 3D (`BimViewer`), la previsualización de un modelo
-  (`BimModelPreview`: descarga su IFC con barra de progreso y lo muestra en el visor, con marcadores opcionales) y el
-  visor con barra de herramientas y panel de carga (`BimViewerPanel`, `BimViewerToolbar` y `BimViewerLoadingPanel`).
+  las listas de los editores), `ValidationAlert` (botón de alerta y panel con los errores de un formulario),
+  `ConfirmDialog`, el visor 3D (`BimViewer`) y el espacio de trabajo del modelo con sus piezas (`BimModelWorkspace`,
+  `BimModelDownloadPanel`, `BimModelViewerToolbar`, `BimModelVisualizationsPanel`, `BimModelVisualizationsList` y
+  `BimMarkerTooltip`), más los componentes de piezas (`PieceList`, `PiecePicker`, `PieceDetail` y `MarkerPanel`).
 - **Acceso al API:** `DataAccessService` agrupa las llamadas por concepto; hoy `Auth` (iniciar y cerrar sesión, y
   consultar la actual), `BimModels` (listar, obtener, crear, modificar, borrar, y subir y descargar el IFC, con
   progreso), `ApplicationSettings` (listar los parámetros y modificar el valor de uno), `Users` (listar, crear,
@@ -361,7 +411,7 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   que además da los idiomas que se pueden elegir (`GetOptions`, cada uno con su nombre en su idioma) y el preferido
   del navegador (`GetBrowserLanguage`).
 - **Pendiente** (según los diagramas): más tipos de pieza además del marcador, los permisos de los usuarios en su
-  editor, Configuración, las portadas de los modelos y las visualizaciones en el Home. Con `ng serve` (front en `localhost:4200`, API en
+  editor, Configuración y las portadas de los modelos. Con `ng serve` (front en `localhost:4200`, API en
   `localhost:8000`) el navegador solo deja pasar las llamadas, y guarda la cookie de la sesión, si el API autoriza ese
   origen (CORS, con credenciales): en modo demo acepta todos y, si no, solo los de `allowed_origins` (ver
   «Configuración y modo demo»). Con Docker no hace falta, porque nginx sirve la UI y reenvía `/api`.
@@ -370,9 +420,9 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
 
 - **Visor 3D con ThatOpen** (sobre three.js y web-ifc): es lo que carga IFC directamente en el navegador, sin
   convertirlo antes. Pesa mucho (el chunk del visor ronda los 5 MB), así que el motor está aislado del resto: un
-  manager sin Angular (`BimViewerManager`), un componente fino que lo envuelve y una carga diferida (`@defer`) que
-  solo lo descarga al abrir la previsualización (en el editor) o mientras se descarga el modelo (en el Home). Ni el
-  editor ni el Home esperan al motor para abrirse.
+  motor sin Angular (`BimViewerEngine`), un componente fino que lo envuelve y una carga diferida (`@defer`) que
+  solo lo descarga al abrir la previsualización (en el editor de modelos) o al abrir un modelo (en el Home). Ni los
+  editores ni el Home esperan al motor para abrirse.
 - **`web-ifc` fijado a la 0.0.77:** la 0.0.78 publicada es inconsistente (su JS llama a `StreamMeshes` con 4
   argumentos y su `.wasm` espera 3) y la carga del IFC falla. Todas las versiones de las librerías del visor van sin
   rango (exactas) en `package.json`.
@@ -391,6 +441,10 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   deja hacer no se piden con un `@Input()` de órdenes ni con `@ViewChild`; el componente emite `compiled` con un objeto
   que implementa una interfaz de métodos (`IBimViewerAccess`) y quien lo recibe lo guarda y llama a sus métodos. La
   clase del evento se declara en el propio componente que lo emite. Los datos de estado siguen entrando por `@Input()`.
+  **Cambiar o recargar algo (un modelo, un contenido, una lista de piezas) también es una acción:** va por un método
+  `Set...` del `Access` que devuelve una `Promise`, no por un `@Input` cuyo cambio haya que detectar en `ngOnChanges`. Así
+  no hace falta recordar el valor anterior ni numerar las cargas para saber cuál sigue vigente: el propio método descarta
+  la superada (comparando su `HttpRequestCanceller` renovado o su contenido, no un contador).
 - **Los parámetros se aplican al recargar:** el front los lee al arrancar o al iniciar sesión y los componentes copian
   sus textos y valores al crearse, así que aplicar un cambio en caliente obligaría a recrear la interfaz. Por eso el
   editor de parámetros guarda el valor y avisa de cuándo surte efecto (recargar la página y, para lo que la API lee
@@ -403,17 +457,35 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   selector no basta con `[readonly]` (Material no lo admite), así que su directiva bloquea el ratón con estilos y las
   teclas que lo abrirían; las casillas y los interruptores siguen el mismo patrón.
 - **Piezas polimórficas, con un catálogo de tipos:** una visualización lleva piezas de distintos tipos (hoy, el marcador).
-  La clase base (`VisualizationPiece`) fija lo común (`Clone`, `GetFocusPoint`, `GetLabel`, `Move`, `GetViewerMarkers` y
-  `ToDto`) y cada tipo lo implementa, así que ni la lista, ni el visor, ni el editor usan `instanceof` ni un `switch`
+  La clase base (`VisualizationPiece`) fija lo común (`Clone`, `GetFocusPoint`, `GetLabel`, `Move` y `GetViewerMarkers`) y cada
+  tipo lo implementa, así que ni la lista, ni el visor, ni el editor usan `instanceof` ni un `switch`
   por tipo: solo el panel de detalle conoce el tipo para elegir su subpanel. El catálogo (`VisualizationPieceTypes`)
-  declara cada tipo con su nombre, descripción, icono y cómo se crea. Añadir un tipo está explicado, paso a paso, en el
-  `CLAUDE.md` de la carpeta del editor.
+  declara cada tipo con su nombre, descripción, icono, cómo se crea y el mapper que la convierte con el API (`Mapper`,
+  con la forma `IVisualizationPieceMapper`): el DTO lo gestiona solo el mapper, nunca la clase de la pieza ni el catálogo, y el mapper de piezas tampoco
+  distingue tipos, porque todas comparten un DTO base (`id` y `type`). Para consultarlo hay dos métodos con el mismo
+  comportamiento: `Get`, que lanza un error si el tipo no está (lo usa el mapper), y `TryGet`, que devuelve un `TryGetResult`
+  para comprobar `Success` antes (lo usan la lista y el detalle). Los subpaneles de cada tipo
+  reciben un `Access` (`IVisualizationPieceEditorAccess`) con lo que pueden hacer con el modelo, en vez de una cadena de
+  eventos por los componentes intermedios. Añadir un tipo está explicado, paso a paso, en el `CLAUDE.md` de la carpeta del
+  editor.
 - **Pieza y elemento:** una *pieza* es lo que el usuario añade sobre el modelo; un *elemento* es una parte del propio
   modelo IFC (un muro, una puerta...), a la que se puede anclar una pieza. No se mezclan en el código ni en los textos.
   El anclaje guarda el identificador local del elemento dentro del modelo (`anchor_id`).
-- **El visor y su `Access` viven en el mismo componente:** `pieceWorkspace` es dueño del visor 3D y guarda su `Access`, así
-  que nunca apunta a un visor ya destruido; además, el propio `Access` falla con un error claro si se usa después de
-  destruirlo.
+- **El visor se reparte en piezas con una sola responsabilidad y un espacio de trabajo que las junta:** el visor
+  agnóstico (`bimViewer`), el panel de descarga, la barra de herramientas, el panel de visualizaciones, el tooltip de
+  los marcadores y la sesión de piezas (`VisualizationPiecesSession`, sin Angular). `BimModelWorkspace` es el único
+  componente que gestiona la vista 3D de un modelo, y lo usan Home y los dos editores, así que no hay dos visores
+  distintos. Es dueño del visor y de su `Access`, y quien usa el espacio de trabajo guarda el suyo y lo pone a `null`
+  al destruirse, para no apuntar a algo ya destruido.
+- **El catálogo del Home, en filas y no en acordeones:** con muchos modelos y visualizaciones, llegar a las
+  visualizaciones obligaba a recorrer antes todos los modelos. Un acordeón plegado dejaba la pantalla pobre, así que cada
+  grupo es una fila que se desliza, con *Ver todas* solo cuando hay fichas fuera de la vista (se mide con
+  `OverflowDirective`). Se descartó un carrusel propio (Material no tiene) y agrandar las fichas por niveles (cada
+  pulsación cambiaría el tamaño sin que se sepa cuántas hacen falta). Las fichas se llevan entre sí (de un modelo a sus
+  visualizaciones y de una visualización a su modelo) porque el usuario puede saber una cosa y no la otra.
+- **Tooltips que aportan:** un tooltip que repite el texto que ya se ve no se pone; el de una ficha dice qué abre, o
+  da el dato que no enseña (el fichero del modelo, la descripción de cada visualización). Solo los controles de
+  icono llevan siempre el suyo.
 - **Los marcadores se pintan en un lienzo:** el motor 3D (three.js) no lee las variables CSS,
   así que cada marcador es una figura (`Sprite`) con una imagen que se dibuja en un lienzo (`BimViewerMarkerPainter`) y
   siempre mira a la cámara; los colores y medidas del lienzo van como constantes de esa clase.
@@ -423,8 +495,9 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
 - **Las reglas del API se replican en el front solo como ayuda:** las longitudes máximas y el usuario protegido están
   copiados en el front para avisar antes de enviar; el API los vuelve a comprobar y es quien manda. Los requisitos de
   la contraseña los comprueba solo el API, y el front muestra los que no se cumplen.
-- **Tamaño del bundle:** el inicial (≈ 930 kB) lo forman Angular, Material y el CDK, no el visor; los avisos del
-  presupuesto están en 1 MB (aviso) y 1,5 MB (error).
+- **Tamaño del bundle:** el inicial (≈ 999 kB) lo forman Angular, Material y el CDK, no el visor; los avisos del
+  presupuesto están en 1 MB (aviso) y 1,5 MB (error). Para no pasarlo, el visor 3D (`@defer`) y los editores (`import()`)
+  se descargan aparte, bajo demanda.
 
 ## Clases: objetos de dominio y DTO
 

@@ -46,6 +46,11 @@
 	flex-direction: column;
 	gap: var(--space-3);
 	padding-block: var(--space-4);
+
+	// El display de arriba anularía el atributo `hidden`
+	&[hidden] {
+		display: none;
+	}
 }
 
 .bme_info {

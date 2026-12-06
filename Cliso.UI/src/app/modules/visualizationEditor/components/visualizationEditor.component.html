@@ -44,7 +44,7 @@
 	</div>
 	<div class="ve_detail" editorDetail>
 		@if (HasDetail) {
-			<mat-tab-group>
+			<mat-tab-group [preserveContent]="true">
 				<mat-tab label="{{ GENERAL_TEXT }}">
 					<div class="ve_general">
 						<mat-form-field appearance="outline" subscriptSizing="dynamic"
@@ -95,12 +95,14 @@
 				</mat-tab>
 				<mat-tab label="{{ PIECES_TEXT }}">
 					<ng-template matTabContent>
-						<app-visualization-piece-workspace
-							[CanEdit]="CanEditPieces"
-							[Model]="PreviewModel"
-							[Pieces]="Draft.Pieces"
-							(changed)="OnPiecesChanged()"
-						/>
+						<div class="ve_pieces">
+							<app-bim-model-workspace
+								[CanEdit]="CanEditPieces"
+								[ShowToolbar]="false"
+								(changed)="OnPiecesChanged()"
+								(compiled)="OnWorkspaceCompiled($event)"
+							/>
+						</div>
 					</ng-template>
 				</mat-tab>
 			</mat-tab-group>

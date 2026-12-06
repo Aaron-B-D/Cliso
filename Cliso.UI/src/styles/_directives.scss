@@ -11,6 +11,12 @@
 	}
 }
 
+// Selector de color en solo lectura (ColorReadOnlyDirective). Se ve normal y solo cambia el cursor: el bloqueo del ratón y del
+// teclado lo hace la directiva, porque el atributo `readonly` no vale para este tipo de campo.
+.colorReadOnlyDir {
+	cursor: not-allowed;
+}
+
 // Selector en solo lectura (SelectReadOnlyDirective). El interior del campo no recibe el ratón: el clic no abre la
 // lista y el cursor que se ve es el del propio campo, el de acción no permitida.
 .selectReadOnlyDir {

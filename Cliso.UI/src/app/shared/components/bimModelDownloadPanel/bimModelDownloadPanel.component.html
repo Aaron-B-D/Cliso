@@ -1,0 +1,40 @@
+<section class="bimModelDownloadPanelDir">
+	<h3 class="bmdp_title">{{ GENERAL_INFO_TEXT }}</h3>
+	<dl class="bmdp_info">
+		<dt>{{ NAME_TEXT }}</dt>
+		<dd>{{ Name }}</dd>
+		<dt>{{ DESCRIPTION_TEXT }}</dt>
+		<dd>{{ Description }}</dd>
+		<dt>{{ OBSERVATIONS_TEXT }}</dt>
+		<dd>{{ Observations }}</dd>
+		@if (HasProgress) {
+			<dt>{{ SIZE_LABEL_TEXT }}</dt>
+			<dd>{{ SizeText }}</dd>
+		}
+	</dl>
+	@if (ShowLoading) {
+		<p class="bmdp_text">{{ ProgressText }}</p>
+		@if (HasProgress) {
+			<mat-progress-bar mode="determinate"
+				[value]="ProgressValue"
+			></mat-progress-bar>
+		} @else {
+			<mat-progress-bar mode="indeterminate"></mat-progress-bar>
+		}
+		<button class="bmdp_button" mat-stroked-button type="button"
+			(click)="OnCancelClicked()"
+		>{{ CANCEL_TEXT }}</button>
+	} @else {
+		@if (ShowStopped) {
+			<p class="bmdp_text">{{ STOPPED_TEXT }}</p>
+		}
+		@if (ShowError) {
+			<p class="bmdp_text bmdp_text-error"
+				role="alert"
+			>{{ ERROR_TEXT }}</p>
+		}
+		<button class="bmdp_button" mat-stroked-button type="button"
+			(click)="OnRetryClicked()"
+		>{{ RETRY_TEXT }}</button>
+	}
+</section>

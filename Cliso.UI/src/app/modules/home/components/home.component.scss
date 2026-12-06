@@ -30,15 +30,6 @@
 	width: 1.5rem;
 }
 
-.hom_list {
-	list-style: none;
-	// Solo el margen vertical: el horizontal es el negativo de la fila de Bootstrap, que compensa el relleno de las columnas
-	margin-block: 0;
-	// Separación entre fichas: el gap de la rejilla de Bootstrap no existe, se reparte con padding
-	padding: var(--space-4) 0 0;
-	row-gap: var(--space-4);
-}
-
 .hom_loading {
 	display: flex;
 	flex-direction: column;
@@ -60,10 +51,78 @@
 	padding-block-end: var(--space-3);
 }
 
+.hom_model_heading {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.hom_model_subtitle {
+	color: var(--color-muted);
+	font-size: var(--font-size-small);
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
 .hom_model_title {
 	margin: 0;
 	min-width: 0;
 	overflow-wrap: anywhere;
+}
+
+// Cada grupo del catálogo (modelos, visualizaciones) lleva su cabecera y una fila de fichas
+.hom_group {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+}
+
+.hom_group_header {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-2);
+	justify-content: space-between;
+}
+
+.hom_group_title {
+	margin: 0;
+}
+
+.hom_groups {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-5);
+	padding-block-start: var(--space-4);
+}
+
+// Una sola fila de fichas que se desliza de lado, con tope en cada ficha; con `-wrap` pasa a rejilla y se ven todas
+.hom_row {
+	display: flex;
+	gap: var(--space-4);
+	list-style: none;
+	margin: 0;
+	overflow-x: auto; // La fila se desplaza de lado dentro de su zona, sin ensanchar la página
+	padding: 0 0 var(--space-2);
+	scroll-snap-type: x proximity;
+}
+
+.hom_row-wrap {
+	display: grid;
+	grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+	overflow-x: visible;
+	scroll-snap-type: none;
+}
+
+.hom_row_item {
+	flex: 0 0 min(18rem, 80%);
+	min-width: 0;
+	scroll-snap-align: start;
+
+	.hom_row-wrap & {
+		flex: none;
+	}
 }
 
 .hom_search {

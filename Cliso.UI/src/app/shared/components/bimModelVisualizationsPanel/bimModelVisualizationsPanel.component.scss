@@ -1,0 +1,19 @@
+// El panel se reparte el alto del contenedor que lo aloja y se desplaza dentro de él
+:host {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	min-height: 0;
+}
+
+.bimModelVisualizationsPanelDir {
+	display: flex;
+	flex: 1;
+	flex-direction: column;
+	gap: var(--space-4);
+	min-height: 0;
+	// Los campos de Material tienen un ancho mínimo propio: se recorta el pico que sobra en vez de dar una barra horizontal
+	overflow-x: hidden;
+	overflow-y: auto;
+	padding: var(--space-3);
+}

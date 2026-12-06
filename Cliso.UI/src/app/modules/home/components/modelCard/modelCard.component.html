@@ -1,0 +1,46 @@
+<mat-card class="homeModelCardDir" appearance="outlined">
+	<button class="hmc_button"
+		type="button"
+		matTooltip="{{ Item.Tooltip }}"
+		(click)="OnCardClicked()"
+	>
+		<span class="hmc_cover">
+			<img class="hmc_image" alt="" [src]="ModelIcon" />
+		</span>
+		<span class="hmc_text">
+			<span class="hmc_name">{{ Item.Model.Name }}</span>
+			<span class="hmc_description">{{ Item.Model.Description }}</span>
+		</span>
+	</button>
+	@if (Item.HasVisualizations) {
+		<footer class="hmc_footer">
+			<button class="hmc_footer_button" mat-stroked-button type="button"
+				cdkOverlayOrigin
+				#panelOrigin="cdkOverlayOrigin"
+				[attr.aria-expanded]="IsPanelOpen"
+				matTooltip="{{ VISUALIZATIONS_TOOLTIP }}"
+				(click)="OnPanelToggled()"
+			>{{ Item.VisualizationsText }}</button>
+			<ng-template
+				cdkConnectedOverlay
+				cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+				[cdkConnectedOverlayHasBackdrop]="true"
+				[cdkConnectedOverlayOpen]="IsPanelOpen"
+				[cdkConnectedOverlayOrigin]="panelOrigin"
+				[cdkConnectedOverlayPositions]="PanelPositions"
+				(backdropClick)="OnPanelBackdropClicked()"
+			>
+				<ul class="floating-panel hmc_panel">
+					@for (visualization of Item.Visualizations; track visualization.Id) {
+						<li>
+							<button class="hmc_panel_item" mat-button type="button"
+								matTooltip="{{ visualization.Description }}"
+								(click)="OnVisualizationClicked(visualization)"
+							>{{ visualization.Name }}</button>
+						</li>
+					}
+				</ul>
+			</ng-template>
+		</footer>
+	}
+</mat-card>

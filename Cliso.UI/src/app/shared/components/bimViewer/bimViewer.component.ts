@@ -11,21 +11,19 @@ import {
 	SimpleChanges,
 	ViewChild
 } from '@angular/core';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 
-import { BIM_VIEWER_MAX_PROGRESS, BimViewerMarkerLinkTarget, IBimViewerAccess } from 'src/app/shared/definitions/bimViewer.definitions';
-import { BimViewerElement } from 'src/app/shared/models/bimViewer/bimViewerElement.models';
-import { BimViewerHit } from 'src/app/shared/models/bimViewer/bimViewerHit.models';
-import { BimViewerPoint } from 'src/app/shared/models/bimViewer/bimViewerPoint.models';
-import { BimViewerMarker } from 'src/app/shared/models/bimViewer/bimViewerMarker.models';
-import { BimViewerStyle } from 'src/app/shared/models/bimViewer/bimViewerStyle.models';
-import { BimViewerView } from 'src/app/shared/models/bimViewer/bimViewerView.models';
-import { BimViewerManager } from 'src/app/shared/utils/bimViewer/bimViewerManager.utils';
+import { BimViewerLoadState, IBimViewerAccess } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
+import { BimViewerElement } from 'src/app/shared/components/bimViewer/models/bimViewerElement.models';
+import { BimViewerEngineAssets } from 'src/app/shared/components/bimViewer/models/bimViewerEngineAssets.models';
+import { BimViewerHighlight } from 'src/app/shared/components/bimViewer/models/bimViewerHighlight.models';
+import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
+import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
+import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
+import { BimViewerSceneStyle } from 'src/app/shared/components/bimViewer/models/bimViewerSceneStyle.models';
+import { BimViewerView } from 'src/app/shared/components/bimViewer/models/bimViewerView.models';
+import { BimViewerEngine } from 'src/app/shared/components/bimViewer/utils/bimViewerEngine.utils';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
-import { ErrorUtils } from 'src/app/shared/utils/error.utils';
-import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
-import { StringUtils } from 'src/app/shared/utils/string.utils';
 
 /** El visor 3D está listo: trae el acceso con el que se le puede operar. */
 export class BimViewerCompiledEvent {
@@ -48,6 +46,37 @@ export class BimViewerCompiledEvent {
 	//#endregion CONSTRUCTOR
 }
 
+/** El puntero ha entrado en un marcador o ha salido de él: trae el marcador y la posición del puntero relativa al visor. */
+export class BimViewerMarkerHoveredEvent {
+	//#region PUBLIC PROPERTIES
+
+	/** Identificador del marcador bajo el puntero. Es `null` si el puntero ya no está sobre ninguno. */
+	public readonly MarkerId: string | null;
+
+	/** Posición horizontal del puntero, en píxeles, desde el borde izquierdo del visor. */
+	public readonly X: number;
+
+	/** Posición vertical del puntero, en píxeles, desde el borde superior del visor. */
+	public readonly Y: number;
+
+	//#endregion PUBLIC PROPERTIES
+
+	//#region CONSTRUCTOR
+
+	/**
+	 * @param markerId Identificador del marcador bajo el puntero, o `null` si no hay ninguno.
+	 * @param x Posición horizontal del puntero relativa al visor.
+	 * @param y Posición vertical del puntero relativa al visor.
+	 */
+	constructor(markerId: string | null, x: number, y: number) {
+		this.MarkerId = markerId;
+		this.X = x;
+		this.Y = y;
+	}
+
+	//#endregion CONSTRUCTOR
+}
+
 /** Se ha soltado un marcador tras arrastrarlo: trae su identificador y lo alcanzado en el modelo bajo el puntero. */
 export class BimViewerMarkerMovedEvent {
 	//#region PUBLIC PROPERTIES
@@ -56,7 +85,7 @@ export class BimViewerMarkerMovedEvent {
 	public readonly Hit: BimViewerHit;
 
 	/** Identificador del marcador movido. */
-	public readonly MarkerId: number;
+	public readonly MarkerId: string;
 
 	//#endregion PUBLIC PROPERTIES
 
@@ -66,7 +95,7 @@ export class BimViewerMarkerMovedEvent {
 	 * @param markerId Identificador del marcador movido.
 	 * @param hit Punto del modelo y elemento donde se ha soltado.
 	 */
-	constructor(markerId: number, hit: BimViewerHit) {
+	constructor(markerId: string, hit: BimViewerHit) {
 		this.Hit = hit;
 		this.MarkerId = markerId;
 	}
@@ -74,10 +103,33 @@ export class BimViewerMarkerMovedEvent {
 	//#endregion CONSTRUCTOR
 }
 
-/** Visor 3D de un modelo IFC: lo orbita y acerca, y avisa del punto del modelo en el que se hace clic. */
+/** Se ha hecho clic en el visor: trae lo alcanzado en el modelo, o `null` si el clic no cae sobre el modelo. */
+export class BimViewerPointClickedEvent {
+	//#region PUBLIC PROPERTIES
+
+	/** Punto del modelo y elemento alcanzados. Es `null` si el clic cae fuera del modelo. */
+	public readonly Hit: BimViewerHit | null;
+
+	//#endregion PUBLIC PROPERTIES
+
+	//#region CONSTRUCTOR
+
+	/**
+	 * @param hit Punto del modelo y elemento alcanzados, o `null` si el clic cae fuera del modelo.
+	 */
+	constructor(hit: BimViewerHit | null) {
+		this.Hit = hit;
+	}
+
+	//#endregion CONSTRUCTOR
+}
+
+/**
+ * Visor 3D de un modelo IFC: lo orbita y acerca, pinta marcadores y resaltados, y avisa de lo que se pulsa en él. No sabe nada
+ * de la aplicación que lo usa: todo lo que muestra le llega por sus entradas y todo lo que pasa lo cuenta por sus salidas.
+ */
 @Component({
 	selector: 'app-bim-viewer',
-	imports: [MatProgressBarModule],
 	templateUrl: './bimViewer.component.html',
 	styleUrl: './bimViewer.component.scss'
 })
@@ -87,26 +139,41 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 	/** Elemento donde el motor dibuja el modelo. */
 	@ViewChild('container', { static: true }) private _Container!: ElementRef<HTMLDivElement>;
 
+	/** Nombre accesible del visor. */
+	@Input() public AccessibleLabel: string = STRING_UNDEFINED;
+
 	/** Se emite cuando el motor 3D está listo, con el acceso para operar el visor. */
 	@Output() public compiled: EventEmitter<BimViewerCompiledEvent> = new EventEmitter<BimViewerCompiledEvent>();
 
-	/** Modelo IFC que se muestra. Con `null` el visor queda vacío. */
-	@Input() public Content: Blob | null = null;
-
-	/** Posición de la cámara en la que se coloca el visor al cargar el modelo. Con `null` se queda en la vista por defecto. */
-	@Input() public CurrentView: BimViewerView | null = null;
-
-	/** Vista por defecto con la que arranca el visor al cargar el modelo. Con `null` es la del encuadre automático. */
+	/**
+	 * Vista a la que vuelve la cámara al restaurar la vista. Con `null`, la del encuadre automático del modelo. Si cambia con el
+	 * modelo ya cargado, se guarda sin mover la cámara.
+	 */
 	@Input() public DefaultView: BimViewerView | null = null;
 
-	/** Porcentaje de la descarga del modelo, de 0 a 100. Con `null` no hay ninguna descarga en curso. */
-	@Input() public DownloadProgress: number | null = null;
+	/** Mensaje que se muestra sobre el visor cuando no hay ningún modelo. */
+	@Input() public EmptyText: string = STRING_UNDEFINED;
+
+	/** Dónde se sirven los recursos del motor. Solo se tiene en cuenta al arrancar el visor. */
+	@Input() public EngineAssets: BimViewerEngineAssets = new BimViewerEngineAssets();
+
+	/** Mensaje que se muestra sobre el visor cuando el modelo no se ha podido cargar. */
+	@Input() public ErrorText: string = STRING_UNDEFINED;
+
+	/** Elementos resaltados. Mientras el marcador seleccionado resalte su anclaje, solo se ve ese resaltado. */
+	@Input() public Highlights: BimViewerHighlight[] = [];
+
+	/** Se emite con el nuevo estado de la carga del modelo cada vez que cambia. */
+	@Output() public loadStateChanged: EventEmitter<BimViewerLoadState> = new EventEmitter<BimViewerLoadState>();
+
+	/** Se emite con el identificador de un marcador al pulsar sobre él. El visor no lo selecciona: lo decide quien lo usa. */
+	@Output() public markerClicked: EventEmitter<string> = new EventEmitter<string>();
+
+	/** Se emite cuando el puntero entra en un marcador o sale de él. */
+	@Output() public markerHovered: EventEmitter<BimViewerMarkerHoveredEvent> = new EventEmitter<BimViewerMarkerHoveredEvent>();
 
 	/** Se emite al soltar un marcador tras arrastrarlo. */
 	@Output() public markerMoved: EventEmitter<BimViewerMarkerMovedEvent> = new EventEmitter<BimViewerMarkerMovedEvent>();
-
-	/** Se emite con el identificador de un marcador al pulsar sobre él. */
-	@Output() public markerSelected: EventEmitter<number> = new EventEmitter<number>();
 
 	/** Marcadores que se pintan sobre el modelo. */
 	@Input() public Markers: BimViewerMarker[] = [];
@@ -114,122 +181,39 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 	/** `true` si los marcadores se pueden arrastrar. */
 	@Input() public MarkersDraggable: boolean = false;
 
-	/** Se emite con lo alcanzado en el modelo (punto del mundo y elemento) al hacer clic sobre él. */
-	@Output() public pointClicked: EventEmitter<BimViewerHit> = new EventEmitter<BimViewerHit>();
+	/** Se emite al hacer clic en el visor, con lo alcanzado en el modelo o sin nada si el clic cae fuera de él. */
+	@Output() public pointClicked: EventEmitter<BimViewerPointClickedEvent> = new EventEmitter<BimViewerPointClickedEvent>();
+
+	/** Mensaje que se muestra sobre el visor mientras se carga el modelo. */
+	@Input() public ProcessingText: string = STRING_UNDEFINED;
+
+	/** Aspecto de la escena. */
+	@Input() public SceneStyle: BimViewerSceneStyle = new BimViewerSceneStyle();
 
 	/** Identificador del marcador seleccionado, que se pinta destacado. Con `null` no hay ninguno. */
-	@Input() public SelectedMarkerId: number | null = null;
+	@Input() public SelectedMarkerId: string | null = null;
 
 	/** Se emite con la vista de la cámara un momento después de que deje de moverse. */
 	@Output() public viewChanged: EventEmitter<BimViewerView> = new EventEmitter<BimViewerView>();
 
 	//#endregion DECORATORS
 
-	//#region PUBLIC CONSTANTS
-
-	//#region LANGUAGE TEXTS
-
-	/** Nombre accesible del lienzo del visor. */
-	public readonly CANVAS_TEXT: string = LanguageManager.GetText('BV_CANVAS');
-
-	/** Mensaje cuando no hay ningún modelo que mostrar. */
-	public readonly EMPTY_TEXT: string = LanguageManager.GetText('BV_EMPTY');
-
-	/** Mensaje cuando el modelo no se ha podido mostrar. */
-	public readonly ERROR_TEXT: string = LanguageManager.GetText('BV_ERROR');
-
-	/** Mensaje mientras se procesa el modelo ya descargado. */
-	public readonly PROCESSING_TEXT: string = LanguageManager.GetText('BV_PROCESSING');
-
-	//#endregion LANGUAGE TEXTS
-
-	//#endregion PUBLIC CONSTANTS
-
 	//#region PRIVATE CONSTANTS
-
-	/** Milisegundos que la información emergente sigue visible tras dejar el puntero el marcador, para poder llegar hasta ella. */
-	private readonly _TOOLTIP_HIDE_DELAY_MS: number = 300;
-
-	/** Ancho máximo, en píxeles, de la información emergente cuando hay sitio de sobra. */
-	private readonly _TOOLTIP_MAX_WIDTH_PX: number = 288;
-
-	/** Separación, en píxeles, entre el puntero y la información emergente. */
-	private readonly _TOOLTIP_OFFSET_PX: number = 14;
-
-	/** Protocolo `http` tal y como lo devuelve `URL.protocol`. */
-	private readonly _PROTOCOL_HTTP: string = 'http:';
-
-	/** Protocolo `https` tal y como lo devuelve `URL.protocol`. */
-	private readonly _PROTOCOL_HTTPS: string = 'https:';
-
-	/** Destino con el que un enlace se abre en la pestaña actual. */
-	private readonly _TARGET_CURRENT_TAB: string = '_self';
-
-	/** Destino con el que un enlace se abre en una ventana nueva. */
-	private readonly _TARGET_NEW_WINDOW: string = '_blank';
 
 	/** Milisegundos sin que se mueva la cámara tras los que se avisa de su vista. */
 	private readonly _VIEW_DEBOUNCE_MS: number = 500;
-
-	/** Mensaje mientras se descarga el modelo, con el porcentaje en `{0}`. */
-	private readonly _DOWNLOADING_TEXT: string = LanguageManager.GetText('WEB_BIM_MODEL_DOWNLOADING');
 
 	//#endregion PRIVATE CONSTANTS
 
 	//#region PUBLIC PROPERTIES
 
-	/** Porcentaje de la descarga, listo para la barra de progreso. */
-	public DownloadPercent: number = 0;
-
-	/** Mensaje de la descarga con su porcentaje. */
-	public DownloadText: string = '';
-
-	/** `true` si no hay modelo ni nada en curso y hay que avisarlo. */
+	/** `true` si no hay ningún modelo: se muestra `EmptyText`. */
 	public ShowEmpty: boolean = true;
 
-	/** `true` si el modelo no se ha podido mostrar. */
+	/** `true` si el modelo no se ha podido cargar: se muestra `ErrorText`. */
 	public ShowError: boolean = false;
 
-	/** `true` si la información emergente del marcador tiene una descripción que mostrar. */
-	public HasTooltipDescription: boolean = false;
-
-	/** `true` si la información emergente del marcador tiene un enlace válido que mostrar. */
-	public HasTooltipLink: boolean = false;
-
-	/** `true` si la información emergente de un marcador está visible. */
-	public IsTooltipVisible: boolean = false;
-
-	/** Distancia de la información emergente al borde inferior del visor, en píxeles. Es `null` si se coloca desde el borde superior. */
-	public TooltipBottom: number | null = null;
-
-	/** Descripción de la información emergente. */
-	public TooltipDescription: string = '';
-
-	/** Distancia de la información emergente al borde izquierdo del visor, en píxeles. Es `null` si se coloca desde el borde derecho. */
-	public TooltipLeft: number | null = null;
-
-	/** Ancho máximo de la información emergente, en píxeles. */
-	public TooltipMaxWidth: number = 0;
-
-	/** Distancia de la información emergente al borde derecho del visor, en píxeles. Es `null` si se coloca desde el borde izquierdo. */
-	public TooltipRight: number | null = null;
-
-	/** Dirección del enlace de la información emergente. */
-	public TooltipLinkUrl: string = '';
-
-	/** Destino con el que se abre el enlace de la información emergente. */
-	public TooltipLinkTarget: string = '_blank';
-
-	/** Título de la información emergente. */
-	public TooltipTitle: string = '';
-
-	/** Distancia de la información emergente al borde superior del visor, en píxeles. Es `null` si se coloca desde el borde inferior. */
-	public TooltipTop: number | null = null;
-
-	/** `true` mientras se descarga el modelo. */
-	public ShowDownload: boolean = false;
-
-	/** `true` mientras se procesa el modelo ya descargado. */
+	/** `true` mientras se carga el modelo: se muestra `ProcessingText`. */
 	public ShowProcessing: boolean = false;
 
 	//#endregion PUBLIC PROPERTIES
@@ -238,58 +222,31 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 
 	/** Acciones con las que se opera el visor desde fuera. */
 	private readonly _Access: IBimViewerAccess = {
-		FocusPoint: async (point: BimViewerPoint): Promise<void> => {
-			this.checkAlive('FocusPoint');
-			await this._Manager.FocusPoint(point);
-		},
-		GetElementCenter: async (elementId: number): Promise<BimViewerPoint | null> => {
-			this.checkAlive('GetElementCenter');
-
-			return this._Manager.GetElementCenter(elementId);
-		},
-		GetElements: async (): Promise<BimViewerElement[]> => {
-			this.checkAlive('GetElements');
-
-			return this._Manager.GetElements();
-		},
-		ResetView: async (): Promise<void> => {
-			this.checkAlive('ResetView');
-			await this._Manager.ResetView();
-		},
-		SetCurrentViewAsDefault: (): BimViewerView | null => {
-			this.checkAlive('SetCurrentViewAsDefault');
-
-			return this._Manager.SetCurrentViewAsDefault();
-		},
-		SetStyle: (style: BimViewerStyle): void => {
-			this.checkAlive('SetStyle');
-			this._Manager.SetStyle(style);
-		}
+		FocusPoint: (point: BimViewerPoint): Promise<void> => this._Engine.FocusPoint(point),
+		GetCurrentView: (): BimViewerView | null => this._Engine.GetCurrentView(),
+		GetElementCenter: (localId: number): Promise<BimViewerPoint | null> => this._Engine.GetElementCenter(localId),
+		GetElements: (): Promise<BimViewerElement[]> => this._Engine.GetElements(),
+		ResetView: (): Promise<void> => this._Engine.ResetView(),
+		SetContent: (content: Blob | null, initialView: BimViewerView | null): Promise<void> => this.setContent(content, initialView)
 	};
 
-	/** `true` si el modelo no se ha podido cargar. */
-	private _HasError: boolean = false;
+	/** Motor 3D. */
+	private readonly _Engine: BimViewerEngine = new BimViewerEngine();
 
 	/** `true` una vez destruido el visor: el motor ya está liberado y no se puede operar. */
 	private _IsDestroyed: boolean = false;
 
-	/** `true` mientras se procesa el modelo ya descargado. */
-	private _IsProcessing: boolean = false;
-
 	/** `true` cuando el motor ya está listo para cargar modelos. */
 	private _IsReady: boolean = false;
 
-	/** Número de la última carga pedida: una carga anterior no toca el estado de la actual. */
-	private _LoadId: number = 0;
+	/** Contenido de la última carga pedida con `SetContent`. Una carga de otro contenido está superada y no toca el estado. */
+	private _LoadingContent: Blob | null = null;
 
-	/** Motor 3D. */
-	private readonly _Manager: BimViewerManager = new BimViewerManager();
+	/** Estado actual de la carga del modelo. */
+	private _LoadState: BimViewerLoadState = BimViewerLoadState.EMPTY;
 
-	/** Zona de Angular, para dejar fuera el motor y volver a entrar al avisar de un clic. */
+	/** Zona de Angular, para dejar fuera el motor y volver a entrar al avisar. */
 	private readonly _NgZone: NgZone;
-
-	/** Temporizador que oculta la información emergente. Es `null` si no hay ninguno pendiente. */
-	private _TooltipTimer: number | null = null;
 
 	/** Temporizador del aviso de la vista de la cámara. Es `null` si no hay ninguno pendiente. */
 	private _ViewTimer: number | null = null;
@@ -302,16 +259,24 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 		this.compiled.emit(new BimViewerCompiledEvent(this._Access));
 	}
 
-	private emitMarkerMoved(markerId: number, hit: BimViewerHit): void {
+	private emitLoadStateChanged(state: BimViewerLoadState): void {
+		this.loadStateChanged.emit(state);
+	}
+
+	private emitMarkerClicked(markerId: string): void {
+		this.markerClicked.emit(markerId);
+	}
+
+	private emitMarkerHovered(markerId: string | null, x: number, y: number): void {
+		this.markerHovered.emit(new BimViewerMarkerHoveredEvent(markerId, x, y));
+	}
+
+	private emitMarkerMoved(markerId: string, hit: BimViewerHit): void {
 		this.markerMoved.emit(new BimViewerMarkerMovedEvent(markerId, hit));
 	}
 
-	private emitMarkerSelected(markerId: number): void {
-		this.markerSelected.emit(markerId);
-	}
-
-	private emitPointClicked(hit: BimViewerHit): void {
-		this.pointClicked.emit(hit);
+	private emitPointClicked(hit: BimViewerHit | null): void {
+		this.pointClicked.emit(new BimViewerPointClickedEvent(hit));
 	}
 
 	private emitViewChanged(view: BimViewerView): void {
@@ -336,79 +301,62 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 
 	public ngOnChanges(changes: SimpleChanges): void {
 		if (this._IsReady) {
-			if (!CheckUtils.IsUndefined(changes['Content'])) {
-				this.loadContent();
+			if (!CheckUtils.IsUndefined(changes['DefaultView'])) {
+				this._Engine.SetDefaultView(this.DefaultView);
 			} else {
-				// El modelo no ha cambiado
+				// La vista por defecto no ha cambiado
 			}
 
-			if (!CheckUtils.IsUndefined(changes['Markers'])) {
-				this._Manager.SetMarkers(this.Markers);
+			// Los marcadores y el seleccionado suelen cambiar a la vez: se aplican juntos, una sola vez
+			if (!CheckUtils.IsUndefined(changes['Markers']) || !CheckUtils.IsUndefined(changes['SelectedMarkerId'])) {
+				this._Engine.SetMarkers(this.Markers, this.SelectedMarkerId);
 			} else {
-				// Los marcadores no han cambiado
+				// Ni los marcadores ni el seleccionado han cambiado
 			}
 
 			if (!CheckUtils.IsUndefined(changes['MarkersDraggable'])) {
-				this._Manager.SetMarkersDraggable(this.MarkersDraggable);
+				this._Engine.SetMarkersDraggable(this.MarkersDraggable);
 			} else {
 				// No ha cambiado si se pueden arrastrar
 			}
 
-			if (!CheckUtils.IsUndefined(changes['SelectedMarkerId'])) {
-				this._Manager.SetSelectedMarker(this.SelectedMarkerId);
+			if (!CheckUtils.IsUndefined(changes['Highlights'])) {
+				this._Engine.SetHighlights(this.Highlights);
 			} else {
-				// No ha cambiado el marcador seleccionado
+				// El resaltado no ha cambiado
+			}
+
+			if (!CheckUtils.IsUndefined(changes['SceneStyle'])) {
+				this._Engine.SetSceneStyle(this.SceneStyle);
+			} else {
+				// El aspecto no ha cambiado
 			}
 		} else {
-			// El motor aún no está listo: el modelo y el aspecto se aplicarán al terminar de inicializarlo
+			// El motor aún no está listo: todo se aplicará al terminar de inicializarlo
 		}
-
-		this.refreshState();
 	}
 
 	public ngOnDestroy(): void {
 		this._IsDestroyed = true;
-		this.cancelTooltipTimer();
 		this.cancelViewTimer();
-		this._Manager.OnMarkerHovered = null;
-		this._Manager.OnMarkerMoved = null;
-		this._Manager.OnMarkerSelected = null;
-		this._Manager.OnPointClicked = null;
-		this._Manager.OnViewChanged = null;
-		this._Manager.Dispose();
+		this._Engine.OnMarkerClicked = null;
+		this._Engine.OnMarkerHovered = null;
+		this._Engine.OnMarkerMoved = null;
+		this._Engine.OnPointClicked = null;
+		this._Engine.OnViewChanged = null;
+		this._Engine.Dispose();
 		this.compiled.complete();
+		this.loadStateChanged.complete();
+		this.markerClicked.complete();
+		this.markerHovered.complete();
 		this.markerMoved.complete();
-		this.markerSelected.complete();
 		this.pointClicked.complete();
 		this.viewChanged.complete();
 	}
 
 	//#endregion ANGULAR LIFECYCLE
 
-	//#region SUBSCRIBERS
-
-	public OnTooltipPointerEnter(): void {
-		// El puntero ha llegado a la información emergente: no se oculta
-		this.cancelTooltipTimer();
-	}
-
-	public OnTooltipPointerLeave(): void {
-		this.scheduleTooltipHide();
-	}
-
-	//#endregion SUBSCRIBERS
-
 	//#region PRIVATE METHODS
-
-	/** Cancela la ocultación pendiente de la información emergente. */
-	private cancelTooltipTimer(): void {
-		if (CheckUtils.IsNull(this._TooltipTimer)) {
-			// No hay ninguna ocultación pendiente
-		} else {
-			window.clearTimeout(this._TooltipTimer);
-			this._TooltipTimer = null;
-		}
-	}
 
 	/** Cancela el aviso de la vista de la cámara que esté pendiente. */
 	private cancelViewTimer(): void {
@@ -420,168 +368,26 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 		}
 	}
 
-	/**
-	 * Comprueba que el visor sigue existiendo antes de operarlo desde fuera.
-	 * @param action Nombre de la acción que se pide, para el mensaje de error.
-	 * @throws Error si el visor ya se ha destruido (quien guardó su acceso lo ha usado tarde).
-	 */
-	private checkAlive(action: string): void {
-		if (this._IsDestroyed) {
-			throw new Error(`BimViewer.${action}() => el visor ya se ha destruido`);
-		} else {
-			// El visor existe: se puede operar
-		}
-	}
-
 	/** Inicializa el motor 3D y carga el modelo, si ya lo hay. */
 	private async initViewer(): Promise<void> {
 		try {
 			// El motor genera eventos continuos (render, cámara): se deja fuera de la zona para no provocar una detección de cambios por fotograma
-			// El aspecto por defecto se aplica hasta que se cambie con `Access.SetStyle`
-			await this._NgZone.runOutsideAngular((): Promise<void> =>
-				this._Manager.Init(this._Container.nativeElement, new BimViewerStyle())
+			await this._NgZone.runOutsideAngular(
+				(): Promise<void> => this._Engine.Init(this._Container.nativeElement, this.SceneStyle, this.EngineAssets)
 			);
 
-			// El motor avisa desde fuera de la zona: se vuelve a entrar para que la pantalla se refresque
-			this._Manager.OnMarkerHovered = (markerId: number | null, clientX: number, clientY: number): void => {
-				this._NgZone.run((): void => this.showTooltip(markerId, clientX, clientY));
-			};
-			this._Manager.OnMarkerMoved = (markerId: number, hit: BimViewerHit): void => {
-				this._NgZone.run((): void => this.emitMarkerMoved(markerId, hit));
-			};
-			this._Manager.OnMarkerSelected = (markerId: number): void => {
-				this._NgZone.run((): void => this.emitMarkerSelected(markerId));
-			};
-			this._Manager.OnPointClicked = (hit: BimViewerHit): void => {
-				this._NgZone.run((): void => this.emitPointClicked(hit));
-			};
-			this._Manager.OnViewChanged = (view: BimViewerView): void => {
-				this.scheduleViewChanged(view);
-			};
-			this._IsReady = true;
-			this._Manager.SetMarkersDraggable(this.MarkersDraggable);
-			this._Manager.SetSelectedMarker(this.SelectedMarkerId);
-			this._Manager.SetMarkers(this.Markers);
-			this.emitCompiled();
-
-			await this.loadContent();
+			if (this._IsDestroyed) {
+				// El visor se destruyó mientras arrancaba el motor: no hay nada que enganchar ni cargar
+			} else {
+				await this.startViewer();
+			}
 		} catch (error) {
-			this._HasError = true;
-			console.warn(`BimViewerComponent.initViewer() => ${ErrorUtils.GetMessage(error)}`);
-		} finally {
-			this.refreshState();
-		}
-	}
-
-	/** Carga en el motor el modelo actual, o lo vacía si no hay. */
-	private async loadContent(): Promise<void> {
-		const loadId: number = ++this._LoadId;
-
-		this._HasError = false;
-
-		if (CheckUtils.IsNull(this.Content)) {
-			this._IsProcessing = false;
-			await this._Manager.Clear();
-		} else {
-			this._IsProcessing = true;
-			this.refreshState();
-
-			try {
-				await this._Manager.LoadContent(this.Content, this.DefaultView, this.CurrentView);
-			} catch (error) {
-				this._HasError = true;
-				console.warn(`BimViewerComponent.loadContent() => ${ErrorUtils.GetMessage(error)}`);
-			} finally {
-				// Si ya se pidió otra carga, el estado es el de esa
-				if (loadId === this._LoadId) {
-					this._IsProcessing = false;
-				} else {
-					// Sigue en curso la carga posterior
-				}
+			if (this._IsDestroyed) {
+				// El visor se destruyó durante el arranque: el fallo es consecuencia de haberlo liberado y no se avisa
+			} else {
+				this.setLoadState(BimViewerLoadState.ERROR);
+				console.warn(`BimViewerComponent.initViewer() => ${BimViewerComponent.getErrorMessage(error)}`);
 			}
-		}
-
-		this.refreshState();
-	}
-
-	/**
-	 * Devuelve la dirección de un enlace si es una dirección web (http o https) válida; si no, una cadena vacía.
-	 * @param link Enlace escrito por el usuario.
-	 */
-	private getSafeUrl(link: string): string {
-		let result: string = STRING_UNDEFINED;
-
-		if (!CheckUtils.IsEmptyString(link)) {
-			try {
-				const url: URL = new URL(link);
-
-				if (url.protocol === this._PROTOCOL_HTTP || url.protocol === this._PROTOCOL_HTTPS) {
-					result = url.href;
-				} else {
-					// Otro tipo de enlace (por ejemplo, de script): no se ofrece
-				}
-			} catch {
-				// No es una dirección válida: no se ofrece enlace
-			}
-		} else {
-			// El marcador no tiene enlace
-		}
-
-		return result;
-	}
-
-	/** Oculta la información emergente pasado un momento, para que dé tiempo a llevar el puntero hasta ella. */
-	private scheduleTooltipHide(): void {
-		this.cancelTooltipTimer();
-		this._TooltipTimer = window.setTimeout((): void => {
-			this._TooltipTimer = null;
-			this._NgZone.run((): void => {
-				this.IsTooltipVisible = false;
-			});
-		}, this._TOOLTIP_HIDE_DELAY_MS);
-	}
-
-	/**
-	 * Muestra la información emergente del marcador bajo el puntero, o la oculta cuando ya no hay ninguno.
-	 * @param markerId Identificador del marcador bajo el puntero. Con `null`, no hay ninguno.
-	 * @param clientX Posición horizontal del puntero en la ventana.
-	 * @param clientY Posición vertical del puntero en la ventana.
-	 */
-	private showTooltip(markerId: number | null, clientX: number, clientY: number): void {
-		const marker: BimViewerMarker | undefined = CheckUtils.IsNull(markerId)
-			? undefined
-			: this.Markers.find((item: BimViewerMarker): boolean => item.Id === markerId);
-
-		if (CheckUtils.IsUndefined(marker)) {
-			this.scheduleTooltipHide();
-		} else {
-			const rect: DOMRect = this._Container.nativeElement.getBoundingClientRect();
-			const linkUrl: string = this.getSafeUrl(marker.Link);
-
-			this.cancelTooltipTimer();
-			this.TooltipTitle = marker.Text;
-			this.TooltipDescription = marker.Description;
-			this.TooltipLinkUrl = linkUrl;
-			this.TooltipLinkTarget =
-				marker.LinkTarget === BimViewerMarkerLinkTarget.CURRENT_TAB ? this._TARGET_CURRENT_TAB : this._TARGET_NEW_WINDOW;
-			this.HasTooltipDescription = !CheckUtils.IsEmptyString(marker.Description);
-			this.HasTooltipLink = !CheckUtils.IsEmptyString(linkUrl);
-			// Se coloca desde el borde más cercano al puntero hacia dentro, para que no se salga del visor
-			const x: number = clientX - rect.left;
-			const y: number = clientY - rect.top;
-			const isRightHalf: boolean = x > rect.width / 2;
-			const isBottomHalf: boolean = y > rect.height / 2;
-
-			// El ancho se limita al espacio que queda entre el puntero y el borde hacia el que se extiende
-			const availableWidth: number = isRightHalf ? x - this._TOOLTIP_OFFSET_PX : rect.width - x - this._TOOLTIP_OFFSET_PX;
-
-			this.TooltipMaxWidth = Math.max(0, Math.min(this._TOOLTIP_MAX_WIDTH_PX, availableWidth));
-			this.TooltipLeft = isRightHalf ? null : x + this._TOOLTIP_OFFSET_PX;
-			this.TooltipRight = isRightHalf ? rect.width - x + this._TOOLTIP_OFFSET_PX : null;
-			this.TooltipTop = isBottomHalf ? null : y + this._TOOLTIP_OFFSET_PX;
-			this.TooltipBottom = isBottomHalf ? rect.height - y + this._TOOLTIP_OFFSET_PX : null;
-			// Un marcador sin nada que contar (título, descripción ni enlace) no abre información emergente
-			this.IsTooltipVisible = marker.Text !== '' || this.HasTooltipDescription || this.HasTooltipLink;
 		}
 	}
 
@@ -598,21 +404,102 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 		}, this._VIEW_DEBOUNCE_MS);
 	}
 
-	/** Deja calculado lo que la plantilla necesita para saber qué mostrar. */
-	private refreshState(): void {
-		this.ShowDownload = !CheckUtils.IsNull(this.DownloadProgress);
-		this.ShowProcessing = !this.ShowDownload && this._IsProcessing;
-		this.ShowError = !this.ShowDownload && !this.ShowProcessing && this._HasError;
-		this.ShowEmpty = !this.ShowDownload && !this.ShowProcessing && !this.ShowError && CheckUtils.IsNull(this.Content);
+	/**
+	 * Carga en el motor el modelo recibido, o lo vacía si no hay. Termina al acabar la carga; si otra posterior la supera, termina
+	 * sin tocar el estado, y si falla, deja el estado en error y lanza el fallo.
+	 * @param content Contenido del fichero IFC. Con `null`, el visor queda vacío.
+	 * @param initialView Vista en la que se coloca la cámara al terminar de cargar. Con `null` se queda en la vista por defecto.
+	 */
+	private async setContent(content: Blob | null, initialView: BimViewerView | null): Promise<void> {
+		// Cada carga es la de su contenido: si el contenido ya es otro, la carga está superada
+		this._LoadingContent = content;
 
-		if (CheckUtils.IsNull(this.DownloadProgress)) {
-			this.DownloadPercent = 0;
+		// La vista pendiente de avisar era del modelo anterior: no debe llegar como si fuera de este
+		this.cancelViewTimer();
+
+		if (CheckUtils.IsNull(content)) {
+			this.setLoadState(BimViewerLoadState.EMPTY);
+			await this._Engine.Clear();
 		} else {
-			this.DownloadPercent = Math.min(BIM_VIEWER_MAX_PROGRESS, Math.max(0, this.DownloadProgress));
-		}
+			this.setLoadState(BimViewerLoadState.PROCESSING);
 
-		this.DownloadText = StringUtils.Format(this._DOWNLOADING_TEXT, [String(this.DownloadPercent)]);
+			try {
+				await this._Engine.LoadContent(content, initialView);
+
+				// Si ya se pidió otra carga, el estado es el de esa; y si el visor se destruyó no hay a quién avisar
+				if (content === this._LoadingContent && !this._IsDestroyed) {
+					this.setLoadState(BimViewerLoadState.READY);
+				} else {
+					// Sigue en curso la carga posterior o el visor ya no existe
+				}
+			} catch (error) {
+				// El fallo de una carga ya superada por otra, o de una liberada con el visor, no cambia el estado ni se avisa
+				if (content === this._LoadingContent && !this._IsDestroyed) {
+					this.setLoadState(BimViewerLoadState.ERROR);
+
+					// Quien pidió la carga decide cómo avisar del fallo
+					throw new Error(`BimViewerComponent.setContent() => ${BimViewerComponent.getErrorMessage(error)}`);
+				} else {
+					// Sigue en curso la carga posterior o el visor ya no existe
+				}
+			}
+		}
+	}
+
+	/**
+	 * Cambia el estado de la carga y, si es distinto del que había, avisa.
+	 * @param state Nuevo estado.
+	 */
+	private setLoadState(state: BimViewerLoadState): void {
+		if (state === this._LoadState) {
+			// El estado no ha cambiado
+		} else {
+			this._LoadState = state;
+			this.ShowEmpty = state === BimViewerLoadState.EMPTY;
+			this.ShowError = state === BimViewerLoadState.ERROR;
+			this.ShowProcessing = state === BimViewerLoadState.PROCESSING;
+			this.emitLoadStateChanged(state);
+		}
+	}
+
+	/** Engancha los avisos del motor, le pasa todo lo recibido hasta ahora, avisa de que el visor está listo y carga el modelo. */
+	private async startViewer(): Promise<void> {
+		// El motor avisa desde fuera de la zona: se vuelve a entrar para que la pantalla se refresque
+		this._Engine.OnMarkerClicked = (markerId: string): void => {
+			this._NgZone.run((): void => this.emitMarkerClicked(markerId));
+		};
+		this._Engine.OnMarkerHovered = (markerId: string | null, x: number, y: number): void => {
+			this._NgZone.run((): void => this.emitMarkerHovered(markerId, x, y));
+		};
+		this._Engine.OnMarkerMoved = (markerId: string, hit: BimViewerHit): void => {
+			this._NgZone.run((): void => this.emitMarkerMoved(markerId, hit));
+		};
+		this._Engine.OnPointClicked = (hit: BimViewerHit | null): void => {
+			this._NgZone.run((): void => this.emitPointClicked(hit));
+		};
+		this._Engine.OnViewChanged = (view: BimViewerView): void => {
+			this.scheduleViewChanged(view);
+		};
+		this._IsReady = true;
+		this._Engine.SetDefaultView(this.DefaultView);
+		this._Engine.SetHighlights(this.Highlights);
+		this._Engine.SetMarkersDraggable(this.MarkersDraggable);
+		this._Engine.SetMarkers(this.Markers, this.SelectedMarkerId);
+		this._Engine.SetSceneStyle(this.SceneStyle);
+		this.emitCompiled();
 	}
 
 	//#endregion PRIVATE METHODS
+
+	//#region PRIVATE STATIC METHODS
+
+	/**
+	 * Saca el texto de un error capturado.
+	 * @param error Lo que llega al `catch`.
+	 */
+	private static getErrorMessage(error: unknown): string {
+		return error instanceof Error ? error.message : String(error);
+	}
+
+	//#endregion PRIVATE STATIC METHODS
 }

@@ -1,5 +1,5 @@
 import { ID_NUMERIC_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
-import { BimModelVisualizationMarkerPieceDto, VisualizationDto } from 'src/app/shared/definitions/dtos.definitions';
+import { VisualizationDto, VisualizationPieceDto } from 'src/app/shared/definitions/dtos.definitions';
 import { Visualization } from 'src/app/shared/models/visualization/visualization.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
@@ -16,11 +16,11 @@ export class VisualizationMapper {
 	 * @returns La visualización para el API.
 	 */
 	public static ToDto(visualization: Visualization): VisualizationDto {
-		let pieces: BimModelVisualizationMarkerPieceDto[] | null = null;
+		let pieces: VisualizationPieceDto[] | null = null;
 
 		if (!CheckUtils.IsNull(visualization.Pieces)) {
-			pieces = visualization.Pieces.map(
-				(piece: VisualizationPiece): BimModelVisualizationMarkerPieceDto => VisualizationPieceMapper.ToDto(piece)
+			pieces = visualization.Pieces.map((piece: VisualizationPiece): VisualizationPieceDto =>
+				VisualizationPieceMapper.ToDto(piece)
 			);
 		} else {
 			// Sin piezas: el API deja las guardadas como están
@@ -47,9 +47,7 @@ export class VisualizationMapper {
 		let pieces: VisualizationPiece[] | null = null;
 
 		if (!CheckUtils.IsNull(dto.pieces)) {
-			pieces = dto.pieces.map(
-				(piece: BimModelVisualizationMarkerPieceDto): VisualizationPiece => VisualizationPieceMapper.ToModel(piece)
-			);
+			pieces = dto.pieces.map((piece: VisualizationPieceDto): VisualizationPiece => VisualizationPieceMapper.ToModel(piece));
 		} else {
 			// El API no ha enviado las piezas (no se pidieron)
 		}

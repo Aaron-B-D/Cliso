@@ -168,15 +168,16 @@ regiones, una clase por fichero...) **no se aplican aquí**.
   Material que ya traen su valor (`selectionChange`, `change` de un checkbox).
 - **Las piezas de una visualización son polimórficas:** quien trabaja con piezas no usa `instanceof`, ni `switch` por tipo,
   ni propiedades que solo existan en algunos tipos. La base (`VisualizationPiece`) fija los métodos comunes (`Clone`, `GetFocusPoint`,
-  `GetLabel`, `Move`, `GetViewerMarkers`, `ToDto`) y cada tipo los implementa. Solo el panel de detalle conoce el tipo de la
-  pieza seleccionada para elegir el subpanel de ese tipo.
+  `GetLabel`, `Move`, `GetViewerMarkers`) y cada tipo implementa los suyos (`Clone` es de la base, que copia lo común y pide a cada
+  tipo la copia de sus datos con `createCopy`); el DTO no es de la clase, es de su mapper. Solo el panel de detalle conoce el
+  tipo de la pieza seleccionada para elegir el subpanel de ese tipo.
 - **Vocabulario: pieza y elemento (como en el back).** Una **pieza** (`Piece`) es lo que el usuario añade sobre el modelo
   BIM y forma parte de una visualización; cada una es de un tipo (hoy, el marcador) y el catálogo de tipos es
   `VisualizationPieceTypes`. Un **elemento** (`Element`, `BimViewerElement`) es una parte del propio modelo IFC (un muro, una
   puerta...), a la que se puede anclar una pieza. En el código y en los textos al usuario no se mezclan: «pieza» nunca
   nombra una parte del modelo ni «elemento» una pieza de la visualización. Los nombres de los componentes del editor
-  siguen esto (`pieceList`, `pieceDetail`, `piecePicker`, `pieceWorkspace`, con prefijo `vpl_`, `vpd_`, `vpp_`, `vpw_` y
-  claves `VPL_`, `VPD_`, `VPP_`, `VPW_`). «Elemento» a secas (en `EditorShell`, por ejemplo) puede seguir siendo un elemento de una lista genérica.
+  siguen esto (`pieceList`, `pieceDetail`, `piecePicker`, con prefijo `vpl_`, `vpd_`, `vpp_` y
+  claves `VPL_`, `VPD_`, `VPP_`). «Elemento» a secas (en `EditorShell`, por ejemplo) puede seguir siendo un elemento de una lista genérica.
 - **Panel flotante anclado a un botón: `cdkConnectedOverlay`** (de `@angular/cdk/overlay`, ya incluido con Material), como el
   menú de edición de la barra lateral y el panel de «Añadir pieza»: el botón lleva `cdkOverlayOrigin`, el panel va en un
   `<ng-template cdkConnectedOverlay>` con una lista de `ConnectedPosition` (la preferida y sus alternativas si no cabe), fondo
@@ -222,8 +223,8 @@ Cliso.UI/src/
 - **`shared/models`:** solo los objetos que van o vienen del API (DTO) y los objetos comunes complejos.
 - **Nombre del fichero según su carpeta:** el componente raíz del módulo lleva el nombre del módulo
   (`modules/home/components/home.component.ts`); los hijos no repiten el contexto que ya da la ruta
-  (`modules/home/components/card/card.component.ts`) y su carpeta va dentro de la del componente que lo usa. La clase
-  y el selector, en cambio, son globales y llevan el nombre completo (`HomeCardComponent`, `app-home-card`).
+  (`modules/home/components/modelCard/modelCard.component.ts`) y su carpeta va dentro de la del componente que lo usa. La clase
+  y el selector, en cambio, son globales y llevan el nombre completo (`HomeModelCardComponent`, `app-home-model-card`).
 - **`validators/`:** `common/` (`ValidatorBase`, las `BrokenRule`, `ValidationResult`, `validation.definitions.ts`) y una
   carpeta por tema con su `*.validator.ts` (sufijo propio de los validadores). La clase de datos que valida un formulario
   vive junto a su validador (`user/userForm.models.ts`).
@@ -293,12 +294,22 @@ private getName(item: Item | null): string | null {
   comunica con eventos o `@Input()`. `@ViewChild` solo sobre elementos fijos de la propia plantilla, con
   `{ static: true }`, y se usa desde `ngAfterViewInit` o un manejador, nunca desde el constructor.
 - **Operar un componente desde fuera: Access (decidido).** Las acciones que un componente deja hacer (volver la cámara
-  al inicio, cambiar su aspecto...) **no se piden con un `@Input()` de órdenes** (tipo `Command`) ni con `@ViewChild`.
+  al inicio, centrar la vista en un punto...) **no se piden con un `@Input()` de órdenes** (tipo `Command`) ni con `@ViewChild`.
   El componente define una interfaz `INombreAccess` (solo métodos, en el `definitions` de su tema, no en `shared/interfaces/`),
   construye un objeto que la implementa y lo emite hacia fuera en `@Output() compiled` con un evento
   `NombreCompiledEvent` (clase con la propiedad `Access`) cuando ya está listo para operar. Quien lo usa guarda el
-  `Access` que recibe (`null` mientras no llegue) y llama a sus métodos. Los datos de estado que no son acciones siguen
-  entrando por `@Input()`. Referencia: `BimViewerComponent` (`IBimViewerAccess`, `BimViewerCompiledEvent`).
+  `Access` que recibe (`null` mientras no llegue) y llama a sus métodos. Los datos de estado que no son acciones (el aspecto de
+  la escena, por ejemplo) siguen entrando por `@Input()`. **Cambiar o recargar algo (un modelo, una lista, una pieza) es una
+  acción:** va por un método del `Access` que lo resuelva de nombre `Set...` (`SetContent(...)`, como `SetMarkers`) y devuelve una `Promise`, no por un `@Input` cuyo cambio
+  haya que detectar en `ngOnChanges`. Así no hace falta recordar el valor anterior (`_LastModelId`, `_LastPieces`...) ni numerar o
+  identificar las cargas (`++_LoadId`, comparar cancellers o contenidos) para saber cuál sigue vigente: el método descarta
+  internamente la superada. Referencia: `BimViewerComponent` (`IBimViewerAccess`,
+  `BimViewerCompiledEvent`).
+- **El visor 3D va por capas** (ver `shared/components/bimViewer/CLAUDE.md`): `bimViewer` (capa 0) es agnóstico de la aplicación y
+  no importa nada de fuera de su carpeta salvo `check.utils` y `constants.definitions` (lo impone una regla de ESLint);
+  `bimModelWorkspace` (capa 1) junta el visor con el panel de descarga, la barra, el panel de visualizaciones y el tooltip de
+  marcadores, y traduce los datos de la aplicación a su lenguaje; las pantallas solo usan la capa 1, con su `Access`. Excepciones acordadas, solo para la carpeta `bimViewer`: lleva dentro sus `definitions`, `models` y
+  `utils` (para poder copiarla a otra aplicación) y puede escribir los genéricos que exigen los tipos de three y ThatOpen.
 - **Eventos de salida: la clase del evento se declara en el componente que lo emite**, encima del `@Component` y
   exportada, no en un fichero aparte. Es una de las pocas excepciones a «una clase por fichero»: así quien lo recibe lo
   importa del propio componente y no tiene que buscarlo.
@@ -334,7 +345,10 @@ private getName(item: Item | null): string | null {
   `alt=""`; los botones o enlaces que solo tienen icono, un nombre accesible (`aria-label`). Un `div` solo se usa
   cuando no hay una etiqueta con el significado adecuado.
 - **Tooltips:** todo control que solo tenga icono, o cuyo texto pueda recortarse, lleva `matTooltip` (Angular
-  Material) con el texto del i18n, además de su `aria-label`. No se pone a lo que ya muestra su texto completo. El
+  Material) con el texto del i18n, además de su `aria-label`. **Un tooltip tiene que aportar algo que no se ve ya:** si dice lo
+  mismo que el texto visible no aporta y no se pone (un control con texto completo, sin recortar, no lleva). Lo ideal es que
+  añada detalle: la descripción completa, datos que la ficha no enseña, o cómo funciona el control si no es evidente
+  (por ejemplo, qué abre y con qué alcance). Un control solo de icono sí lleva el suyo, porque no tiene texto visible. El
   aspecto (fondo `--color-surface`, borde de 1 px) sale del tema y de `MAT_TOOLTIP_DEFAULT_OPTIONS`, no del componente.
 - **Clases CSS:** la capa principal de un componente se llama `{nombre}Dir` (`homeDir`) y todo lo de dentro lleva el
   prefijo derivado del componente: `[prefijo]_[tipo]_[descripción]` (`hom_search_input`). El prefijo son las
@@ -394,13 +408,17 @@ Angular**:
   - **Constantes comunes** (`constants.definitions.ts`): los valores que se repiten por todas partes (`STRING_UNDEFINED`
     = `''`, `ID_NUMERIC_UNDEFINED` = `-1`, `ID_STRING_UNDEFINED` = `'-1'`...) se definen ahí y se usan en vez de
     escribir el literal. Se van añadiendo según hagan falta.
-  - **DTOs y mappers (aún sin crear; se harán con las llamadas al API):** los DTO irán en
-    `dtos.definitions.ts` como `type` con los campos **tal y como los envía el API** (`snake_case`: única excepción a
-    la nomenclatura PascalCase de los campos) y no se usarán fuera de la capa de acceso a datos. Cada clase del back
-    con DTO tendrá su **mapper** (`shared/utils/mappers/`, clase estática `NombreMapper` en `nombreMapper.utils.ts`,
-    como los del back) que convierte campo a campo entre el DTO y la clase equivalente del front, que irá en
-    `shared/models/<nombre>/` (`ToModel(dto)` y, si el API recibe esa clase, `ToDto(clase)`). Un identificador sin
+  - **DTOs y mappers:** los DTO van en `dtos.definitions.ts` como `type` con los campos **tal y como los envía el API**
+    (`snake_case`: única excepción a la nomenclatura PascalCase de los campos) y no se usan fuera de la capa de acceso a
+    datos, que **devuelve y recibe modelos** (los `*DataAccessService` aplican los mappers; los componentes nunca ven un
+    DTO). Cada clase del back con DTO tiene su **mapper** (`shared/utils/mappers/`, clase estática `NombreMapper` en
+    `nombreMapper.utils.ts`, como los del back) que convierte campo a campo entre el DTO y la clase equivalente del front,
+    que va en `shared/models/<nombre>/` (`ToModel(dto)` y, si el API recibe esa clase, `ToDto(clase)`). Un identificador sin
     asignar (`null` en el API) pasa a `ID_NUMERIC_UNDEFINED`; un texto sin asignar, a `STRING_UNDEFINED`.
+  - **Solo el mapper conoce el DTO, en los dos sentidos:** una clase de `shared/models` no tiene `ToDto()` ni importa
+    `dtos.definitions.ts`, ni llama a su mapper. La conversión ida y vuelta es de los métodos estáticos del mapper. Si el tipo
+    es polimórfico (las piezas), quien elige el mapper es el catálogo del tipo (guarda el `Mapper` de cada tipo en su registro, con la forma `IVisualizationPieceMapper`, y ni él ni
+    nadie más maneja el DTO), no un `switch` ni un método de la clase.
 - **Comprobaciones habituales** (`CheckUtils`, `shared/utils/check.utils.ts`): `IsNull`, `IsUndefined`,
   `IsNullOrUndefined`, `IsEmptyString`, `IsNumber`, `IsValidNumericId`... Se usan en vez de repetir la comparación
   (`if (!CheckUtils.IsNull(item))`, no `item !== null`). `IsNull`, `IsUndefined`, `IsNullOrUndefined` e `IsNumber`
@@ -449,7 +467,8 @@ La guía de estilo (`Documentation/UI/[Diseño] Cliso.UI - Guía de estilo.md`) 
 - **Solo lectura no es deshabilitado (decidido):** los campos del detalle de un editor fuera de la edición se ven
   normales, con el cursor `not-allowed`. Los de texto llevan `[appReadOnly]` (no `[readonly]`) y los selectores,
   `[appSelectReadOnly]` en su `mat-form-field` (no `[disabled]` en el `mat-select`) y las casillas e interruptores,
-  `[appCheckboxReadOnly]` en el `mat-checkbox` o `mat-slide-toggle` (no `[disabled]`); las directivas están en
+  `[appCheckboxReadOnly]` en el `mat-checkbox` o `mat-slide-toggle` (no `[disabled]`) y los selectores de color
+  (`input type="color"`), `[appColorReadOnly]` (el atributo `readonly` no vale para ellos); las directivas están en
   `shared/directives`. `disabled`, con su opacidad 0,5, queda para lo que no se puede usar (un botón sin acción posible).
 
 **Pantallas:** su estructura (barra lateral, paneles, editores, Home) está en el apartado «Pantallas» de la guía de

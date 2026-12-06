@@ -1,12 +1,12 @@
+import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { ID_NUMERIC_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
-import {
-	BimViewerMarkerIcon,
-	BimViewerMarkerLinkTarget,
-	BimViewerMarkerTitlePosition
-} from 'src/app/shared/definitions/bimViewer.definitions';
 import { BimModelVisualizationMarkerPieceDto } from 'src/app/shared/definitions/dtos.definitions';
-import { VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
-import { BimViewerPoint } from 'src/app/shared/models/bimViewer/bimViewerPoint.models';
+import {
+	VisualizationMarkerIcon,
+	VisualizationMarkerLinkTarget,
+	VisualizationMarkerTitlePosition,
+	VisualizationPieceType
+} from 'src/app/shared/definitions/visualization.definitions';
 import { Color } from 'src/app/shared/models/color/color.models';
 import { BimModelVisualizationMarkerPiece } from 'src/app/shared/models/visualization/bimModelVisualizationMarkerPiece.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
@@ -52,7 +52,8 @@ export class BimModelVisualizationMarkerPieceMapper {
 	}
 
 	/**
-	 * Convierte la pieza que envía el API a la del front.
+	 * Convierte la pieza que envía el API a la del front. Un icono, posición del título o destino del enlace desconocidos
+	 * toman el valor por defecto.
 	 * @param dto Pieza del API.
 	 * @returns La pieza del front.
 	 */
@@ -61,7 +62,7 @@ export class BimModelVisualizationMarkerPieceMapper {
 			CheckUtils.IsNull(dto.id) ? ID_NUMERIC_UNDEFINED : dto.id,
 			new BimViewerPoint(dto.x, dto.y, dto.z),
 			new Color(dto.color),
-			dto.icon as BimViewerMarkerIcon,
+			BimModelVisualizationMarkerPieceMapper.toIcon(dto.icon),
 			dto.size,
 			dto.title,
 			dto.anchor_id
@@ -71,14 +72,96 @@ export class BimModelVisualizationMarkerPieceMapper {
 		piece.DimWhenIdle = dto.dim_when_idle;
 		piece.HighlightOnSelect = dto.highlight_on_select;
 		piece.Link = dto.link;
-		piece.LinkTarget = dto.link_target as BimViewerMarkerLinkTarget;
+		piece.LinkTarget = BimModelVisualizationMarkerPieceMapper.toLinkTarget(dto.link_target);
 		piece.Opacity = dto.opacity;
 		piece.TextColor = new Color(dto.text_color);
-		piece.TitlePosition = dto.title_position as BimViewerMarkerTitlePosition;
+		piece.TitlePosition = BimModelVisualizationMarkerPieceMapper.toTitlePosition(dto.title_position);
 		piece.VisibleThroughModel = dto.visible_through_model;
 
 		return piece;
 	}
 
 	//#endregion PUBLIC STATIC METHODS
+
+	//#region PRIVATE STATIC METHODS
+
+	/**
+	 * Convierte el icono que envía el API.
+	 * @param value Icono del API.
+	 * @returns El icono, o la chincheta si no es uno conocido.
+	 */
+	private static toIcon(value: string): VisualizationMarkerIcon {
+		let result: VisualizationMarkerIcon | null = null;
+
+		for (const icon of Object.values(VisualizationMarkerIcon)) {
+			if (icon === value) {
+				result = icon;
+			} else {
+				// No es este icono
+			}
+		}
+
+		if (CheckUtils.IsNull(result)) {
+			console.warn(`BimModelVisualizationMarkerPieceMapper.toIcon() => icono desconocido: ${value}`);
+			result = VisualizationMarkerIcon.PIN;
+		} else {
+			// Es un icono conocido
+		}
+
+		return result;
+	}
+
+	/**
+	 * Convierte el destino del enlace que envía el API.
+	 * @param value Destino del API.
+	 * @returns El destino, o una ventana nueva si no es uno conocido.
+	 */
+	private static toLinkTarget(value: string): VisualizationMarkerLinkTarget {
+		let result: VisualizationMarkerLinkTarget | null = null;
+
+		for (const target of Object.values(VisualizationMarkerLinkTarget)) {
+			if (target === value) {
+				result = target;
+			} else {
+				// No es este destino
+			}
+		}
+
+		if (CheckUtils.IsNull(result)) {
+			console.warn(`BimModelVisualizationMarkerPieceMapper.toLinkTarget() => destino desconocido: ${value}`);
+			result = VisualizationMarkerLinkTarget.NEW_WINDOW;
+		} else {
+			// Es un destino conocido
+		}
+
+		return result;
+	}
+
+	/**
+	 * Convierte la posición del título que envía el API.
+	 * @param value Posición del API.
+	 * @returns La posición, o debajo del icono si no es una conocida.
+	 */
+	private static toTitlePosition(value: string): VisualizationMarkerTitlePosition {
+		let result: VisualizationMarkerTitlePosition | null = null;
+
+		for (const position of Object.values(VisualizationMarkerTitlePosition)) {
+			if (position === value) {
+				result = position;
+			} else {
+				// No es esta posición
+			}
+		}
+
+		if (CheckUtils.IsNull(result)) {
+			console.warn(`BimModelVisualizationMarkerPieceMapper.toTitlePosition() => posición desconocida: ${value}`);
+			result = VisualizationMarkerTitlePosition.BELOW;
+		} else {
+			// Es una posición conocida
+		}
+
+		return result;
+	}
+
+	//#endregion PRIVATE STATIC METHODS
 }

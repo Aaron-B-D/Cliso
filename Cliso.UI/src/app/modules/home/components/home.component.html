@@ -16,16 +16,65 @@
 				</mat-form-field>
 			</search>
 		</div>
-		<ul class="row hom_list">
-			@for (model of VisibleModels; track model.Id) {
-				<li class="col-12 col-sm-6 col-lg-4">
-					<app-home-card
-						[Model]="model"
-						(selected)="OnModelSelected($event)"
-					></app-home-card>
-				</li>
+		<div class="hom_groups">
+			@if (ShowModelsSection) {
+				<section class="hom_group">
+					<header class="hom_group_header">
+						<h2 class="hom_group_title">{{ ModelsTitle }}</h2>
+						@if (ShowModelsToggle) {
+							<button mat-button type="button"
+								[attr.aria-expanded]="IsModelsExpanded"
+								(click)="OnModelsToggled()"
+							>{{ ModelsToggleText }}</button>
+						}
+					</header>
+					<ul class="hom_row" appOverflow
+						[class.hom_row-wrap]="IsModelsExpanded"
+						(overflowChanged)="OnModelsOverflowChanged($event)"
+					>
+						@for (item of VisibleModels; track item.Model.Id) {
+							<li class="hom_row_item">
+								<app-home-model-card
+									[Item]="item"
+									(selected)="OnModelSelected($event)"
+									(visualizationSelected)="OnCatalogVisualizationSelected($event)"
+								></app-home-model-card>
+							</li>
+						}
+					</ul>
+				</section>
 			}
-		</ul>
+			@if (ShowVisualizationsSection) {
+				<section class="hom_group">
+					<header class="hom_group_header">
+						<h2 class="hom_group_title">{{ VisualizationsTitle }}</h2>
+						@if (ShowVisualizationsToggle) {
+							<button mat-button type="button"
+								[attr.aria-expanded]="IsVisualizationsExpanded"
+								(click)="OnVisualizationsToggled()"
+							>{{ VisualizationsToggleText }}</button>
+						}
+					</header>
+					<ul class="hom_row" appOverflow
+						[class.hom_row-wrap]="IsVisualizationsExpanded"
+						(overflowChanged)="OnVisualizationsOverflowChanged($event)"
+					>
+						@for (item of VisibleVisualizations; track item.Visualization.Id) {
+							<li class="hom_row_item">
+								<app-home-visualization-card
+									[Item]="item"
+									(modelRequested)="OnCatalogModelRequested($event)"
+									(selected)="OnCatalogVisualizationSelected($event)"
+								></app-home-visualization-card>
+							</li>
+						}
+					</ul>
+					@if (IsLoadingVisualizations) {
+						<mat-progress-bar mode="indeterminate"></mat-progress-bar>
+					}
+				</section>
+			}
+		</div>
 		@if (ShowEmpty) {
 			<p class="hom_empty">{{ EmptyText }}</p>
 		}
@@ -50,15 +99,31 @@
 						<span>{{ BACK_TEXT }}</span>
 					</span>
 				</button>
-				<h2 class="hom_model_title">{{ SelectedModel.Name }}</h2>
+				<div class="hom_model_heading">
+					<h2 class="hom_model_title">{{ ViewerTitle }}</h2>
+					@if (IsFocused) {
+						<p class="hom_model_subtitle">{{ ViewerSubtitle }}</p>
+					}
+				</div>
+				@if (IsFocused) {
+					<button class="hom_show_all" mat-button type="button"
+						(click)="OnShowAllClicked()"
+					>{{ SHOW_ALL_TEXT }}</button>
+				}
 			</header>
 			<div class="hom_viewer">
 				<!-- El visor arrastra el motor 3D: se descarga aparte, solo al abrir un modelo, para que Home abra enseguida -->
 				@defer (on immediate) {
-					<app-bim-viewer-panel
-						[Configuration]="SelectedConfiguration"
-						[Model]="SelectedModel"
+					<app-bim-model-workspace
+						[CanEdit]="false"
+						[IsLoadingVisualizations]="IsLoadingVisualizations"
+						[LoadingVisualizationId]="LoadingVisualizationId"
+						[MineVisualizations]="MineVisualizations"
+						[SharedVisualizations]="SharedVisualizations"
+						[ShowVisualizations]="CanChooseVisualization"
+						(compiled)="OnWorkspaceCompiled($event)"
 						(configurationChanged)="OnConfigurationChanged($event)"
+						(visualizationSelected)="OnVisualizationSelected($event)"
 					/>
 				} @placeholder {
 					<p class="hom_empty">{{ LOADING_TEXT }}</p>

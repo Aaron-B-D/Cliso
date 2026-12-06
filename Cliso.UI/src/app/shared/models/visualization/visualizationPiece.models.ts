@@ -1,7 +1,6 @@
-import { BimModelVisualizationMarkerPieceDto } from 'src/app/shared/definitions/dtos.definitions';
+import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
+import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
-import { BimViewerMarker } from 'src/app/shared/models/bimViewer/bimViewerMarker.models';
-import { BimViewerPoint } from 'src/app/shared/models/bimViewer/bimViewerPoint.models';
 
 /**
  * Pieza de una visualización: lo que se muestra sobre el modelo BIM. Establece el contrato común de todos los tipos de
@@ -12,6 +11,12 @@ export abstract class VisualizationPiece {
 
 	/** Identificador de la pieza. Es el identificador sin definir mientras la pieza no se ha guardado. */
 	public Id: number;
+
+	/**
+	 * Identificador de la pieza mientras se edita, distinto del `Id` del API (que una pieza nueva aún no tiene) y prácticamente
+	 * único (hora y número al azar). Es el que usan las listas y el visor para saber de qué pieza hablan; sus copias lo conservan.
+	 */
+	public LocalId: string;
 
 	/** Tipo de la pieza. */
 	public readonly Type: VisualizationPieceType;
@@ -26,6 +31,7 @@ export abstract class VisualizationPiece {
 	 */
 	constructor(id: number, type: VisualizationPieceType) {
 		this.Id = id;
+		this.LocalId = VisualizationPiece.createLocalId();
 		this.Type = type;
 	}
 
@@ -34,10 +40,16 @@ export abstract class VisualizationPiece {
 	//#region PUBLIC METHODS
 
 	/**
-	 * Hace una copia de la pieza, de su mismo tipo, para editarla sin tocar la original.
+	 * Hace una copia de la pieza, de su mismo tipo, para editarla sin tocar la original. La copia conserva el identificador local.
 	 * @returns La copia.
 	 */
-	public abstract Clone(): VisualizationPiece;
+	public Clone(): VisualizationPiece {
+		const clone: VisualizationPiece = this.createCopy();
+
+		clone.LocalId = this.LocalId;
+
+		return clone;
+	}
 
 	/**
 	 * Devuelve el punto del modelo al que llevar la vista para encontrar la pieza.
@@ -52,24 +64,39 @@ export abstract class VisualizationPiece {
 	public abstract GetLabel(): string;
 
 	/**
+	 * Devuelve cómo se pinta la pieza en el visor 3D. El visor avisa de ella con su `LocalId` al seleccionarla o moverla.
+	 * @returns Los marcadores con los que se pinta; vacío si este tipo de pieza no se pinta en el visor.
+	 */
+	public abstract GetViewerMarkers(): BimViewerMarker[];
+
+	/**
 	 * Lleva la pieza a un punto del modelo, tras arrastrarla o al recolocarla sobre otro elemento del modelo.
 	 * @param point Punto del modelo, en coordenadas del mundo.
 	 * @param elementId Identificador local del elemento del modelo que hay en ese punto.
 	 */
 	public abstract Move(point: BimViewerPoint, elementId: number): void;
 
-	/**
-	 * Devuelve cómo se pinta la pieza en el visor 3D.
-	 * @param id Identificador con el que el visor avisa de esta pieza al seleccionarla o moverla.
-	 * @returns Los marcadores con los que se pinta; vacío si este tipo de pieza no se pinta en el visor.
-	 */
-	public abstract GetViewerMarkers(id: number): BimViewerMarker[];
-
-	/**
-	 * Convierte la pieza a la que entiende el API.
-	 * @returns La pieza para el API.
-	 */
-	public abstract ToDto(): BimModelVisualizationMarkerPieceDto;
-
 	//#endregion PUBLIC METHODS
+
+	//#region PROTECTED METHODS
+
+	/**
+	 * Crea una copia de los datos propios del tipo de pieza. El identificador local lo copia `Clone`.
+	 * @returns La copia, con otro identificador local.
+	 */
+	protected abstract createCopy(): VisualizationPiece;
+
+	//#endregion PROTECTED METHODS
+
+	//#region PRIVATE STATIC METHODS
+
+	/**
+	 * Crea un identificador local nuevo: la hora y un número al azar en base 36, que no se repite entre las piezas de una sesión.
+	 * @returns El identificador.
+	 */
+	private static createLocalId(): string {
+		return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`;
+	}
+
+	//#endregion PRIVATE STATIC METHODS
 }

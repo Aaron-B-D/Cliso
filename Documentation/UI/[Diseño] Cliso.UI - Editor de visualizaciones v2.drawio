@@ -50,9 +50,9 @@
           <mxGeometry x="160" y="173" width="880" height="1" as="geometry" />
         </mxCell>
 
-        <!-- Visor 3D -->
+        <!-- Visor 3D: ocupa todo el ancho; el panel va flotando dentro de él. Sin barra de herramientas: la visualización no guarda el aspecto -->
         <mxCell id="e-canvas" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=none;" value="" vertex="1">
-          <mxGeometry x="160" y="174" width="540" height="502" as="geometry" />
+          <mxGeometry x="160" y="174" width="880" height="502" as="geometry" />
         </mxCell>
         <mxCell id="e-model" parent="1" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.2;darkOpacity2=0.1;fillColor=#2F3336;strokeColor=#71767B;size=50;" value="" vertex="1">
           <mxGeometry x="230" y="320" width="400" height="240" as="geometry" />
@@ -75,112 +75,112 @@
         <mxCell id="e-m2-anchor" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontColor=#FFFFFF;" value="⚓" vertex="1">
           <mxGeometry x="486" y="418" width="20" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="e-hint" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Clic en una pieza para seleccionarla · arrástrala para moverla" vertex="1">
-          <mxGeometry x="172" y="644" width="420" height="24" as="geometry" />
+        <!-- Indicación flotante, solo mientras se coloca una pieza (el siguiente clic en el modelo la crea) -->
+        <mxCell id="e-hint" parent="1" style="rounded=1;arcSize=30;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontSize=12;fontColor=#71767B;fillColor=#16181C;strokeColor=#2F3336;" value="Haz clic en el modelo para colocar la pieza" vertex="1">
+          <mxGeometry x="172" y="640" width="280" height="28" as="geometry" />
         </mxCell>
 
-        <!-- Splitter con botón para plegar el panel derecho -->
-        <mxCell id="e-splitter" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#1D1F23;strokeColor=#2F3336;" value="" vertex="1">
-          <mxGeometry x="700" y="174" width="8" height="502" as="geometry" />
-        </mxCell>
-        <mxCell id="e-splitter-grip" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=14;fontColor=#71767B;" value="⋮" vertex="1">
-          <mxGeometry x="696" y="410" width="16" height="24" as="geometry" />
-        </mxCell>
-        <mxCell id="e-btn-collapse-right" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=14;fontStyle=1;fontColor=#71767B;" value="»" vertex="1">
-          <mxGeometry x="692" y="186" width="24" height="24" as="geometry" />
+        <!-- Botón suelto en la esquina superior izquierda del visor: despliega o pliega el panel (pulsado = abierto) -->
+        <mxCell id="tb-panel" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E7E9EA;strokeColor=#2F3336;fontSize=16;fontColor=#16181C;" value="☰" vertex="1">
+          <mxGeometry x="168" y="182" width="32" height="32" as="geometry" />
         </mxCell>
 
-        <!-- Panel derecho, sección 1: lista de piezas (de cualquier tipo) -->
+        <!-- Panel flotante dentro del visor (esquina superior derecha) -->
+        <mxCell id="e-panel-card" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="696" y="182" width="340" height="490" as="geometry" />
+        </mxCell>
+
+        <!-- Panel flotante, sección 1: lista de piezas (de cualquier tipo) -->
         <mxCell id="e-s1-head" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=12;fontSize=12;fontStyle=1;fontColor=#71767B;fillColor=#1D1F23;" value="PIEZAS (2)" vertex="1">
-          <mxGeometry x="708" y="174" width="332" height="28" as="geometry" />
+          <mxGeometry x="700" y="182" width="332" height="28" as="geometry" />
         </mxCell>
         <mxCell id="e-r1" parent="1" style="rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;" value="" vertex="1">
-          <mxGeometry x="716" y="208" width="316" height="44" as="geometry" />
+          <mxGeometry x="708" y="216" width="316" height="44" as="geometry" />
         </mxCell>
         <mxCell id="e-r1-ico" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FF0000;strokeColor=#FFFFFF;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" value="!" vertex="1">
-          <mxGeometry x="728" y="220" width="20" height="20" as="geometry" />
+          <mxGeometry x="720" y="228" width="20" height="20" as="geometry" />
         </mxCell>
         <mxCell id="e-r1-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#E7E9EA;" value="Origen" vertex="1">
-          <mxGeometry x="760" y="210" width="190" height="20" as="geometry" />
+          <mxGeometry x="752" y="218" width="190" height="20" as="geometry" />
         </mxCell>
         <mxCell id="e-r1-type" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Marcador" vertex="1">
-          <mxGeometry x="760" y="230" width="190" height="18" as="geometry" />
+          <mxGeometry x="752" y="238" width="190" height="18" as="geometry" />
         </mxCell>
         <mxCell id="e-r2" parent="1" style="rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#1D1F23;strokeColor=#2F3336;" value="" vertex="1">
-          <mxGeometry x="716" y="256" width="316" height="44" as="geometry" />
+          <mxGeometry x="708" y="264" width="316" height="44" as="geometry" />
         </mxCell>
         <mxCell id="e-r2-ico" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#00A86B;strokeColor=#FFFFFF;fontSize=11;fontStyle=1;fontColor=#FFFFFF;" value="i" vertex="1">
-          <mxGeometry x="728" y="268" width="20" height="20" as="geometry" />
+          <mxGeometry x="720" y="276" width="20" height="20" as="geometry" />
         </mxCell>
         <mxCell id="e-r2-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#E7E9EA;" value="Punto de interés" vertex="1">
-          <mxGeometry x="760" y="258" width="190" height="20" as="geometry" />
+          <mxGeometry x="752" y="266" width="190" height="20" as="geometry" />
         </mxCell>
         <mxCell id="e-r2-type" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Marcador · anclado" vertex="1">
-          <mxGeometry x="760" y="278" width="190" height="18" as="geometry" />
+          <mxGeometry x="752" y="286" width="190" height="18" as="geometry" />
         </mxCell>
         <mxCell id="e-add" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#71767B;fontSize=12;fontColor=#E7E9EA;" value="＋ Añadir pieza" vertex="1">
-          <mxGeometry x="716" y="308" width="316" height="32" as="geometry" />
+          <mxGeometry x="708" y="316" width="316" height="32" as="geometry" />
         </mxCell>
         <mxCell id="e-s1-line" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#2F3336;strokeColor=none;" value="" vertex="1">
-          <mxGeometry x="708" y="348" width="332" height="1" as="geometry" />
+          <mxGeometry x="700" y="356" width="332" height="1" as="geometry" />
         </mxCell>
 
-        <!-- Panel derecho, sección 2: detalle editable de la pieza seleccionada (los campos dependen del tipo) -->
+        <!-- Panel flotante, sección 2: detalle editable de la pieza seleccionada (los campos dependen del tipo) -->
         <mxCell id="e-s2-head" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=12;fontSize=12;fontStyle=1;fontColor=#71767B;fillColor=#1D1F23;" value="MARCADOR SELECCIONADO" vertex="1">
-          <mxGeometry x="708" y="349" width="332" height="28" as="geometry" />
+          <mxGeometry x="700" y="357" width="332" height="28" as="geometry" />
         </mxCell>
         <mxCell id="e-p-title" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="Punto de interés" vertex="1">
-          <mxGeometry x="720" y="397" width="308" height="34" as="geometry" />
+          <mxGeometry x="712" y="405" width="308" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-title-l" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Título" vertex="1">
-          <mxGeometry x="732" y="389" width="44" height="16" as="geometry" />
+          <mxGeometry x="724" y="397" width="44" height="16" as="geometry" />
         </mxCell>
         <mxCell id="e-p-icon" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="Información  ▾" vertex="1">
-          <mxGeometry x="720" y="447" width="140" height="34" as="geometry" />
+          <mxGeometry x="712" y="455" width="140" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-icon-l" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Icono" vertex="1">
-          <mxGeometry x="732" y="439" width="40" height="16" as="geometry" />
+          <mxGeometry x="724" y="447" width="40" height="16" as="geometry" />
         </mxCell>
         <mxCell id="e-p-size" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="1,5" vertex="1">
-          <mxGeometry x="868" y="447" width="64" height="34" as="geometry" />
+          <mxGeometry x="860" y="455" width="64" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-size-l" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Tamaño" vertex="1">
-          <mxGeometry x="880" y="439" width="48" height="16" as="geometry" />
+          <mxGeometry x="872" y="447" width="48" height="16" as="geometry" />
         </mxCell>
         <mxCell id="e-p-color" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#00A86B;strokeColor=#2F3336;" value="" vertex="1">
-          <mxGeometry x="940" y="447" width="88" height="34" as="geometry" />
+          <mxGeometry x="932" y="455" width="88" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-x" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="1,00" vertex="1">
-          <mxGeometry x="720" y="497" width="96" height="34" as="geometry" />
+          <mxGeometry x="712" y="505" width="96" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-x-l" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="X" vertex="1">
-          <mxGeometry x="732" y="489" width="20" height="16" as="geometry" />
+          <mxGeometry x="724" y="497" width="20" height="16" as="geometry" />
         </mxCell>
         <mxCell id="e-p-y" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="0,00" vertex="1">
-          <mxGeometry x="824" y="497" width="96" height="34" as="geometry" />
+          <mxGeometry x="816" y="505" width="96" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-y-l" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Y" vertex="1">
-          <mxGeometry x="836" y="489" width="20" height="16" as="geometry" />
+          <mxGeometry x="828" y="497" width="20" height="16" as="geometry" />
         </mxCell>
         <mxCell id="e-p-z" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="1,00" vertex="1">
-          <mxGeometry x="928" y="497" width="100" height="34" as="geometry" />
+          <mxGeometry x="920" y="505" width="100" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-z-l" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Z" vertex="1">
-          <mxGeometry x="940" y="489" width="20" height="16" as="geometry" />
+          <mxGeometry x="932" y="497" width="20" height="16" as="geometry" />
         </mxCell>
 
         <!-- Anclaje: desplegable con los elementos del modelo + botón Liberar -->
         <mxCell id="e-p-anchor" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="⚓ Muro básico · 531  ▾" vertex="1">
-          <mxGeometry x="720" y="547" width="224" height="34" as="geometry" />
+          <mxGeometry x="712" y="555" width="224" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-anchor-l" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Anclado al elemento del modelo" vertex="1">
-          <mxGeometry x="732" y="539" width="100" height="16" as="geometry" />
+          <mxGeometry x="724" y="547" width="100" height="16" as="geometry" />
         </mxCell>
         <mxCell id="e-p-release" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#71767B;fontSize=12;fontColor=#E7E9EA;" value="Liberar" vertex="1">
-          <mxGeometry x="952" y="547" width="76" height="34" as="geometry" />
+          <mxGeometry x="944" y="555" width="76" height="34" as="geometry" />
         </mxCell>
         <mxCell id="e-p-delete" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#71767B;fontSize=12;fontColor=#E7E9EA;" value="🗑  Quitar pieza" vertex="1">
-          <mxGeometry x="720" y="627" width="308" height="34" as="geometry" />
+          <mxGeometry x="712" y="635" width="308" height="34" as="geometry" />
         </mxCell>
 
         <!-- Pie (igual que el resto de editores) -->
@@ -199,29 +199,29 @@
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
         <mxCell id="a-panel" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#FFFFFF;strokeWidth=2;" value="" vertex="1">
-          <mxGeometry x="388" y="196" width="296" height="144" as="geometry" />
+          <mxGeometry x="380" y="204" width="296" height="144" as="geometry" />
         </mxCell>
         <mxCell id="a-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#E7E9EA;" value="Añadir pieza" vertex="1">
-          <mxGeometry x="404" y="204" width="200" height="28" as="geometry" />
+          <mxGeometry x="396" y="212" width="200" height="28" as="geometry" />
         </mxCell>
         <mxCell id="a-close" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=14;fontColor=#71767B;" value="✕" vertex="1">
-          <mxGeometry x="648" y="204" width="28" height="28" as="geometry" />
+          <mxGeometry x="640" y="212" width="28" height="28" as="geometry" />
         </mxCell>
         <!-- Lista de tarjetas comunes (como las de los selectores): icono, tipo y para qué sirve -->
         <mxCell id="a-c1" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#1D1F23;strokeColor=#FFFFFF;strokeWidth=2;shadow=1;" value="" vertex="1">
-          <mxGeometry x="400" y="240" width="272" height="64" as="geometry" />
+          <mxGeometry x="392" y="248" width="272" height="64" as="geometry" />
         </mxCell>
         <mxCell id="a-c1-ico" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FF0000;strokeColor=#FFFFFF;fontSize=14;fontStyle=1;fontColor=#FFFFFF;" value="◉" vertex="1">
-          <mxGeometry x="412" y="252" width="40" height="40" as="geometry" />
+          <mxGeometry x="404" y="260" width="40" height="40" as="geometry" />
         </mxCell>
         <mxCell id="a-c1-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Marcador" vertex="1">
-          <mxGeometry x="460" y="250" width="200" height="20" as="geometry" />
+          <mxGeometry x="452" y="258" width="200" height="20" as="geometry" />
         </mxCell>
         <mxCell id="a-c1-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Señala un punto del modelo con un icono y un título" vertex="1">
-          <mxGeometry x="460" y="270" width="204" height="30" as="geometry" />
+          <mxGeometry x="452" y="278" width="204" height="30" as="geometry" />
         </mxCell>
         <mxCell id="a-more" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Los tipos nuevos aparecerán aquí como una tarjeta más" vertex="1">
-          <mxGeometry x="404" y="312" width="268" height="20" as="geometry" />
+          <mxGeometry x="396" y="320" width="268" height="20" as="geometry" />
         </mxCell>
 
         <!-- Desplegable de anclaje abierto (detalle) -->
@@ -245,7 +245,7 @@
         </mxCell>
 
         <!-- Notas -->
-        <mxCell id="e-notes" parent="1" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" value="&lt;b&gt;Visualizaciones v2: pestaña Piezas&lt;/b&gt;&lt;br&gt;&lt;br&gt;El editor mantiene el marco de los demás (selector, pestañas y pie). &lt;b&gt;General&lt;/b&gt; sigue con los cambios sencillos (modelo, nombre, descripción, observaciones, visibilidad). La pestaña «Previsualización» pasa a llamarse &lt;b&gt;Piezas&lt;/b&gt;. Una &lt;b&gt;pieza&lt;/b&gt; es lo que se añade sobre el modelo y forma parte de la visualización (cada una es de un tipo); un &lt;b&gt;elemento&lt;/b&gt; es una parte del propio modelo IFC (un muro, una puerta...) a la que se ancla una pieza.&lt;br&gt;&lt;br&gt;&lt;b&gt;Piezas&lt;/b&gt;: visor 3D y, a su derecha, un panel (segunda barra lateral) que &lt;b&gt;arranca plegado&lt;/b&gt;: el visor ocupa todo el espacio y un botón sobre su esquina («/») despliega o pliega el panel. Cada visualización se abre con el panel plegado.&lt;br&gt;&lt;br&gt;&lt;b&gt;Lista de piezas&lt;/b&gt; (sección superior): hoy solo hay piezas de tipo Marcador, pero la lista es de cualquier tipo (cada fila lleva su icono y su tipo). Clic en una fila o en el visor selecciona la pieza.&lt;br&gt;&lt;br&gt;&lt;b&gt;＋ Añadir pieza&lt;/b&gt;: abre un &lt;b&gt;panel flotante&lt;/b&gt; junto al botón, encima del visor (sin ocultar el resto del panel derecho), con una lista sencilla: una tarjeta común (las de los selectores de los editores) por tipo, con su icono, el nombre del tipo y una línea que dice qué es y para qué sirve. Sin buscador ni cuadrícula. Un clic en la tarjeta elige el tipo y cierra el panel; Esc, ✕ o un clic fuera lo cierran sin crear nada. Los tipos que necesitan una posición (el marcador) pasan al modo colocación (clic en el visor); los demás se crean al momento y quedan seleccionados. Los tipos nuevos aparecen como una tarjeta más; con muchos, la lista se desplaza.&lt;br&gt;&lt;br&gt;&lt;b&gt;Detalle&lt;/b&gt; (sección inferior): muestra los campos editables del tipo de la pieza seleccionada. En un Marcador: contenido, aspecto, comportamiento, posición y anclaje (ver la página «Panel de marcador»).&lt;br&gt;&lt;br&gt;&lt;b&gt;Detalle extensible&lt;/b&gt;: el panel no conoce los tipos. Cada tipo de pieza aporta su propio formulario de detalle y su tarjeta del panel «Añadir pieza»; el panel muestra el del tipo seleccionado, con una cabecera común (tipo, «Ir a la pieza» y quitar pieza). Un tipo nuevo se añade registrando esas dos piezas, sin tocar el resto del editor ni el panel.&lt;br&gt;&lt;br&gt;&lt;b&gt;Anclaje&lt;/b&gt;: un desplegable con búsqueda lista los elementos del modelo (nombre · id); al elegir uno, el marcador se ancla y aparece el ancla ⚓ en el visor. «Liberar» (solo si hay ancla) la quita; se puede volver a anclar cuando se quiera. Un marcador anclado, al arrastrarlo, se reancla al elemento donde se suelta; uno libre sigue libre." vertex="1">
+        <mxCell id="e-notes" parent="1" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" value="&lt;b&gt;Visualizaciones v2: pestaña Piezas&lt;/b&gt;&lt;br&gt;&lt;br&gt;El editor mantiene el marco de los demás (selector, pestañas y pie). &lt;b&gt;General&lt;/b&gt; sigue con los cambios sencillos (modelo, nombre, descripción, observaciones, visibilidad). La pestaña «Previsualización» pasa a llamarse &lt;b&gt;Piezas&lt;/b&gt;. Una &lt;b&gt;pieza&lt;/b&gt; es lo que se añade sobre el modelo y forma parte de la visualización (cada una es de un tipo); un &lt;b&gt;elemento&lt;/b&gt; es una parte del propio modelo IFC (un muro, una puerta...) a la que se ancla una pieza.&lt;br&gt;&lt;br&gt;&lt;b&gt;Piezas&lt;/b&gt;: el visor 3D a todo el ancho, &lt;b&gt;sin barra de herramientas&lt;/b&gt;: la visualización no guarda el aspecto del visor (colores, rejilla, vistas), así que no se ofrece cambiarlo. El &lt;b&gt;panel&lt;/b&gt; no es una barra lateral: es una tarjeta &lt;b&gt;flotante dentro del visor&lt;/b&gt;, en su esquina superior derecha, que &lt;b&gt;arranca plegada&lt;/b&gt; (el visor ocupa todo el espacio) y se abre con un botón ☰ suelto en la esquina superior izquierda del visor (pulsado, con fondo claro, mientras el panel está abierto). Cada visualización se abre con el panel plegado. En pantallas estrechas el panel sale sobre la parte inferior del visor (ver la página «Móvil»).&lt;br&gt;&lt;br&gt;&lt;b&gt;Colocar una pieza&lt;/b&gt;: mientras se espera el clic en el modelo, una indicación flotante en la esquina inferior izquierda del visor dice «Haz clic en el modelo para colocar la pieza».&lt;br&gt;&lt;br&gt;&lt;b&gt;Lista de piezas&lt;/b&gt; (sección superior): hoy solo hay piezas de tipo Marcador, pero la lista es de cualquier tipo (cada fila lleva su icono y su tipo). Clic en una fila o en el visor selecciona la pieza.&lt;br&gt;&lt;br&gt;&lt;b&gt;＋ Añadir pieza&lt;/b&gt;: abre un &lt;b&gt;panel flotante&lt;/b&gt; junto al botón, encima del visor (sin ocultar el resto del panel), con una lista sencilla: una tarjeta común (las de los selectores de los editores) por tipo, con su icono, el nombre del tipo y una línea que dice qué es y para qué sirve. Sin buscador ni cuadrícula. Un clic en la tarjeta elige el tipo y cierra el panel; Esc, ✕ o un clic fuera lo cierran sin crear nada. Los tipos que necesitan una posición (el marcador) pasan al modo colocación (clic en el visor); los demás se crean al momento y quedan seleccionados. Los tipos nuevos aparecen como una tarjeta más; con muchos, la lista se desplaza.&lt;br&gt;&lt;br&gt;&lt;b&gt;Detalle&lt;/b&gt; (sección inferior): muestra los campos editables del tipo de la pieza seleccionada. En un Marcador: contenido, aspecto, comportamiento, posición y anclaje (ver la página «Panel de marcador»).&lt;br&gt;&lt;br&gt;&lt;b&gt;Detalle extensible&lt;/b&gt;: el panel no conoce los tipos. Cada tipo de pieza aporta su propio formulario de detalle y su tarjeta del panel «Añadir pieza»; el panel muestra el del tipo seleccionado, con una cabecera común (tipo, «Ir a la pieza» y quitar pieza). Un tipo nuevo se añade registrando esas dos piezas, sin tocar el resto del editor ni el panel.&lt;br&gt;&lt;br&gt;&lt;b&gt;Anclaje&lt;/b&gt;: un desplegable con búsqueda lista los elementos del modelo (nombre · id); al elegir uno, el marcador se ancla y aparece el ancla ⚓ en el visor. «Liberar» (solo si hay ancla) la quita; se puede volver a anclar cuando se quiera. Un marcador anclado, al arrastrarlo, se reancla al elemento donde se suelta; uno libre sigue libre." vertex="1">
           <mxGeometry x="1120" y="20" width="640" height="520" as="geometry" />
         </mxCell>
       </root>
@@ -258,7 +258,7 @@
         <mxCell id="1" parent="0" />
 
         <!-- ============ A: pestaña Piezas, hoja plegada ============ -->
-        <mxCell id="ma-label" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#E7E9EA;" value="A · Hoja plegada" vertex="1">
+        <mxCell id="ma-label" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#E7E9EA;" value="A · Panel plegado" vertex="1">
           <mxGeometry x="40" y="0" width="360" height="20" as="geometry" />
         </mxCell>
         <mxCell id="ma-frame" parent="1" style="rounded=1;arcSize=24;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" value="" vertex="1">
@@ -289,7 +289,7 @@
           <mxGeometry x="40" y="121" width="360" height="1" as="geometry" />
         </mxCell>
         <mxCell id="ma-view" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=none;" value="" vertex="1">
-          <mxGeometry x="40" y="122" width="360" height="458" as="geometry" />
+          <mxGeometry x="40" y="122" width="360" height="562" as="geometry" />
         </mxCell>
         <mxCell id="ma-cube" parent="1" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.2;darkOpacity2=0.1;fillColor=#2F3336;strokeColor=#71767B;size=40;" value="" vertex="1">
           <mxGeometry x="64" y="270" width="312" height="190" as="geometry" />
@@ -306,26 +306,9 @@
         <mxCell id="ma-m2t" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=12;fontStyle=1;fontColor=#FFFFFF;" value="Punto de interés" vertex="1">
           <mxGeometry x="222" y="402" width="80" height="18" as="geometry" />
         </mxCell>
-        <mxCell id="ma-sheet" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" value="" vertex="1">
-          <mxGeometry x="40" y="580" width="360" height="104" as="geometry" />
-        </mxCell>
-        <mxCell id="ma-handle" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#71767B;strokeColor=none;" value="" vertex="1">
-          <mxGeometry x="190" y="588" width="60" height="4" as="geometry" />
-        </mxCell>
-        <mxCell id="ma-sh-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontStyle=1;fontColor=#71767B;" value="PIEZAS (2)" vertex="1">
-          <mxGeometry x="56" y="600" width="160" height="24" as="geometry" />
-        </mxCell>
-        <mxCell id="ma-sh-add" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#71767B;fontSize=12;fontColor=#E7E9EA;" value="＋ Añadir" vertex="1">
-          <mxGeometry x="300" y="598" width="88" height="30" as="geometry" />
-        </mxCell>
-        <mxCell id="ma-sh-sw" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#00A86B;strokeColor=#FFFFFF;" value="" vertex="1">
-          <mxGeometry x="56" y="642" width="20" height="20" as="geometry" />
-        </mxCell>
-        <mxCell id="ma-sh-sel" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#E7E9EA;" value="Punto de interés · Marcador" vertex="1">
-          <mxGeometry x="86" y="640" width="260" height="24" as="geometry" />
-        </mxCell>
-        <mxCell id="ma-sh-up" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=14;fontColor=#71767B;" value="⌃" vertex="1">
-          <mxGeometry x="356" y="640" width="32" height="24" as="geometry" />
+        <!-- Panel plegado: solo el visor y el botón suelto que lo despliega (sin barra de herramientas) -->
+        <mxCell id="ma-tb-panel" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=16;fontColor=#E7E9EA;" value="☰" vertex="1">
+          <mxGeometry x="48" y="130" width="32" height="32" as="geometry" />
         </mxCell>
         <mxCell id="ma-fline" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#2F3336;strokeColor=none;" value="" vertex="1">
           <mxGeometry x="40" y="684" width="360" height="1" as="geometry" />
@@ -338,7 +321,7 @@
         </mxCell>
 
         <!-- ============ B: hoja abierta con la lista y el detalle ============ -->
-        <mxCell id="mb-label" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#E7E9EA;" value="B · Hoja abierta (lista y detalle)" vertex="1">
+        <mxCell id="mb-label" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#E7E9EA;" value="B · Panel abierto (lista y detalle)" vertex="1">
           <mxGeometry x="440" y="0" width="360" height="20" as="geometry" />
         </mxCell>
         <mxCell id="mb-frame" parent="1" style="rounded=1;arcSize=24;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" value="" vertex="1">
@@ -369,7 +352,7 @@
           <mxGeometry x="440" y="121" width="360" height="1" as="geometry" />
         </mxCell>
         <mxCell id="mb-view" parent="1" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=none;" value="" vertex="1">
-          <mxGeometry x="440" y="122" width="360" height="190" as="geometry" />
+          <mxGeometry x="440" y="122" width="360" height="562" as="geometry" />
         </mxCell>
         <mxCell id="mb-cube" parent="1" style="shape=cube;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;darkOpacity=0.2;darkOpacity2=0.1;fillColor=#2F3336;strokeColor=#71767B;size=24;" value="" vertex="1">
           <mxGeometry x="470" y="170" width="300" height="110" as="geometry" />
@@ -381,10 +364,11 @@
           <mxGeometry x="634" y="206" width="32" height="32" as="geometry" />
         </mxCell>
         <mxCell id="mb-sheet" parent="1" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" value="" vertex="1">
-          <mxGeometry x="440" y="312" width="360" height="372" as="geometry" />
+          <mxGeometry x="448" y="316" width="344" height="360" as="geometry" />
         </mxCell>
-        <mxCell id="mb-handle" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#71767B;strokeColor=none;" value="" vertex="1">
-          <mxGeometry x="590" y="320" width="60" height="4" as="geometry" />
+        <!-- Botón suelto del panel, pulsado porque el panel está abierto -->
+        <mxCell id="mb-tb-panel" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=#E7E9EA;strokeColor=#2F3336;fontSize=16;fontColor=#16181C;" value="☰" vertex="1">
+          <mxGeometry x="448" y="130" width="32" height="32" as="geometry" />
         </mxCell>
         <mxCell id="mb-sh-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontStyle=1;fontColor=#71767B;" value="PIEZAS (2)" vertex="1">
           <mxGeometry x="456" y="332" width="160" height="24" as="geometry" />
@@ -411,7 +395,7 @@
           <mxGeometry x="492" y="422" width="280" height="24" as="geometry" />
         </mxCell>
         <mxCell id="mb-d-head" parent="1" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=12;fontSize=12;fontStyle=1;fontColor=#71767B;fillColor=#1D1F23;" value="MARCADOR SELECCIONADO" vertex="1">
-          <mxGeometry x="440" y="464" width="360" height="28" as="geometry" />
+          <mxGeometry x="448" y="464" width="344" height="28" as="geometry" />
         </mxCell>
         <mxCell id="mb-f-title" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=12;fontSize=13;fontColor=#E7E9EA;" value="Punto de interés" vertex="1">
           <mxGeometry x="456" y="516" width="328" height="34" as="geometry" />
@@ -448,7 +432,7 @@
         </mxCell>
 
         <!-- ============ C: hoja «Añadir pieza» ============ -->
-        <mxCell id="mc-label" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#E7E9EA;" value="C · Añadir pieza" vertex="1">
+        <mxCell id="mc-label" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#E7E9EA;" value="C · Añadir pieza (panel flotante)" vertex="1">
           <mxGeometry x="840" y="0" width="360" height="20" as="geometry" />
         </mxCell>
         <mxCell id="mc-frame" parent="1" style="rounded=1;arcSize=24;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" value="" vertex="1">
@@ -498,7 +482,7 @@
         </mxCell>
 
         <!-- Notas -->
-        <mxCell id="m-notes" parent="1" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" value="&lt;b&gt;Móvil (360 px)&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Pantalla completa&lt;/b&gt;: igual que los demás editores en móvil, el editor ocupa toda la pantalla. Primero se ve la lista de visualizaciones y, al elegir una, el detalle con ← para volver; el título pasa a ser el nombre de la visualización.&lt;br&gt;&lt;br&gt;&lt;b&gt;Pestañas&lt;/b&gt; General y Piezas, a ancho completo. General es el formulario normal en una columna.&lt;br&gt;&lt;br&gt;&lt;b&gt;Elementos&lt;/b&gt;: el visor ocupa todo el alto disponible y el panel derecho de escritorio se convierte en una &lt;b&gt;hoja inferior&lt;/b&gt; con tres alturas: (A) plegada, solo la cabecera «PIEZAS (n)», el botón «＋ Añadir» y la pieza seleccionada; (B) abierta, con la lista y el detalle (el visor se queda arriba, más pequeño, para seguir viendo la pieza); y pantalla casi completa para editar campos largos. Se cambia de altura arrastrando el asa o pulsando ⌃; al seleccionar una pieza en el visor, la hoja sube a (B).&lt;br&gt;&lt;br&gt;&lt;b&gt;Añadir pieza&lt;/b&gt; (C): una hoja con la lista de tarjetas comunes (tipo, qué es y para qué sirve). Elegir un tipo la cierra; los tipos con posición pasan al modo colocación y la hoja se pliega para tocar el modelo.&lt;br&gt;&lt;br&gt;&lt;b&gt;Detalle&lt;/b&gt;: los campos del tipo seleccionado en una columna, con objetivos táctiles de al menos 44 px; el desplegable de anclaje abre una hoja de selección a pantalla completa con buscador.&lt;br&gt;&lt;br&gt;&lt;b&gt;Pie&lt;/b&gt;: iconos de guardar y descartar, como en escritorio. Sin splitter ni botón » (no hay panel lateral)." vertex="1">
+        <mxCell id="m-notes" parent="1" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" value="&lt;b&gt;Móvil (360 px)&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;Pantalla completa&lt;/b&gt;: igual que los demás editores en móvil, el editor ocupa toda la pantalla. Primero se ve la lista de visualizaciones y, al elegir una, el detalle con ← para volver; el título pasa a ser el nombre de la visualización.&lt;br&gt;&lt;br&gt;&lt;b&gt;Pestañas&lt;/b&gt; General y Piezas, a ancho completo. General es el formulario normal en una columna.&lt;br&gt;&lt;br&gt;&lt;b&gt;Piezas&lt;/b&gt;: el visor ocupa todo el alto disponible, sin barra de herramientas. El panel de escritorio es en móvil una &lt;b&gt;tarjeta flotante sobre la parte inferior del visor&lt;/b&gt; (como mucho el 60 % de su alto), plegada por defecto: (A) panel plegado, solo el visor y el botón ☰ suelto en su esquina; (B) panel abierto con ese botón, con la lista y el detalle (el visor se queda arriba para seguir viendo la pieza).&lt;br&gt;&lt;br&gt;&lt;b&gt;Añadir pieza&lt;/b&gt; (C): un panel flotante junto al botón «＋ Añadir», que en móvil ocupa casi todo el ancho, con la lista de tarjetas comunes (tipo, qué es y para qué sirve). Elegir un tipo lo cierra; los tipos con posición pasan al modo colocación (con la indicación «Haz clic en el modelo para colocar la pieza») para tocar el modelo.&lt;br&gt;&lt;br&gt;&lt;b&gt;Detalle&lt;/b&gt;: los campos del tipo seleccionado en una columna, con objetivos táctiles de al menos 44 px; el desplegable de anclaje abre una hoja de selección a pantalla completa con buscador.&lt;br&gt;&lt;br&gt;&lt;b&gt;Pie&lt;/b&gt;: iconos de guardar y descartar, como en escritorio. Sin splitter ni botón » (no hay panel lateral)." vertex="1">
           <mxGeometry x="1240" y="24" width="520" height="640" as="geometry" />
         </mxCell>
       </root>

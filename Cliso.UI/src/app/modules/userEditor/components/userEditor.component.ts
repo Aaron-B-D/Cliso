@@ -13,7 +13,6 @@ import { UserEditorPasswordFieldComponent } from 'src/app/modules/userEditor/com
 import { EditorShellComponent } from 'src/app/shared/components/editorShell/editorShell.component';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { ConfirmDialogType } from 'src/app/shared/definitions/dialogs.definitions';
-import { UserDto } from 'src/app/shared/definitions/dtos.definitions';
 import { InvalidDirective } from 'src/app/shared/directives/invalid.directive';
 import { ReadOnlyDirective } from 'src/app/shared/directives/readOnly.directive';
 import { SelectInvalidDirective } from 'src/app/shared/directives/selectInvalid.directive';
@@ -31,7 +30,6 @@ import { ErrorUtils } from 'src/app/shared/utils/error.utils';
 import { HttpRequestCanceller } from 'src/app/shared/utils/httpRequestCanceller.utils';
 import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
-import { UserMapper } from 'src/app/shared/utils/mappers/userMapper.utils';
 import { RequestUtils } from 'src/app/shared/utils/request.utils';
 import { LoggedUserManager } from 'src/app/shared/utils/session/loggedUserManager.utils';
 import { StringUtils } from 'src/app/shared/utils/string.utils';
@@ -637,10 +635,10 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 	/** Carga la lista de usuarios. */
 	private async loadUsers(): Promise<void> {
 		try {
-			const result: TryGetResult<UserDto[]> = await RequestUtils.AwaitRequest(this._DataAccess.Users.GetAll(), this._Canceller);
+			const result: TryGetResult<User[]> = await RequestUtils.AwaitRequest(this._DataAccess.Users.GetAll(), this._Canceller);
 
 			if (result.Success) {
-				this._Users = (result.Result as UserDto[]).map((dto: UserDto): User => UserMapper.ToModel(dto));
+				this._Users = result.Result as User[];
 				this.refreshList();
 			} else {
 				// Petición cancelada: no hay nada que hacer
@@ -724,18 +722,15 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 		this.PasswordRequirementTexts = [];
 
 		try {
-			const result: TryGetResult<UserDto> = wasNew
-				? await RequestUtils.AwaitRequest(
-						this._DataAccess.Users.Add(UserMapper.ToCreationDto(this.Draft, this.Password)),
-						this._Canceller
-					)
+			const result: TryGetResult<User> = wasNew
+				? await RequestUtils.AwaitRequest(this._DataAccess.Users.Add(this.Draft, this.Password), this._Canceller)
 				: await RequestUtils.AwaitRequest(
-						this._DataAccess.Users.Update(this.Draft.Id, UserMapper.ToModificationDto(this.Draft, this._PendingPassword)),
+						this._DataAccess.Users.Update(this.Draft.Id, this.Draft, this._PendingPassword),
 						this._Canceller
 					);
 
 			if (result.Success) {
-				const saved: User = UserMapper.ToModel(result.Result as UserDto);
+				const saved: User = result.Result as User;
 
 				this.upsertUser(saved);
 				this.openUser(saved);

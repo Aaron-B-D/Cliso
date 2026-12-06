@@ -1,0 +1,59 @@
+<aside class="bimModelVisualizationsPanelDir">
+	@if (ShowVisualizations) {
+		<nav mat-tab-nav-bar
+			[tabPanel]="tabPanel"
+		>
+			@for (tab of Tabs; track tab.Id) {
+				<button mat-tab-link type="button"
+					[active]="tab.IsSelected"
+					[disabled]="tab.IsDisabled"
+					(click)="OnTabSelected(tab.Id)"
+				>{{ tab.Text }}</button>
+			}
+		</nav>
+		<mat-tab-nav-panel #tabPanel>
+			@switch (SelectedTab) {
+				@case (VISUALIZATIONS_TAB) {
+					<app-bim-model-visualizations-list
+						[IsLoading]="IsLoadingVisualizations"
+						[LoadingId]="LoadingVisualizationId"
+						[Mine]="MineVisualizations"
+						[Shared]="SharedVisualizations"
+						(selected)="OnVisualizationSelected($event)"
+					/>
+				}
+				@case (PIECES_TAB) {
+					<ng-container *ngTemplateOutlet="piecesTemplate" />
+				}
+			}
+		</mat-tab-nav-panel>
+	} @else {
+		<ng-container *ngTemplateOutlet="piecesTemplate" />
+	}
+</aside>
+
+<ng-template #piecesTemplate>
+	<app-visualization-piece-list
+		[CanAdd]="CanEdit"
+		[IsAddPanelOpen]="IsPickerOpen"
+		[Items]="Items"
+		(addClicked)="OnAddClicked()"
+		(addPanelClosed)="OnAddPanelClosed()"
+		(pieceSelected)="OnPieceSelected($event)"
+	>
+		@if (IsPickerOpen) {
+			<app-visualization-piece-picker
+				(closed)="OnAddPanelClosed()"
+				(typeChosen)="OnTypeChosen($event)"
+			/>
+		}
+	</app-visualization-piece-list>
+	<app-visualization-piece-detail
+		[CanEdit]="CanEdit"
+		[Piece]="SelectedPiece"
+		[PieceEditorAccess]="PieceEditorAccess"
+		(changed)="OnChanged()"
+		(deleted)="OnDeleted()"
+		(locateRequested)="OnLocateRequested()"
+	/>
+</ng-template>

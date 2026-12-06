@@ -102,7 +102,13 @@ type VisualizationDto = {
 	description: string;
 	observations: string;
 	is_public: boolean;
-	pieces: BimModelVisualizationMarkerPieceDto[] | null;
+	pieces: VisualizationPieceDto[] | null;
+};
+
+/** Lo que tiene toda pieza de una visualización, sea del tipo que sea, tal y como la envía y la recibe el API. */
+type VisualizationPieceDto = {
+	id: number | null;
+	type: string;
 };
 
 //#endregion TYPES
@@ -118,5 +124,6 @@ export {
 	type UserCreationDto,
 	type UserDto,
 	type UserModificationDto,
-	type VisualizationDto
+	type VisualizationDto,
+	type VisualizationPieceDto
 };

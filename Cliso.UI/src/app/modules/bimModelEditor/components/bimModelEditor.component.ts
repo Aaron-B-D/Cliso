@@ -6,11 +6,15 @@ import { MatDialogRef } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 
-import { BimViewerComponent } from 'src/app/shared/components/bimViewer/bimViewer.component';
+import {
+	BimModelWorkspaceCompiledEvent,
+	BimModelWorkspaceComponent
+} from 'src/app/shared/components/bimModelWorkspace/bimModelWorkspace.component';
+import { IBimModelWorkspaceAccess } from 'src/app/shared/definitions/bimModelViewer.definitions';
+import { BimModelViewerConfiguration } from 'src/app/shared/models/bimModelViewer/bimModelViewerConfiguration.models';
 import { EditorCardComponent } from 'src/app/shared/components/editorCard/editorCard.component';
 import { EditorShellComponent } from 'src/app/shared/components/editorShell/editorShell.component';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
-import { BimModelDto } from 'src/app/shared/definitions/dtos.definitions';
 import { ConfirmDialogType } from 'src/app/shared/definitions/dialogs.definitions';
 import { InvalidDirective } from 'src/app/shared/directives/invalid.directive';
 import { ReadOnlyDirective } from 'src/app/shared/directives/readOnly.directive';
@@ -21,12 +25,12 @@ import { BimModel } from 'src/app/shared/models/bimModel/bimModel.models';
 import { ConfirmDialogService } from 'src/app/shared/services/confirmDialog.service';
 import { DataAccessService } from 'src/app/shared/services/dataAccess.service';
 import { NotificationService } from 'src/app/shared/services/notification.service';
+import { BimModelUtils } from 'src/app/shared/utils/bimModel/bimModelUtils.utils';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { ErrorUtils } from 'src/app/shared/utils/error.utils';
 import { HttpRequestCanceller } from 'src/app/shared/utils/httpRequestCanceller.utils';
 import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
-import { BimModelMapper } from 'src/app/shared/utils/mappers/bimModelMapper.utils';
 import { RequestUtils } from 'src/app/shared/utils/request.utils';
 import { StringUtils } from 'src/app/shared/utils/string.utils';
 import { LoggedUserManager } from 'src/app/shared/utils/session/loggedUserManager.utils';
@@ -41,11 +45,24 @@ type BimModelListItem = {
 	Model: BimModel;
 };
 
+/** Pestañas del detalle del editor. */
+enum BimModelEditorTab {
+	GENERAL = 'GENERAL',
+	PREVIEW = 'PREVIEW'
+}
+
+/** Pestaña del detalle con lo que la plantilla necesita ya calculado. */
+type BimModelEditorTabItem = {
+	Id: BimModelEditorTab;
+	IsSelected: boolean;
+	Text: string;
+};
+
 /** Editor de los modelos BIM: lista de modelos, sus datos generales con la carga del fichero IFC y su previsualización 3D. */
 @Component({
 	selector: 'app-bim-model-editor',
 	imports: [
-		BimViewerComponent,
+		BimModelWorkspaceComponent,
 		EditorCardComponent,
 		EditorShellComponent,
 		FormsModule,
@@ -106,12 +123,6 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 	//#region PRIVATE CONSTANTS
 
-	/** Posición de la pestaña de datos generales. */
-	private readonly _GENERAL_TAB_INDEX: number = 0;
-
-	/** Posición de la pestaña de previsualización. */
-	private readonly _PREVIEW_TAB_INDEX: number = 1;
-
 	//#region LANGUAGE TEXTS
 
 	/** Aviso de que el modelo se ha añadido. */
@@ -165,6 +176,9 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	/** Mensajes de las reglas rotas en la última validación. Una lista nueva abre el panel de errores. */
 	public ErrorMessages: string[] = [];
 
+	/** `true` una vez abierta la pestaña de previsualización: desde entonces su visor existe y solo se oculta. */
+	public HasOpenedPreview: boolean = false;
+
 	/** `true` si hay un modelo seleccionado en la lista. */
 	public HasSelection: boolean = false;
 
@@ -183,8 +197,11 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	/** `true` mientras se edita (o se añade) un modelo. */
 	public IsEditing: boolean = false;
 
-	/** Posición de la pestaña que se ve. */
-	public TabIndex: number = 0;
+	/** `true` si la pestaña de datos generales no es la que se ve. */
+	public IsGeneralHidden: boolean = false;
+
+	/** `true` si la pestaña de previsualización no es la que se ve. */
+	public IsPreviewHidden: boolean = true;
 
 	/** `true` si el detalle solo se puede leer. */
 	public IsReadOnly: boolean = true;
@@ -192,29 +209,26 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	/** Fichas de la lista, ya filtradas por el buscador. */
 	public ListItems: BimModelListItem[] = [];
 
+	/** Icono de las fichas de la lista. */
+	public ModelIcon: string = IconsUtils.GetUrl(IconName.DEPLOYED_CODE);
+
 	/** `true` si el nombre tiene una regla rota y debe verse en rojo. */
 	public NameInvalid: boolean = false;
 
 	/** Texto del fichero elegido que se subirá al guardar. Vacío si no hay ninguno. */
 	public PendingFileText: string = STRING_UNDEFINED;
 
-	/** Contenido IFC del modelo abierto, para la previsualización. */
-	public PreviewContent: Blob | null = null;
-
-	/** Porcentaje de la descarga del modelo para la previsualización. `null` si no se está descargando. */
-	public PreviewProgress: number | null = null;
-
 	/** `true` mientras se sube el fichero IFC. */
 	public ShowUpload: boolean = false;
+
+	/** Pestañas del detalle, con cuál está abierta. */
+	public Tabs: BimModelEditorTabItem[] = [];
 
 	/** Porcentaje de la subida del fichero IFC. */
 	public UploadPercent: number = 0;
 
 	/** Mensaje de la subida con su porcentaje. */
 	public UploadText: string = STRING_UNDEFINED;
-
-	/** Icono de las fichas de la lista. */
-	public ModelIcon: string = IconsUtils.GetUrl(IconName.DEPLOYED_CODE);
 
 	//#endregion PUBLIC PROPERTIES
 
@@ -241,20 +255,17 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	/** Avisa al usuario de los fallos. */
 	private readonly _Notification: NotificationService;
 
-	/** `true` si la pestaña de previsualización es la que se ve. */
-	private _IsPreviewActive: boolean = false;
-
 	/** Todos los modelos, sin filtrar. */
 	private _Models: BimModel[] = [];
 
 	/** Fichero elegido que se subirá al guardar. Es `null` si no hay ninguno. */
 	private _PendingFile: File | null = null;
 
-	/** Número de la última descarga pedida para la previsualización: una descarga anterior no toca el estado de la actual. */
-	private _PreviewLoadId: number = 0;
+	/** Acceso para operar el visor de la previsualización. Es `null` mientras la pestaña de previsualización no está abierta. */
+	private _PreviewAccess: IBimModelWorkspaceAccess | null = null;
 
-	/** Identificador del modelo cuyo contenido tiene `PreviewContent`. */
-	private _PreviewModelId: number = ID_NUMERIC_UNDEFINED;
+	/** Indica si cambió lo que debe mostrar la previsualización mientras estaba oculta. */
+	private _PreviewIsOutdated: boolean = false;
 
 	/** Corta las peticiones pendientes al cambiar de modelo y al cerrar el editor. */
 	private readonly _Canceller: HttpRequestCanceller = new HttpRequestCanceller();
@@ -288,6 +299,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		this._DataAccess = dataAccess;
 		this._DialogRef = dialogRef;
 		this._Notification = notification;
+		this.setTab(BimModelEditorTab.GENERAL);
 	}
 
 	//#endregion CONSTRUCTOR
@@ -296,6 +308,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 	public ngOnDestroy(): void {
 		this._Canceller.Destroy();
+		this._PreviewAccess = null;
 	}
 
 	public ngOnInit(): void {
@@ -308,7 +321,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 	public async OnAddClicked(): Promise<void> {
 		if (await this.confirmDiscard()) {
-			this.setTab(this._GENERAL_TAB_INDEX);
+			this.setTab(BimModelEditorTab.GENERAL);
 			this.openModel(null);
 			this._IsNew = true;
 			this.setEditing(true);
@@ -415,6 +428,11 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		}
 	}
 
+	public OnPreviewCompiled(event: BimModelWorkspaceCompiledEvent): void {
+		this._PreviewAccess = event.Access;
+		this.showPreview();
+	}
+
 	public async OnSaveClicked(): Promise<void> {
 		const validation: ValidationResult = this._Validator.Validate(this.Draft);
 
@@ -433,14 +451,8 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		this.refreshList();
 	}
 
-	public OnTabIndexChanged(index: number): void {
-		this.setTab(index);
-
-		if (this._IsPreviewActive) {
-			this.loadPreview();
-		} else {
-			// La previsualización ya no se ve: no se descarga nada
-		}
+	public OnTabSelected(tab: BimModelEditorTab): void {
+		this.setTab(tab);
 	}
 
 	//#endregion SUBSCRIBERS
@@ -465,7 +477,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 	/** Crea un modelo en blanco, para el detalle cuando no hay ninguno abierto o se está añadiendo uno. */
 	private createEmptyModel(): BimModel {
-		return new BimModel(ID_NUMERIC_UNDEFINED, STRING_UNDEFINED, STRING_UNDEFINED, STRING_UNDEFINED, STRING_UNDEFINED, 0);
+		return BimModelUtils.CreateEmpty();
 	}
 
 	/**
@@ -499,13 +511,10 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	/** Carga la lista de modelos. */
 	private async loadModels(): Promise<void> {
 		try {
-			const result: TryGetResult<BimModelDto[]> = await RequestUtils.AwaitRequest(
-				this._DataAccess.BimModels.GetAll(),
-				this._Canceller
-			);
+			const result: TryGetResult<BimModel[]> = await RequestUtils.AwaitRequest(this._DataAccess.BimModels.GetAll(), this._Canceller);
 
 			if (result.Success) {
-				this._Models = (result.Result as BimModelDto[]).map((dto: BimModelDto): BimModel => BimModelMapper.ToModel(dto));
+				this._Models = result.Result as BimModel[];
 				this.refreshList();
 			} else {
 				// Petición cancelada: no hay nada que hacer
@@ -516,55 +525,6 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
 			this.IsLoadingList = false;
-		}
-	}
-
-	/** Prepara el contenido para la previsualización: el fichero elegido, si lo hay, o si no el del modelo abierto, que se descarga si no se ha descargado ya. */
-	private async loadPreview(): Promise<void> {
-		const model: BimModel | null = this._Selected;
-
-		if (!CheckUtils.IsNull(this._PendingFile)) {
-			// Aún no está subido: se previsualiza el fichero local, y al guardar o descartar se vuelve a pedir el del modelo
-			this.PreviewContent = this._PendingFile;
-			this.PreviewProgress = null;
-			this._PreviewModelId = ID_NUMERIC_UNDEFINED;
-		} else if (!CheckUtils.IsNull(model) && model.FileName !== STRING_UNDEFINED && model.Id !== this._PreviewModelId) {
-			const loadId: number = ++this._PreviewLoadId;
-
-			this.PreviewProgress = 0;
-
-			try {
-				const result: TryGetResult<Blob> = await RequestUtils.AwaitRequestWithProgress(
-					this._DataAccess.BimModels.GetContent(model.Id),
-					this._Canceller,
-					(percent: number): void => {
-						if (loadId === this._PreviewLoadId) {
-							this.PreviewProgress = percent;
-						} else {
-							// Ya se pidió la descarga de otro modelo
-						}
-					}
-				);
-
-				if (result.Success) {
-					this.PreviewContent = result.Result;
-					this._PreviewModelId = model.Id;
-				} else {
-					// Petición cancelada (se abrió otro modelo): no hay nada que hacer
-				}
-			} catch (error) {
-				this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
-				console.warn(`BimModelEditor.loadPreview() => ${ErrorUtils.GetMessage(error)}`);
-			} finally {
-				// Una descarga anterior que termina tarde no apaga el progreso de la actual
-				if (loadId === this._PreviewLoadId) {
-					this.PreviewProgress = null;
-				} else {
-					// Sigue en curso la descarga posterior
-				}
-			}
-		} else {
-			// No hay modelo con fichero o ya está descargado
 		}
 	}
 
@@ -579,23 +539,15 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		this._IsDirty = false;
 		this._IsNew = false;
 		this._PendingFile = null;
-		this._PreviewModelId = ID_NUMERIC_UNDEFINED;
 		this._Selected = model;
 		this.Draft = CheckUtils.IsNull(model) ? this.createEmptyModel() : this.cloneModel(model);
 		this.ErrorMessages = [];
 		this.NameInvalid = false;
 		this.PendingFileText = STRING_UNDEFINED;
-		this.PreviewContent = null;
-		this.PreviewProgress = null;
 		this.setEditing(false);
 		this.refreshDetail();
 		this.refreshList();
-
-		if (this._IsPreviewActive) {
-			this.loadPreview();
-		} else {
-			// La previsualización se descargará al abrir su pestaña
-		}
+		this.showPreview();
 	}
 
 	/**
@@ -681,13 +633,12 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	 */
 	private async saveModelData(): Promise<BimModel | null> {
 		let result: BimModel | null = null;
-		const dto: BimModelDto = BimModelMapper.ToDto(this.Draft);
-		const response: TryGetResult<BimModelDto> = this._IsNew
-			? await RequestUtils.AwaitRequest(this._DataAccess.BimModels.Add(dto), this._Canceller)
-			: await RequestUtils.AwaitRequest(this._DataAccess.BimModels.Update(this.Draft.Id, dto), this._Canceller);
+		const response: TryGetResult<BimModel> = this._IsNew
+			? await RequestUtils.AwaitRequest(this._DataAccess.BimModels.Add(this.Draft), this._Canceller)
+			: await RequestUtils.AwaitRequest(this._DataAccess.BimModels.Update(this.Draft.Id, this.Draft), this._Canceller);
 
 		if (response.Success) {
-			result = BimModelMapper.ToModel(response.Result as BimModelDto);
+			result = response.Result as BimModel;
 
 			if (this._IsNew) {
 				this._IsNew = false;
@@ -734,11 +685,24 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 	/**
 	 * Cambia la pestaña que se ve.
-	 * @param index Posición de la pestaña.
+	 * @param tab Pestaña que pasa a verse.
 	 */
-	private setTab(index: number): void {
-		this.TabIndex = index;
-		this._IsPreviewActive = index === this._PREVIEW_TAB_INDEX;
+	private setTab(tab: BimModelEditorTab): void {
+		this.IsGeneralHidden = tab !== BimModelEditorTab.GENERAL;
+		this.IsPreviewHidden = tab !== BimModelEditorTab.PREVIEW;
+		// El visor de la previsualización se crea al abrirla por primera vez y desde entonces solo se oculta
+		this.HasOpenedPreview = this.HasOpenedPreview || tab === BimModelEditorTab.PREVIEW;
+		this.Tabs = [
+			{ Id: BimModelEditorTab.GENERAL, IsSelected: tab === BimModelEditorTab.GENERAL, Text: this.GENERAL_TEXT },
+			{ Id: BimModelEditorTab.PREVIEW, IsSelected: tab === BimModelEditorTab.PREVIEW, Text: this.PREVIEW_TEXT }
+		];
+
+		if (tab === BimModelEditorTab.PREVIEW && this._PreviewIsOutdated) {
+			// Mientras estaba oculta cambió lo que debe mostrar
+			this.showPreview();
+		} else {
+			// La previsualización está al día o sigue oculta
+		}
 	}
 
 	/**
@@ -748,6 +712,28 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	private setEditing(isEditing: boolean): void {
 		this.IsEditing = isEditing;
 		this.IsReadOnly = !isEditing;
+	}
+
+	/** Pide al visor de la previsualización, si está abierto, que muestre el fichero elegido o, si no hay, el del modelo abierto. */
+	private showPreview(): void {
+		const model: BimModel | null = this._Selected;
+
+		this._PreviewIsOutdated = false;
+
+		if (CheckUtils.IsNull(this._PreviewAccess)) {
+			// La pestaña de previsualización no está abierta: se mostrará al abrirla
+		} else if (this.IsPreviewHidden) {
+			// Está oculta: no se carga nada hasta que se vea de nuevo
+			this._PreviewIsOutdated = true;
+		} else if (!CheckUtils.IsNull(this._PendingFile)) {
+			// Aún no está subido: se previsualiza el fichero local, y al guardar o descartar se vuelve a pedir el del modelo
+			this._PreviewAccess.SetContent(this._PendingFile, new BimModelViewerConfiguration(ID_NUMERIC_UNDEFINED));
+		} else if (!CheckUtils.IsNull(model) && model.FileName !== STRING_UNDEFINED) {
+			this._PreviewAccess.SetModel(model, new BimModelViewerConfiguration(model.Id));
+		} else {
+			// No hay modelo con fichero que previsualizar
+			this._PreviewAccess.ClearModel();
+		}
 	}
 
 	/**
@@ -763,7 +749,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		this.UploadPercent = 0;
 		this.UploadText = StringUtils.Format(this._UPLOADING_TEXT, ['0']);
 
-		const response: TryGetResult<BimModelDto> = await RequestUtils.AwaitRequestWithProgress(
+		const response: TryGetResult<BimModel> = await RequestUtils.AwaitRequestWithProgress(
 			this._DataAccess.BimModels.SetContent(id, file),
 			this._Canceller,
 			(percent: number): void => {
@@ -773,7 +759,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		);
 
 		if (response.Success) {
-			result = BimModelMapper.ToModel(response.Result as BimModelDto);
+			result = response.Result as BimModel;
 		} else {
 			// Petición cancelada: no hay nada que hacer
 		}

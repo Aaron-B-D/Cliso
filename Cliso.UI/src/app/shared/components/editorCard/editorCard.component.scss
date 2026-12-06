@@ -4,7 +4,7 @@
 
 .editorCardDir {
 	align-items: center;
-	background-color: transparent;
+	background-color: var(--color-bg);
 	border: var(--border);
 	border-radius: var(--radius-item);
 	box-shadow: var(--shadow-item);
@@ -34,7 +34,8 @@
 }
 
 .ec_card-selected {
-	background-color: var(--color-hover);
+	background-color: var(--color-surface);
+	border-color: var(--color-white);
 }
 
 .ec_subtitle {

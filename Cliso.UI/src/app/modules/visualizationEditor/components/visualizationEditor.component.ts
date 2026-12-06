@@ -9,19 +9,22 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTabsModule } from '@angular/material/tabs';
 
-import { VisualizationPieceWorkspaceComponent } from 'src/app/modules/visualizationEditor/components/pieceWorkspace/pieceWorkspace.component';
+import {
+	BimModelWorkspaceCompiledEvent,
+	BimModelWorkspaceComponent
+} from 'src/app/shared/components/bimModelWorkspace/bimModelWorkspace.component';
 import { EditorCardComponent } from 'src/app/shared/components/editorCard/editorCard.component';
 import { EditorShellComponent } from 'src/app/shared/components/editorShell/editorShell.component';
+import { IBimModelWorkspaceAccess } from 'src/app/shared/definitions/bimModelViewer.definitions';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
-import { BimModelDto, VisualizationDto } from 'src/app/shared/definitions/dtos.definitions';
 import { ConfirmDialogType } from 'src/app/shared/definitions/dialogs.definitions';
-import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import { Permission } from 'src/app/shared/definitions/user.definitions';
 import {
 	VISUALIZATION_DEPTH_WITH_PIECES,
 	VISUALIZATION_DEPTH_WITHOUT_PIECES,
-	VISUALIZATION_LOGICAL_DELETE
+	VISUALIZATION_LOGICAL_DELETE,
+	VisualizationListItem
 } from 'src/app/shared/definitions/visualization.definitions';
 import { CheckboxReadOnlyDirective } from 'src/app/shared/directives/checkboxReadOnly.directive';
 import { InvalidDirective } from 'src/app/shared/directives/invalid.directive';
@@ -29,6 +32,7 @@ import { ReadOnlyDirective } from 'src/app/shared/directives/readOnly.directive'
 import { SelectInvalidDirective } from 'src/app/shared/directives/selectInvalid.directive';
 import { SelectReadOnlyDirective } from 'src/app/shared/directives/selectReadOnly.directive';
 import { BimModel } from 'src/app/shared/models/bimModel/bimModel.models';
+import { BimModelViewerConfiguration } from 'src/app/shared/models/bimModelViewer/bimModelViewerConfiguration.models';
 import { TryGetResult } from 'src/app/shared/models/common/tryGetResult.models';
 import { Visualization } from 'src/app/shared/models/visualization/visualization.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
@@ -38,28 +42,19 @@ import { NotificationService } from 'src/app/shared/services/notification.servic
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { ErrorUtils } from 'src/app/shared/utils/error.utils';
 import { HttpRequestCanceller } from 'src/app/shared/utils/httpRequestCanceller.utils';
-import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
-import { BimModelMapper } from 'src/app/shared/utils/mappers/bimModelMapper.utils';
-import { VisualizationMapper } from 'src/app/shared/utils/mappers/visualizationMapper.utils';
 import { RequestUtils } from 'src/app/shared/utils/request.utils';
 import { LoggedUserManager } from 'src/app/shared/utils/session/loggedUserManager.utils';
 import { StringUtils } from 'src/app/shared/utils/string.utils';
+import { VisualizationListUtils } from 'src/app/shared/utils/visualization/visualizationList.utils';
 import { ValidationResult } from 'src/app/validators/common/validationResult/validationResult.models';
 import { VisualizationValidator } from 'src/app/validators/visualization/visualization.validator';
-
-/** Ficha de una visualización en la lista del editor, con lo que la plantilla necesita ya calculado. */
-type VisualizationListItem = {
-	IconText: string;
-	IconUrl: string;
-	IsSelected: boolean;
-	Visualization: Visualization;
-};
 
 /** Editor de las visualizaciones: lista de visualizaciones, sus datos generales y las piezas que llevan sobre el modelo. */
 @Component({
 	selector: 'app-visualization-editor',
 	imports: [
+		BimModelWorkspaceComponent,
 		EditorCardComponent,
 		EditorShellComponent,
 		FormsModule,
@@ -74,8 +69,7 @@ type VisualizationListItem = {
 		InvalidDirective,
 		ReadOnlyDirective,
 		SelectInvalidDirective,
-		SelectReadOnlyDirective,
-		VisualizationPieceWorkspaceComponent
+		SelectReadOnlyDirective
 	],
 	templateUrl: './visualizationEditor.component.html',
 	styleUrl: './visualizationEditor.component.scss'
@@ -110,7 +104,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	public readonly OBSERVATIONS_TEXT: string = LanguageManager.GetText('WEB_OBSERVATIONS');
 
 	/** Título de la pestaña de piezas. */
-	public readonly PIECES_TEXT: string = LanguageManager.GetText('VE_PIECES');
+	public readonly PIECES_TEXT: string = LanguageManager.GetText('WEB_PIECES');
 
 	/** Etiqueta de la casilla de visibilidad para otros usuarios. */
 	public readonly PUBLIC_TEXT: string = LanguageManager.GetText('VE_PUBLIC');
@@ -126,12 +120,6 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	//#endregion PUBLIC CONSTANTS
 
 	//#region PRIVATE CONSTANTS
-
-	/** Icono de las visualizaciones de otro usuario. */
-	private readonly _OTHER_USER_ICON: string = IconsUtils.GetUrl(IconName.PUBLIC);
-
-	/** Icono de las visualizaciones del usuario. */
-	private readonly _OWN_ICON: string = IconsUtils.GetUrl(IconName.USER);
 
 	//#region LANGUAGE TEXTS
 
@@ -151,19 +139,13 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	private readonly _DISCARD_CONFIRM_TEXT: string = LanguageManager.GetText('WEB_DISCARD_CONFIRM');
 
 	/** Aviso de que no se han podido cargar las visualizaciones. */
-	private readonly _LOAD_ERROR_TEXT: string = LanguageManager.GetText('VE_LOAD_ERROR');
+	private readonly _LOAD_ERROR_TEXT: string = LanguageManager.GetText('WEB_VISUALIZATIONS_LOAD_ERROR');
 
 	/** Aviso de que no se han podido cargar los modelos BIM. */
 	private readonly _MODELS_LOAD_ERROR_TEXT: string = LanguageManager.GetText('WEB_BIM_MODELS_LOAD_ERROR');
 
-	/** Nombre del icono de una visualización de otro usuario. */
-	private readonly _OTHER_USER_TEXT: string = LanguageManager.GetText('VE_OTHER_USER');
-
-	/** Nombre del icono de una visualización del usuario. */
-	private readonly _OWN_TEXT: string = LanguageManager.GetText('VE_OWN');
-
 	/** Aviso de que no se han podido cargar las piezas de la visualización. */
-	private readonly _PIECES_LOAD_ERROR_TEXT: string = LanguageManager.GetText('VE_PIECES_LOAD_ERROR');
+	private readonly _PIECES_LOAD_ERROR_TEXT: string = LanguageManager.GetText('WEB_PIECES_LOAD_ERROR');
 
 	/** Aviso de que no se ha podido guardar la visualización. */
 	private readonly _SAVE_ERROR_TEXT: string = LanguageManager.GetText('VE_SAVE_ERROR');
@@ -231,9 +213,6 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** `true` si falta el nombre. */
 	public NameInvalid: boolean = false;
 
-	/** Modelo BIM de la visualización abierta, para la previsualización. Es `null` si no hay modelo elegido. */
-	public PreviewModel: BimModel | null = null;
-
 	//#endregion PUBLIC PROPERTIES
 
 	//#region PRIVATE PROPERTIES
@@ -274,6 +253,9 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** Todas las visualizaciones, sin filtrar. */
 	private _Visualizations: Visualization[] = [];
 
+	/** Acceso para operar el espacio de trabajo de piezas. Es `null` mientras su pestaña no se ha abierto. */
+	private _WorkspaceAccess: IBimModelWorkspaceAccess | null = null;
+
 	//#endregion PRIVATE PROPERTIES
 
 	//#region CONSTRUCTOR
@@ -303,6 +285,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	public ngOnDestroy(): void {
 		this._Canceller.Destroy();
 		this._PiecesCanceller.Destroy();
+		this._WorkspaceAccess = null;
 	}
 
 	public ngOnInit(): void {
@@ -376,7 +359,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		this.Draft.BimModelId = modelId;
 		this.ModelInvalid = false;
 		this._IsDirty = true;
-		this.refreshPreviewModel();
+		this.showPreviewModel();
 	}
 
 	public OnNameChanged(name: string): void {
@@ -424,6 +407,13 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		} else {
 			// Hay una operación en curso o el usuario prefiere seguir con lo que estaba editando
 		}
+	}
+
+	public OnWorkspaceCompiled(event: BimModelWorkspaceCompiledEvent): void {
+		// El espacio de trabajo acaba de crearse (al abrir su pestaña): se le pasa el modelo y las piezas de la visualización abierta
+		this._WorkspaceAccess = event.Access;
+		this.showPreviewModel();
+		this._WorkspaceAccess.SetPieces(this.Draft.Pieces);
 	}
 
 	//#endregion SUBSCRIBERS
@@ -524,16 +514,11 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** Carga los modelos BIM entre los que se elige, ordenados por nombre. */
 	private async loadModels(): Promise<void> {
 		try {
-			const result: TryGetResult<BimModelDto[]> = await RequestUtils.AwaitRequest(
-				this._DataAccess.BimModels.GetAll(),
-				this._Canceller
-			);
+			const result: TryGetResult<BimModel[]> = await RequestUtils.AwaitRequest(this._DataAccess.BimModels.GetAll(), this._Canceller);
 
 			if (result.Success) {
-				this.Models = (result.Result as BimModelDto[])
-					.map((dto: BimModelDto): BimModel => BimModelMapper.ToModel(dto))
-					.sort((a: BimModel, b: BimModel): number => a.Name.localeCompare(b.Name));
-				this.refreshPreviewModel();
+				this.Models = (result.Result as BimModel[]).sort((a: BimModel, b: BimModel): number => a.Name.localeCompare(b.Name));
+				this.showPreviewModel();
 			} else {
 				// Petición cancelada: no hay nada que hacer
 			}
@@ -553,16 +538,17 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		this.refreshCanEditPieces();
 
 		try {
-			const result: TryGetResult<VisualizationDto> = await RequestUtils.AwaitRequest(
+			const result: TryGetResult<Visualization> = await RequestUtils.AwaitRequest(
 				this._DataAccess.Visualizations.Get(visualization.Id, VISUALIZATION_DEPTH_WITH_PIECES),
 				this._PiecesCanceller
 			);
 
 			if (result.Success) {
-				visualization.Pieces = VisualizationMapper.ToModel(result.Result as VisualizationDto).Pieces;
+				visualization.Pieces = (result.Result as Visualization).Pieces;
 
 				if (this._Selected === visualization) {
 					this.Draft.Pieces = this.clonePieces(visualization.Pieces);
+					this._WorkspaceAccess?.SetPieces(this.Draft.Pieces);
 				} else {
 					// Ya se abrió otra visualización: las piezas quedan guardadas en esta para cuando se vuelva a abrir
 				}
@@ -586,15 +572,13 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** Carga la lista de visualizaciones, sin sus piezas. */
 	private async loadVisualizations(): Promise<void> {
 		try {
-			const result: TryGetResult<VisualizationDto[]> = await RequestUtils.AwaitRequest(
+			const result: TryGetResult<Visualization[]> = await RequestUtils.AwaitRequest(
 				this._DataAccess.Visualizations.GetAll(VISUALIZATION_DEPTH_WITHOUT_PIECES),
 				this._Canceller
 			);
 
 			if (result.Success) {
-				this._Visualizations = (result.Result as VisualizationDto[]).map(
-					(dto: VisualizationDto): Visualization => VisualizationMapper.ToModel(dto)
-				);
+				this._Visualizations = result.Result as Visualization[];
 				this.refreshList();
 			} else {
 				// Petición cancelada: no hay nada que hacer
@@ -627,7 +611,8 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		this.setEditing(false);
 		this.refreshDetail();
 		this.refreshList();
-		this.refreshPreviewModel();
+		this.showPreviewModel();
+		this._WorkspaceAccess?.SetPieces(this.Draft.Pieces);
 
 		if (!CheckUtils.IsNull(visualization) && CheckUtils.IsNull(visualization.Pieces)) {
 			// La lista trae las visualizaciones sin sus piezas: se piden al abrirla
@@ -653,7 +638,6 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** Deja calculadas las fichas de la lista: ordenadas por nombre y filtradas por el buscador. */
 	private refreshList(): void {
 		const selectedId: number = CheckUtils.IsNull(this._Selected) ? ID_NUMERIC_UNDEFINED : this._Selected.Id;
-		const userId: number = LoggedUserManager.GetUserId();
 
 		this.ListItems = this._Visualizations
 			.filter(
@@ -661,12 +645,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 					item.Name.toLowerCase().includes(this._SearchText) || item.Description.toLowerCase().includes(this._SearchText)
 			)
 			.sort((a: Visualization, b: Visualization): number => a.Name.localeCompare(b.Name))
-			.map((item: Visualization): VisualizationListItem => ({
-				IconText: item.UserId === userId ? this._OWN_TEXT : this._OTHER_USER_TEXT,
-				IconUrl: item.UserId === userId ? this._OWN_ICON : this._OTHER_USER_ICON,
-				IsSelected: item.Id === selectedId,
-				Visualization: item
-			}));
+			.map((item: Visualization): VisualizationListItem => VisualizationListUtils.CreateItem(item, selectedId));
 		this.HasItems = this.ListItems.length > 0;
 	}
 
@@ -684,13 +663,6 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		}
 	}
 
-	/** Busca el modelo BIM de la visualización abierta, para la previsualización. */
-	private refreshPreviewModel(): void {
-		const model: BimModel | undefined = this.Models.find((item: BimModel): boolean => item.Id === this.Draft.BimModelId);
-
-		this.PreviewModel = CheckUtils.IsUndefined(model) ? null : model;
-	}
-
 	/** Guarda los datos de la visualización abierta. */
 	private async saveVisualization(): Promise<void> {
 		const wasNew: boolean = this._IsNew;
@@ -698,13 +670,12 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		this.setBusy(true);
 
 		try {
-			const dto: VisualizationDto = VisualizationMapper.ToDto(this.Draft);
-			const response: TryGetResult<VisualizationDto> = wasNew
-				? await RequestUtils.AwaitRequest(this._DataAccess.Visualizations.Add(dto), this._Canceller)
-				: await RequestUtils.AwaitRequest(this._DataAccess.Visualizations.Update(this.Draft.Id, dto), this._Canceller);
+			const response: TryGetResult<Visualization> = wasNew
+				? await RequestUtils.AwaitRequest(this._DataAccess.Visualizations.Add(this.Draft), this._Canceller)
+				: await RequestUtils.AwaitRequest(this._DataAccess.Visualizations.Update(this.Draft.Id, this.Draft), this._Canceller);
 
 			if (response.Success) {
-				const saved: Visualization = VisualizationMapper.ToModel(response.Result as VisualizationDto);
+				const saved: Visualization = response.Result as Visualization;
 
 				this.upsertVisualization(saved);
 				this.openVisualization(saved);
@@ -739,6 +710,22 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		this.IsModelDisabled = !(isEditing && this._IsNew);
 		this.IsReadOnly = !isEditing;
 		this.refreshCanEditPieces();
+	}
+
+	/**
+	 * Pide al espacio de trabajo, si está abierto, el modelo BIM de la visualización abierta. Un modelo sin fichero no se puede
+	 * previsualizar: se quita el del visor.
+	 */
+	private showPreviewModel(): void {
+		const model: BimModel | undefined = this.Models.find((item: BimModel): boolean => item.Id === this.Draft.BimModelId);
+
+		if (CheckUtils.IsNull(this._WorkspaceAccess)) {
+			// El espacio de trabajo no está abierto: pedirá el modelo al abrirse
+		} else if (CheckUtils.IsUndefined(model) || model.FileName === STRING_UNDEFINED) {
+			this._WorkspaceAccess.ClearModel();
+		} else {
+			this._WorkspaceAccess.SetModel(model, new BimModelViewerConfiguration(model.Id));
+		}
 	}
 
 	/**

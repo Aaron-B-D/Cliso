@@ -1,0 +1,78 @@
+<div class="bimModelViewerToolbarDir"
+	aria-label="{{ TOOLBAR_TEXT }}"
+	role="toolbar"
+>
+	@for (item of Items; track item.Id) {
+		<button class="bmvt_button" mat-icon-button type="button"
+			[attr.aria-label]="item.Text"
+			[attr.aria-pressed]="item.IsActive"
+			[class.bmvt_button-active]="item.IsActive"
+			[disabled]="item.IsDisabled"
+			matTooltip="{{ item.Text }}"
+			(click)="OnItemClicked(item)"
+		>
+			<img class="bmvt_icon" alt="" [src]="item.IconUrl" />
+		</button>
+	}
+	<button class="bmvt_button" mat-icon-button type="button"
+		[attr.aria-label]="STYLES_TEXT"
+		[matMenuTriggerFor]="styleMenu"
+		matTooltip="{{ STYLES_TEXT }}"
+	>
+		<img class="bmvt_icon" alt="" [src]="PaletteIcon" />
+	</button>
+</div>
+<mat-menu #styleMenu="matMenu">
+	<!-- Solo evita que un clic dentro del menú lo cierre: no es un control, por eso role="presentation" -->
+	<div class="bmvt_menu" role="presentation" (click)="OnMenuClicked($event)">
+		<label class="bmvt_field">
+			<span>{{ BACKGROUND_COLOR_TEXT }}</span>
+			<input class="bmvt_color" type="color"
+				[ngModel]="BackgroundColor"
+				(ngModelChange)="OnBackgroundColorChanged($event)"
+			/>
+		</label>
+		<label class="bmvt_field">
+			<span>{{ HIGHLIGHT_COLOR_TEXT }}</span>
+			<input class="bmvt_color" type="color"
+				[ngModel]="HighlightColor"
+				(ngModelChange)="OnHighlightColorChanged($event)"
+			/>
+		</label>
+		<label class="bmvt_field">
+			<span>{{ GRID_COLOR_TEXT }}</span>
+			<input class="bmvt_color" type="color"
+				[ngModel]="GridColor"
+				(ngModelChange)="OnGridColorChanged($event)"
+			/>
+		</label>
+		<div class="bmvt_field">
+			<span>{{ GRID_PRIMARY_SIZE_TEXT }}</span>
+			<mat-slider class="bmvt_slider" discrete
+				[max]="GRID_PRIMARY_SIZE_MAX"
+				[min]="GRID_PRIMARY_SIZE_MIN"
+				[step]="GRID_PRIMARY_SIZE_STEP"
+			>
+				<input matSliderThumb
+					[attr.aria-label]="GRID_PRIMARY_SIZE_TEXT"
+					[value]="GridPrimarySize"
+					(valueChange)="OnGridPrimarySizeChanged($event)"
+				/>
+			</mat-slider>
+		</div>
+		<div class="bmvt_field">
+			<span>{{ GRID_SECONDARY_SIZE_TEXT }}</span>
+			<mat-slider class="bmvt_slider" discrete
+				[max]="GRID_SECONDARY_SIZE_MAX"
+				[min]="GRID_SECONDARY_SIZE_MIN"
+				[step]="GRID_SECONDARY_SIZE_STEP"
+			>
+				<input matSliderThumb
+					[attr.aria-label]="GRID_SECONDARY_SIZE_TEXT"
+					[value]="GridSecondarySize"
+					(valueChange)="OnGridSecondarySizeChanged($event)"
+				/>
+			</mat-slider>
+		</div>
+	</div>
+</mat-menu>

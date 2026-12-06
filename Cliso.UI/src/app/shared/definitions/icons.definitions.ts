@@ -31,6 +31,9 @@ enum IconName {
 	LOCATION_ON = 'location-on',
 	MY_LOCATION = 'my-location',
 	PUBLIC = 'public',
+	SHARE = 'share',
+	LIST = 'list',
+	LOCK = 'lock',
 	VISIBILITY = 'visibility',
 	VISIBILITY_OFF = 'visibility-off',
 	WARNING = 'warning'

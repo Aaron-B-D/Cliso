@@ -1,0 +1,48 @@
+// Cubre la zona del visor sin quitarle el puntero: solo la propia información lo recibe
+:host {
+	bottom: 0;
+	left: 0;
+	pointer-events: none;
+	position: absolute;
+	right: 0;
+	top: 0;
+	z-index: 1;
+}
+
+.bmt_description {
+	color: var(--color-text);
+	font-size: var(--font-size-small);
+	margin: 0;
+	overflow-wrap: anywhere;
+	white-space: pre-line;
+}
+
+.bmt_link {
+	color: var(--color-text);
+	font-size: var(--font-size-small);
+	overflow: hidden; // Una dirección larga se recorta con puntos suspensivos
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.bmt_title {
+	color: var(--color-text);
+	font-size: var(--font-size-base);
+	font-weight: 700; // Era un encabezado: ahora es un párrafo, que conserva el aspecto
+	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+.bmt_tooltip {
+	background-color: var(--color-surface);
+	border: var(--border);
+	border-radius: var(--radius-field);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	// Si el contenido no cabe entre el puntero y el borde de la zona, se desplaza dentro en vez de salirse
+	overflow: auto;
+	padding: var(--space-3);
+	pointer-events: auto;
+	position: absolute;
+}

@@ -51,6 +51,24 @@ module.exports = defineConfig([
 		}
 	},
 	{
+		// El visor 3D (capa 0) no depende de la aplicación: solo importa de su carpeta y de dos ficheros comunes, y no usa Angular Material
+		files: ['src/app/shared/components/bimViewer/**/*.ts'],
+		rules: {
+			'no-restricted-imports': [
+				'error',
+				{
+					patterns: [
+						{
+							regex: '^src/app/(?!shared/components/bimViewer/|shared/definitions/constants\\.definitions$|shared/utils/check\\.utils$)',
+							message: 'El visor 3D solo puede importar de su carpeta, de check.utils y de constants.definitions.'
+						},
+						{ group: ['@angular/material', '@angular/material/*'], message: 'El visor 3D no usa Angular Material.' }
+					]
+				}
+			]
+		}
+	},
+	{
 		files: ['**/*.html'],
 		extends: [...angular.configs.templateRecommended, ...angular.configs.templateAccessibility],
 		rules: {

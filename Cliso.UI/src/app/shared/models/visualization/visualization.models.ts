@@ -1,6 +1,6 @@
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 
-/** Visualización: lo que un usuario muestra sobre un modelo BIM, con sus piezas (marcadores y, a futuro, otros tipos). */
+/** Visualización: lo que un usuario muestra sobre un modelo BIM, con sus piezas, de cualquier tipo. */
 export class Visualization {
 	//#region PUBLIC PROPERTIES
 
