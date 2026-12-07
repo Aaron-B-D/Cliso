@@ -543,7 +543,7 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`UserEditorComponent.deleteUser() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.setBusy(false);
@@ -618,7 +618,7 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 			this._Notification.Send(this._NICK_EXISTS_TEXT, NotificationLevel.WARNING);
 			console.warn(`UserEditorComponent.handleSaveError() => ${ErrorUtils.GetMessage(error)}`);
 		} else {
-			this._Notification.Send(this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`UserEditorComponent.handleSaveError() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
@@ -635,7 +635,7 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`UserEditorComponent.loadUsers() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable

@@ -11,6 +11,7 @@ import { ApplicationSettingsEditorComponent } from 'src/app/modules/applicationS
 import { BimModelEditorComponent } from 'src/app/modules/bimModelEditor/components/bimModelEditor.component';
 import { UserEditorComponent } from 'src/app/modules/userEditor/components/userEditor.component';
 import { VisualizationEditorComponent } from 'src/app/modules/visualizationEditor/components/visualizationEditor.component';
+import { ServerStatusIndicatorComponent } from 'src/app/shared/components/serverStatusIndicator/serverStatusIndicator.component';
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import { AppRoute } from 'src/app/shared/definitions/routes.definitions';
@@ -39,7 +40,8 @@ import { SessionManager } from 'src/app/shared/utils/session/sessionManager.util
 		MatMenuModule,
 		MatTooltipModule,
 		RouterLink,
-		RouterLinkActive
+		RouterLinkActive,
+		ServerStatusIndicatorComponent
 	],
 	templateUrl: './sidebar.component.html',
 	styleUrl: './sidebar.component.scss'
@@ -196,6 +198,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 
 	public ngOnDestroy(): void {
 		this._HttpRequestCanceller.Destroy();
+		this._Notification.UnwatchServer();
 
 		if (!CheckUtils.IsNull(this._PreloadTimeout)) {
 			window.clearTimeout(this._PreloadTimeout);
@@ -206,6 +209,8 @@ export class SidebarComponent implements OnDestroy, OnInit {
 	}
 
 	public ngOnInit(): void {
+		// Con la aplicación ya en pantalla, se empieza a avisar de los problemas del servidor
+		this._Notification.WatchServer();
 		// Con la barra ya en pantalla, se descargan los editores (ligeros: el visor 3D va aparte) para que abran sin espera al pulsarlos
 		this._PreloadTimeout = window.setTimeout((): void => {
 			import('src/app/modules/bimModelEditor/components/bimModelEditor.component').catch((error: unknown): void => {
@@ -290,7 +295,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this.LOGOUT_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this.LOGOUT_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`SidebarComponent.OnLogoutClicked() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}

@@ -57,6 +57,11 @@ type LoginDto = {
 	password: string;
 };
 
+/** Resultado de la comprobación de salud del servidor tal y como lo envía el API: solo su código. */
+type ServerHealthDto = {
+	code: string;
+};
+
 /** Sesión que devuelve el API: el usuario que ha iniciado sesión, su rol y los permisos de ese rol. */
 type SessionDto = {
 	user_id: number;
@@ -126,6 +131,7 @@ export {
 	type BimModelVisualizationMarkerPieceDto,
 	type LoginDto,
 	type PasswordRequirementsDto,
+	type ServerHealthDto,
 	type SessionDto,
 	type UserCreationDto,
 	type UserDto,

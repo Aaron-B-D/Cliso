@@ -630,7 +630,7 @@ export class HomeComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`HomeComponent.loadModels() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.IsLoading = false;
@@ -667,7 +667,7 @@ export class HomeComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._PIECES_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._PIECES_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`HomeComponent.loadPieces() => ${ErrorUtils.GetMessage(error)}`);
 
 			if (this._SelectedVisualization?.Id === visualization.Id) {
@@ -703,7 +703,7 @@ export class HomeComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._VISUALIZATIONS_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._VISUALIZATIONS_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`HomeComponent.loadVisualizations() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.IsLoadingVisualizations = false;

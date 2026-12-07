@@ -1,0 +1,28 @@
+<button
+	type="button"
+	cdkOverlayOrigin
+	class="ssi_button"
+	matTooltip="{{ TOOLTIP_TEXT }}"
+	#statusOrigin="cdkOverlayOrigin"
+	[attr.aria-expanded]="IsPanelOpen"
+	[attr.aria-label]="ButtonLabel"
+	(click)="OnPanelToggled()"
+>
+	<span class="ssi_dot" [class]="DotClass"></span>
+</button>
+<ng-template
+	cdkConnectedOverlay
+	cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+	[cdkConnectedOverlayHasBackdrop]="true"
+	[cdkConnectedOverlayOpen]="IsPanelOpen"
+	[cdkConnectedOverlayOrigin]="statusOrigin"
+	[cdkConnectedOverlayPositions]="PanelPositions"
+	(backdropClick)="OnPanelClosed()"
+	(overlayKeydown)="OnPanelKeyDown($event)"
+>
+	<section class="ssi_panel floating-panel">
+		<p class="ssi_panel_title">{{ Title }}</p>
+		<p class="ssi_panel_text">{{ Detail }}</p>
+		<p class="ssi_panel_text ssi_panel_text-muted">{{ LastCheckText }}</p>
+	</section>
+</ng-template>

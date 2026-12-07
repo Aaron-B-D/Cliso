@@ -7,9 +7,11 @@ from app.adapters.inbound.rest import (
 	ApplicationParameterRouter,
 	AuthRouter,
 	BIMModelRouter,
+	ServerHealthRouter,
 	UserRouter,
 	VisualizationRouter,
 );
+from app.adapters.outbound.local_server_health_probe import LocalServerHealthProbe;
 from app.adapters.outbound.persistence import (
 	DatabaseAdapterBase,
 	DatabaseError,
@@ -38,6 +40,7 @@ from app.application.use_cases import (
 	AuthService,
 	BIMModelService,
 	PermissionService,
+	ServerHealthService,
 	UserService,
 	VisualizationService,
 );
@@ -143,6 +146,17 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 	auth_service = AuthService(user_repository, session_timeout_milliseconds);
 	app.include_router(AuthRouter.create(auth_service, permission_service, startup.session_cookie_same_site));
 	app.include_router(ApplicationParameterRouter.create(application_parameter_service, auth_service));
+	app.include_router(
+		ServerHealthRouter.create(
+			ServerHealthService(
+				LocalServerHealthProbe(database, bim_models_directory, startup.health_database_timeout_seconds),
+				startup.health_cache_seconds,
+				startup.health_database_timeout_seconds,
+				startup.health_database_slow_milliseconds,
+				startup.health_min_free_disk_megabytes,
+			)
+		)
+	);
 	app.include_router(
 		BIMModelRouter.create(
 			BIMModelService(

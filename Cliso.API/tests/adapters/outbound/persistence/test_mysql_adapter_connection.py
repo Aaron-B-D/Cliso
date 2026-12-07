@@ -31,6 +31,9 @@ class TestMySQLAdapterConnection(unittest.TestCase):
 		"""connect abre la base configurada, en utf8mb4, con FOUND_ROWS y filas por nombre de columna."""
 		self._adapter.connect();
 		self._connect_mock.assert_called_once_with(
+			connect_timeout=10,
+			read_timeout=None,
+			write_timeout=None,
 			host="servidor-de-prueba",
 			port=3307,
 			user="usuario",
@@ -40,6 +43,13 @@ class TestMySQLAdapterConnection(unittest.TestCase):
 			client_flag=CLIENT.FOUND_ROWS,
 			cursorclass=pymysql.cursors.DictCursor,
 		);
+
+	def test_connect_with_timeout_limits_the_connection_and_every_query(self) -> None:
+		"""Con un tiempo máximo, limita lo que tarda en abrirse la conexión y en responder (lectura y escritura) cada consulta."""
+		self._adapter.connect(3);
+		self.assertEqual(3, self._connect_mock.call_args.kwargs["connect_timeout"]);
+		self.assertEqual(3, self._connect_mock.call_args.kwargs["read_timeout"]);
+		self.assertEqual(3, self._connect_mock.call_args.kwargs["write_timeout"]);
 
 	def test_connect_unknown_database_raises_not_found(self) -> None:
 		"""El error 1049 de MySQL (base de datos desconocida) se traduce a DatabaseNotFoundError."""

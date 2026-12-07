@@ -506,7 +506,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`BimModelEditorComponent.deleteModel() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.setBusy(false);
@@ -528,7 +528,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`BimModelEditorComponent.loadModels() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
@@ -623,10 +623,10 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 				// El modelo ya está creado o modificado: solo ha fallado el fichero, y se puede reintentar al guardar de nuevo
 				const isTooLarge: boolean = error instanceof HttpErrorResponse && error.status === HttpStatusCode.PayloadTooLarge;
 
-				this._Notification.Send(isTooLarge ? this._UPLOAD_TOO_LARGE_TEXT : this._UPLOAD_ERROR_TEXT, NotificationLevel.DANGER);
+				this._Notification.SendApiError(error, isTooLarge ? this._UPLOAD_TOO_LARGE_TEXT : this._UPLOAD_ERROR_TEXT, NotificationLevel.DANGER);
 				this.refreshDetail();
 			} else {
-				this._Notification.Send(this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
+				this._Notification.SendApiError(error, this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
 			}
 
 			console.warn(`BimModelEditorComponent.saveModel() => ${ErrorUtils.GetMessage(error)}`);

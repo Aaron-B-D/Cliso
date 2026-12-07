@@ -36,6 +36,30 @@
 	width: 100%;
 }
 
+// Botón del usuario: deja libre a la derecha el sitio del punto de estado, que se coloca encima
+.sid_user .sid_menu_item {
+	padding-inline-end: var(--touch-target);
+}
+
+// Zona del usuario: referencia para colocar el punto de estado a la derecha, centrado en vertical
+.sid_user {
+	position: relative;
+}
+
+// En la barra superior (móvil), el punto va al final
+.sid_status-bar {
+	margin-inline-start: auto; // Empuja el punto al extremo de la barra
+}
+
+.sid_status-user {
+	inset-block: 0;
+	inset-inline-end: 0;
+	align-items: center;
+	display: flex;
+	position: absolute;
+	z-index: 1;
+}
+
 // Panel del apartado de edición, que sale a la derecha de su botón; el del usuario, encima de su botón
 .sid_panel {
 	background-color: var(--color-surface);

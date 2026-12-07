@@ -6,6 +6,7 @@ from app.domain.models.bim_model import BIMModel;
 from app.domain.models.password_requirement import PasswordRequirement;
 from app.domain.models.permission import Permission;
 from app.domain.models.user_role import UserRole;
+from app.domain.models.server_health_code import ServerHealthCode;
 from app.domain.models.session import Session;
 from app.domain.models.user import User;
 from app.domain.models.visualization_piece_type import VisualizationPieceType;
@@ -24,6 +25,7 @@ __all__ = [
 	"BIMModelVisualizationPolylinePiece",
 	"PasswordRequirement",
 	"Permission",
+	"ServerHealthCode",
 	"Session",
 	"User",
 	"UserRole",

@@ -11,6 +11,7 @@ import { HttpRequestCanceller } from 'src/app/shared/utils/httpRequestCanceller.
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
 import { LocalStorageManager } from 'src/app/shared/utils/localStorage/localStorageManager.utils';
 import { RequestUtils } from 'src/app/shared/utils/request.utils';
+import { ServerHealthMonitor } from 'src/app/shared/utils/serverHealth/serverHealthMonitor.utils';
 import { SessionManager } from 'src/app/shared/utils/session/sessionManager.utils';
 
 /** Punto de arranque de la aplicación: deja listos el idioma y la sesión antes de pintar la interfaz. */
@@ -60,6 +61,8 @@ export class AppBootstrapUtils {
 	public static async Start(dataAccess: DataAccessService): Promise<void> {
 		// Hasta tener los parámetros de la aplicación (que se piden con la sesión), se usa el idioma elegido en el inicio de sesión o el del navegador
 		AppBootstrapUtils.SetLoginLanguage();
+		// El monitor de salud no se espera: la aplicación no depende de su primera respuesta para arrancar
+		ServerHealthMonitor.Start(dataAccess);
 		await AppBootstrapUtils.restoreSession(dataAccess);
 
 		if (!CheckUtils.IsNull(SessionManager.GetCurrentSession())) {

@@ -76,6 +76,18 @@ class StartupParametersManager:
 			parameters.session_cookie_same_site = StartupParametersManager._read_same_site(
 				raw, parameters.session_cookie_same_site
 			);
+			parameters.health_cache_seconds = StartupParametersManager._read_minimum_one(
+				raw, "health_cache_seconds", parameters.health_cache_seconds
+			);
+			parameters.health_database_timeout_seconds = StartupParametersManager._read_minimum_one(
+				raw, "health_database_timeout_seconds", parameters.health_database_timeout_seconds
+			);
+			parameters.health_database_slow_milliseconds = StartupParametersManager._read_minimum_one(
+				raw, "health_database_slow_milliseconds", parameters.health_database_slow_milliseconds
+			);
+			parameters.health_min_free_disk_megabytes = StartupParametersManager._read_minimum_one(
+				raw, "health_min_free_disk_megabytes", parameters.health_min_free_disk_megabytes
+			);
 			# En modo demo la API acepta llamadas de cualquier web: con la cookie enviada entre sitios, cualquiera podría usarla.
 			if parameters.session_cookie_same_site == SessionCookieSameSite.NONE and parameters.is_demo:
 				raise StartupParametersValueError(
@@ -88,6 +100,26 @@ class StartupParametersManager:
 	# endregion PUBLIC STATIC METHODS
 
 	# region PRIVATE STATIC METHODS
+
+	@staticmethod
+	def _read_minimum_one(raw: dict[str, Any], key: str, default: int) -> int:
+		"""Lee del JSON un parámetro entero que no puede ser menor que 1.
+
+		Args:
+			raw: Contenido del fichero de configuración.
+			key: Nombre del parámetro.
+			default: Valor que se usa si la clave no está en el fichero.
+
+		Returns:
+			El valor del fichero, o `default` si la clave no está.
+
+		Raises:
+			StartupParametersValueError: Si el valor no es un entero o es menor que 1.
+		"""
+		result = StartupParametersManager._read(raw, key, int, default);
+		if result < 1:
+			raise StartupParametersValueError(f"El parámetro '{key}' debe ser 1 o mayor, pero vale '{result}'.");
+		return result;
 
 	@staticmethod
 	def _read_origins(raw: dict[str, Any], default: list[str]) -> list[str]:

@@ -38,7 +38,10 @@ pregunta antes de saltártela.
   guardan en la base de datos. Todo lo que no sea imprescindible para arrancar va a la tabla, nunca al fichero de
   configuración. Excepción acordada: lo que depende de cómo se aloja la aplicación y no debe cambiarse en caliente
   (`allowed_origins` y `session_cookie_same_site`, la política `SameSite` de la cookie de la sesión) va también en el
-  fichero de arranque.
+  fichero de arranque. Otra excepción acordada: los umbrales de la comprobación de salud (`health_*`: segundos de
+  caché, de espera de la base de datos, milisegundos de lentitud y megabytes mínimos de disco libre), porque la
+  comprobación no puede depender de la base de datos que vigila (si cae, no podría leerlos) y dependen de la máquina
+  que aloja la API, no del negocio.
 - **Tipado estricto.** El código debe dar 0 errores con `python -m pyright` (modo `strict`, ver
   `Cliso.API/pyrightconfig.json`). Nada de tipos desconocidos: anota todo, incluidas las listas y diccionarios.
 - **Documenta todo con docstring** (el equivalente al `<summary>` de C#): clases, métodos, funciones y cada

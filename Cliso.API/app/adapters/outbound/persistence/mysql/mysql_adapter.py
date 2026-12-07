@@ -29,6 +29,9 @@ class MySQLAdapter(DatabaseAdapterBase):
 	_BASIC_DATA_PATH: ClassVar[Path] = Path(__file__).parent / "mysql_basic_data.sql";
 	"""Fichero SQL con los datos básicos que se cargan en toda instalación, real o demo."""
 
+	_DEFAULT_CONNECT_TIMEOUT_SECONDS: ClassVar[int] = 10;
+	"""Segundos que espera a que el servidor acepte la conexión, si nadie indica otra cosa (el valor por defecto de `pymysql`)."""
+
 	# endregion PRIVATE CONSTANTS
 
 	# region CONSTRUCTOR
@@ -133,8 +136,12 @@ class MySQLAdapter(DatabaseAdapterBase):
 		"""
 		self._run_script(self.connect(), self._BASIC_DATA_PATH);
 
-	def connect(self) -> DatabaseConnectionBase:
+	def connect(self, timeout_seconds: int | None = None) -> DatabaseConnectionBase:
 		"""Abre una conexión nueva a la base de datos configurada.
+
+		Args:
+			timeout_seconds: Segundos máximos que puede tardar en abrirse la conexión y en responder cada consulta. Con None,
+				la conexión espera lo que `pymysql` espera por defecto al abrirse y no limita lo que tarda cada consulta.
 
 		Returns:
 			La conexión abierta. Quien la pide es responsable de cerrarla.
@@ -144,7 +151,7 @@ class MySQLAdapter(DatabaseAdapterBase):
 			DatabaseOperationError: Si no se puede conectar.
 		"""
 		try:
-			return self._open(self._database);
+			return self._open(self._database, timeout_seconds);
 		except pymysql.MySQLError as error:
 			if error.args and error.args[0] == 1049:  # ER_BAD_DB_ERROR: base de datos desconocida
 				raise DatabaseNotFoundError(f"No existe la base de datos '{self._database}'") from error;
@@ -154,11 +161,13 @@ class MySQLAdapter(DatabaseAdapterBase):
 
 	# region PRIVATE METHODS
 
-	def _open(self, database: str | None) -> DatabaseConnectionBase:
+	def _open(self, database: str | None, timeout_seconds: int | None = None) -> DatabaseConnectionBase:
 		"""Abre una conexión con pymysql, a una base de datos concreta o solo al servidor.
 
 		Args:
 			database: Base de datos a la que conectar, o None para conectar solo al servidor.
+			timeout_seconds: Segundos máximos para abrir la conexión y para que responda cada consulta (lectura y escritura);
+				None no limita las consultas.
 
 		Returns:
 			La conexión abierta.
@@ -166,7 +175,11 @@ class MySQLAdapter(DatabaseAdapterBase):
 		Raises:
 			pymysql.MySQLError: Si no se puede conectar.
 		"""
+		connect_timeout = self._DEFAULT_CONNECT_TIMEOUT_SECONDS if timeout_seconds is None else timeout_seconds;
 		return pymysql.connect(
+			connect_timeout=connect_timeout,
+			read_timeout=timeout_seconds,
+			write_timeout=timeout_seconds,
 			host=self._host,
 			port=self._port,
 			user=self._user,

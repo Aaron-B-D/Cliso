@@ -92,7 +92,65 @@ class TestStartupParametersManager(unittest.TestCase):
 
 		self.assertFalse(parameters.is_demo);
 
+	def test_load_health_thresholds_default_values(self) -> None:
+		"""Sin fichero, los umbrales de la comprobación de salud valen lo acordado."""
+		parameters = StartupParametersManager.load(Path(self._temp_directory.name) / "no_existe.json");
+
+		self.assertEqual(parameters.health_cache_seconds, 10);
+		self.assertEqual(parameters.health_database_timeout_seconds, 2);
+		self.assertEqual(parameters.health_database_slow_milliseconds, 1000);
+		self.assertEqual(parameters.health_min_free_disk_megabytes, 500);
+
 	# endregion Valores por defecto
+
+	# region Umbrales de salud
+
+	def test_load_health_thresholds_from_file(self) -> None:
+		"""Los umbrales de la comprobación de salud se leen del fichero."""
+		self._write_json({
+			"health_cache_seconds": 30,
+			"health_database_timeout_seconds": 5,
+			"health_database_slow_milliseconds": 250,
+			"health_min_free_disk_megabytes": 2048,
+		});
+
+		parameters = StartupParametersManager.load(self._settings_path);
+
+		self.assertEqual(parameters.health_cache_seconds, 30);
+		self.assertEqual(parameters.health_database_timeout_seconds, 5);
+		self.assertEqual(parameters.health_database_slow_milliseconds, 250);
+		self.assertEqual(parameters.health_min_free_disk_megabytes, 2048);
+
+	def test_load_health_threshold_accepts_the_minimum_of_one(self) -> None:
+		"""El mínimo de cada umbral es 1."""
+		self._write_json({"health_cache_seconds": 1});
+
+		parameters = StartupParametersManager.load(self._settings_path);
+
+		self.assertEqual(parameters.health_cache_seconds, 1);
+
+	def test_load_health_threshold_below_one_raises_value_error(self) -> None:
+		"""Un umbral menor que 1 no se acepta: con 0 en la caché se perdería la protección contra peticiones continuas."""
+		for key in (
+			"health_cache_seconds",
+			"health_database_timeout_seconds",
+			"health_database_slow_milliseconds",
+			"health_min_free_disk_megabytes",
+		):
+			with self.subTest(key=key):
+				self._write_json({key: 0});
+
+				with self.assertRaises(StartupParametersValueError):
+					StartupParametersManager.load(self._settings_path);
+
+	def test_load_health_threshold_of_wrong_type_raises_value_error(self) -> None:
+		"""Un umbral que no es un número entero no se acepta."""
+		self._write_json({"health_cache_seconds": "diez"});
+
+		with self.assertRaises(StartupParametersValueError):
+			StartupParametersManager.load(self._settings_path);
+
+	# endregion Umbrales de salud
 
 	# region Fichero válido
 

@@ -13,7 +13,8 @@ class StartupParameters:
 	"""Parámetros de arranque de la aplicación, leídos una vez al arrancar del fichero de configuración.
 
 	Son solo los imprescindibles para arrancar: elegir y abrir la base de datos y escribir el log. El resto de
-	parámetros de la aplicación viven en la tabla `application_parameter` de la base de datos.
+	parámetros de la aplicación viven en la tabla `application_parameter` de la base de datos. Excepciones: lo que
+	depende de cómo se aloja la API y los umbrales de la comprobación de salud, que no pueden depender de la base de datos.
 	"""
 
 	# region PRIVATE CONSTANTS
@@ -63,6 +64,18 @@ class StartupParameters:
 
 	session_cookie_same_site: SessionCookieSameSite = SessionCookieSameSite.LAX;
 	"""Política `SameSite` de la cookie de la sesión. Con la web y la API en sitios distintos (dominios distintos) debe ser `none`, que además exige https y que `allowed_origins` incluya el origen de la web."""
+
+	health_cache_seconds: int = 10;
+	"""Segundos que se reutiliza el resultado de la última comprobación de salud. Con peticiones continuas, como mucho se comprueba una vez en este tiempo. Mínimo 1."""
+
+	health_database_timeout_seconds: int = 2;
+	"""Segundos máximos que puede tardar la base de datos en responder a la comprobación de salud; si tarda más, se da por inaccesible. Mínimo 1."""
+
+	health_database_slow_milliseconds: int = 1000;
+	"""Milisegundos a partir de los cuales la respuesta de la base de datos se considera lenta (sobrecargada). Mínimo 1."""
+
+	health_min_free_disk_megabytes: int = 500;
+	"""Megabytes libres mínimos en el disco donde se guardan los modelos BIM; con menos, la comprobación de salud avisa. Mínimo 1."""
 
 	@property
 	def log_file(self) -> Path:

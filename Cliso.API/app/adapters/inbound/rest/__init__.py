@@ -9,6 +9,7 @@ from app.adapters.inbound.rest.dtos import (
 	BIMModelVisualizationMarkerPieceDto,
 	BIMModelVisualizationPolylinePieceDto,
 	LoginDto,
+	ServerHealthDto,
 	SessionDto,
 	UserCreationDto,
 	UserDto,
@@ -18,6 +19,7 @@ from app.adapters.inbound.rest.dtos import (
 from app.adapters.inbound.rest.mappers import (
 	ApplicationParameterMapper,
 	BIMModelMapper,
+	ServerHealthMapper,
 	SessionMapper,
 	UserMapper,
 	VisualizationMapper,
@@ -29,6 +31,7 @@ from app.adapters.inbound.rest.session_dependency import SessionDependency;
 from app.adapters.inbound.rest.application_parameter_router import ApplicationParameterRouter;
 from app.adapters.inbound.rest.auth_router import AuthRouter;
 from app.adapters.inbound.rest.bim_model_router import BIMModelRouter;
+from app.adapters.inbound.rest.server_health_router import ServerHealthRouter;
 from app.adapters.inbound.rest.user_router import UserRouter;
 from app.adapters.inbound.rest.visualization_router import VisualizationRouter;
 
@@ -48,6 +51,9 @@ __all__ = [
 	"ExceptionHandlers",
 	"LoginDto",
 	"RequestLogger",
+	"ServerHealthDto",
+	"ServerHealthMapper",
+	"ServerHealthRouter",
 	"SessionDependency",
 	"SessionDto",
 	"SessionMapper",

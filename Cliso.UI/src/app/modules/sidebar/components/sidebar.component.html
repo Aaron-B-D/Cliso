@@ -45,6 +45,7 @@
 				</span>
 			</button>
 		</mat-menu>
+			<app-server-status-indicator class="sid_status sid_status-bar" />
 	</header>
 	<nav class="sid_nav d-none d-md-flex">
 		<mat-nav-list class="sid_menu">
@@ -101,7 +102,7 @@
 				</ng-template>
 			}
 		</mat-nav-list>
-		<footer>
+		<footer class="sid_user">
 			<mat-nav-list class="sid_menu">
 				<button
 					mat-list-item
@@ -131,6 +132,8 @@
 					</mat-action-list>
 				</ng-template>
 			</mat-nav-list>
-		</footer>
+			<!-- El punto de estado no va dentro del botón del usuario (un botón dentro de otro no es HTML válido): es su hermano, colocado encima a la derecha -->
+			<app-server-status-indicator class="sid_status sid_status-user" />
+			</footer>
 	</nav>
 </aside>

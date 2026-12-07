@@ -354,6 +354,39 @@ export type LanguageBase = {
 	/** Nombre accesible del botón que despliega el menú en móvil (Sidebar). */
 	SIDEBAR_MENU: string;
 
+	/** Nombre accesible del punto de estado; lleva el estado como marcador {0} (ServerStatusIndicator). */
+	SSI_BUTTON_LABEL: string;
+
+	/** Explicación de que la base de datos responde con lentitud (ServerStatusIndicator). */
+	SSI_DATABASE_SLOW: string;
+
+	/** Explicación de que no se puede contactar con la base de datos (ServerStatusIndicator). */
+	SSI_DATABASE_UNREACHABLE: string;
+
+	/** Explicación de que no se puede contactar con el servidor (ServerStatusIndicator). */
+	SSI_DISCONNECTED_DETAIL: string;
+
+	/** Título del estado sin conexión con el servidor (ServerStatusIndicator). */
+	SSI_DISCONNECTED_TITLE: string;
+
+	/** Explicación del estado operativo (ServerStatusIndicator). */
+	SSI_HEALTHY_DETAIL: string;
+
+	/** Título del estado operativo (ServerStatusIndicator). */
+	SSI_HEALTHY_TITLE: string;
+
+	/** Hora de la última comprobación; lleva la hora como marcador {0} (ServerStatusIndicator). */
+	SSI_LAST_CHECK: string;
+
+	/** Explicación de que queda poco espacio en disco (ServerStatusIndicator). */
+	SSI_LOW_DISK_SPACE: string;
+
+	/** Tooltip del punto de estado del servidor (ServerStatusIndicator). */
+	SSI_TOOLTIP: string;
+
+	/** Título del estado con problemas (ServerStatusIndicator). */
+	SSI_UNHEALTHY_TITLE: string;
+
 	/** Título del submodal de la contraseña (UserEditorPasswordDialog). */
 	UEPD_TITLE: string;
 
@@ -695,6 +728,12 @@ export type LanguageBase = {
 
 	/** Pestaña de previsualización 3D (se usa en más de un sitio). */
 	WEB_PREVIEW: string;
+
+	/** Aviso cuando no se consigue contactar con el servidor (se usa en más de un sitio). */
+	WEB_SERVER_DISCONNECTED_ALERT: string;
+
+	/** Aviso cuando el servidor responde pero tiene problemas (se usa en más de un sitio). */
+	WEB_SERVER_UNHEALTHY_ALERT: string;
 
 	/** Parámetros: entrada del panel de edición y título de su editor (se usa en más de un sitio). */
 	WEB_SETTINGS: string;

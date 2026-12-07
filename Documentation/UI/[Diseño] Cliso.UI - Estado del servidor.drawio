@@ -1,0 +1,325 @@
+<mxfile host="Electron" modified="2026-12-07T11:47:55.964Z" agent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) draw.io/24.2.5 Chrome/120.0.6099.109 Electron/28.1.0 Safari/537.36" version="24.2.5" etag="XTQDl_RFqb7ePrfWfN9r" type="device" pages="4">
+  <diagram name="Indicador de estado" id="srv-indicador">
+    <mxGraphModel grid="1" page="1" gridSize="4" guides="1" tooltips="1" connect="1" arrows="1" fold="1" pageScale="1" pageWidth="1400" pageHeight="827" background="#000000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="sidebar" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="40" y="40" width="260" height="648" as="geometry" />
+        </mxCell>
+        <mxCell id="logo" value="Cliso" style="text;html=1;align=left;verticalAlign=middle;spacingLeft=16;fontSize=26;fontStyle=1;fontColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry x="56" y="56" width="160" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="btn-home" value="⌂&amp;nbsp;&amp;nbsp;&amp;nbsp;Inicio" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;spacingLeft=16;fontSize=18;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="56" y="116" width="228" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="btn-edit" value="✎&amp;nbsp;&amp;nbsp;&amp;nbsp;Edición" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;spacingLeft=16;fontSize=18;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="56" y="176" width="228" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="btn-user" value="" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#1D1F23;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="56" y="616" width="228" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="user-avatar" value="U" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontColor=#000000;fontSize=16;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="68" y="626" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="user-name" value="Nombre usuario" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="116" y="626" width="128" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="user-handle" value="@usuario" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="116" y="646" width="128" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="srv-dot" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#00BA7C;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="256" y="640" width="12" height="12" as="geometry" />
+        </mxCell>
+        <mxCell id="srv-panel" value="" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="56" y="500" width="240" height="104" as="geometry" />
+        </mxCell>
+        <mxCell id="srv-panel-dot" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#00BA7C;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="72" y="518" width="12" height="12" as="geometry" />
+        </mxCell>
+        <mxCell id="srv-panel-title" value="Servidor operativo" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="92" y="514" width="190" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="srv-panel-text" value="El servidor responde con normalidad.&lt;br&gt;Última comprobación: 10:32:15" style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=13;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="72" y="542" width="212" height="52" as="geometry" />
+        </mxCell>
+        <mxCell id="srv-panel-arrow" value="" style="triangle;direction=south;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="252" y="599" width="20" height="10" as="geometry" />
+        </mxCell>
+        <mxCell id="edge-panel" value="clic" style="edgeStyle=none;html=1;dashed=1;endArrow=block;endFill=1;strokeColor=#71767B;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" parent="1" source="srv-dot" target="srv-panel" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="310" y="646" />
+              <mxPoint x="310" y="552" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="dot-tooltip" value="Al pasar el ratón sobre el punto: tooltip «Estado del servidor»" style="text;html=1;align=left;verticalAlign=top;fontSize=12;fontColor=#71767B;whiteSpace=wrap;" parent="1" vertex="1">
+          <mxGeometry x="320" y="640" width="220" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="states-title" value="ESTADOS DEL INDICADOR" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="620" y="40" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="st1-card" value="" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="620" y="72" width="360" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="st1-pill" value="" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="636" y="88" width="196" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="st1-dot" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#00BA7C;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="650" y="98" width="12" height="12" as="geometry" />
+        </mxCell>
+        <mxCell id="st1-label" value="Servidor operativo" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="672" y="94" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="st1-text" value="&lt;b&gt;HEALTHY · verde&lt;/b&gt; (--color-success)&lt;br&gt;El servidor responde y su base de datos está disponible." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=13;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="636" y="130" width="328" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="st2-card" value="" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="620" y="216" width="360" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="st2-pill" value="" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="636" y="232" width="196" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="st2-dot" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#F4212E;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="650" y="242" width="12" height="12" as="geometry" />
+        </mxCell>
+        <mxCell id="st2-label" value="Servidor con problemas" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="672" y="238" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="st2-text" value="&lt;b&gt;UNHEALTHY · rojo&lt;/b&gt; (--color-danger)&lt;br&gt;El servidor contesta, pero algo falla: base de datos inaccesible o lenta, o poco espacio en disco. El panel dice cuál." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=13;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="636" y="274" width="328" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="st3-card" value="" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="620" y="360" width="360" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="st3-pill" value="" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="636" y="376" width="196" height="32" as="geometry" />
+        </mxCell>
+        <mxCell id="st3-dot" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#71767B;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="650" y="386" width="12" height="12" as="geometry" />
+        </mxCell>
+        <mxCell id="st3-label" value="Sin conexión" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="672" y="382" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="st3-text" value="&lt;b&gt;DISCONNECTED · gris&lt;/b&gt; (--color-muted: estado desconocido)&lt;br&gt;No se consigue contactar con el servidor: sin respuesta, tiempo agotado o navegador sin red." style="text;html=1;align=left;verticalAlign=top;whiteSpace=wrap;fontSize=13;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="636" y="418" width="328" height="64" as="geometry" />
+        </mxCell>
+        <mxCell id="notes" value="&lt;b&gt;Comportamiento&lt;/b&gt;&lt;br&gt;&lt;br&gt;1. Es un &lt;b&gt;punto de color&lt;/b&gt; (12 px) junto al nombre del usuario, dentro de su botón. Discreto: no es un botón más de la barra.&lt;br&gt;&lt;br&gt;2. Al &lt;b&gt;pulsarlo&lt;/b&gt; se abre un panel flotante encima (cdkConnectedOverlay, como el del usuario) con el estado, su explicación y la hora de la última comprobación. Se cierra con un clic fuera o con Escape.&lt;br&gt;&lt;br&gt;3. Pulsar el punto no abre el panel del usuario, y viceversa. Como solo tiene icono, lleva tooltip («Estado del servidor») y aria-label con el estado.&lt;br&gt;&lt;br&gt;4. El panel dice el estado con texto, así que no depende solo del color.&lt;br&gt;&lt;br&gt;5. Antes de la primera comprobación se muestra como &lt;b&gt;Sin conexión&lt;/b&gt;.&lt;br&gt;&lt;br&gt;&lt;i&gt;Gris = no se sabe el estado (sin conexión). El rojo queda para un fallo que el servidor confirma.&lt;/i&gt;" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="1020" y="40" width="340" height="452" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Indicador de estado (móvil)" id="srv-indicador-movil">
+    <mxGraphModel dx="1034" dy="612" grid="1" gridSize="4" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="827" background="#000000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="a-label" value="BARRA SUPERIOR (&lt; 768 px)" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="40" y="12" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="a-frame" value="" style="rounded=1;arcSize=24;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="40" y="40" width="360" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="a-menu" value="☰" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="56" y="56" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="a-logo" value="Cliso" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry x="108" y="56" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="a-dot" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#00BA7C;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="362" y="70" width="12" height="12" as="geometry" />
+        </mxCell>
+        <mxCell id="a-line" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#2F3336;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="41" y="108" width="358" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="a-content" value="Contenido de la pantalla" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="56" y="124" width="328" height="612" as="geometry" />
+        </mxCell>
+        <mxCell id="a-panel" value="&lt;font color=&quot;#00BA7C&quot;&gt;●&lt;/font&gt; &lt;b&gt;&lt;font color=&quot;#E7E9EA&quot; style=&quot;font-size: 15px;&quot;&gt;Servidor operativo&lt;/font&gt;&lt;/b&gt;&lt;br&gt;El servidor responde con normalidad.&lt;br&gt;Última comprobación: 10:32:15" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;align=left;spacing=12;verticalAlign=top;fontSize=13;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="152" y="104" width="232" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="b-label" value="MENÚ ABIERTO" style="text;html=1;align=left;verticalAlign=middle;fontSize=13;fontStyle=1;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="440" y="12" width="360" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="b-frame" value="" style="rounded=1;arcSize=24;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;strokeWidth=2;" parent="1" vertex="1">
+          <mxGeometry x="440" y="40" width="360" height="720" as="geometry" />
+        </mxCell>
+        <mxCell id="b-menu" value="✕" style="ellipse;whiteSpace=wrap;html=1;fillColor=#1D1F23;strokeColor=#FFFFFF;strokeWidth=2;fontSize=18;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="456" y="56" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b-logo" value="Cliso" style="text;html=1;align=left;verticalAlign=middle;fontSize=22;fontStyle=1;fontColor=#FFFFFF;" parent="1" vertex="1">
+          <mxGeometry x="508" y="56" width="100" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b-dot" value="" style="ellipse;whiteSpace=wrap;html=1;fillColor=#00BA7C;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="762" y="70" width="12" height="12" as="geometry" />
+        </mxCell>
+        <mxCell id="b-line" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#2F3336;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="441" y="108" width="358" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-panel" value="" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;" parent="1" vertex="1">
+          <mxGeometry x="456" y="120" width="328" height="220" as="geometry" />
+        </mxCell>
+        <mxCell id="b-home" value="⌂&amp;nbsp;&amp;nbsp;&amp;nbsp;Inicio" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#1D1F23;strokeColor=none;align=left;spacingLeft=16;fontSize=16;fontStyle=1;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="464" y="128" width="312" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-edit" value="✎&amp;nbsp;&amp;nbsp;&amp;nbsp;Edición" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;spacingLeft=16;fontSize=16;fontStyle=1;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="464" y="180" width="312" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="b-sep" value="" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#2F3336;strokeColor=none;" parent="1" vertex="1">
+          <mxGeometry x="456" y="240" width="328" height="1" as="geometry" />
+        </mxCell>
+        <mxCell id="b-user-avatar" value="U" style="ellipse;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=none;fontColor=#000000;fontSize=16;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="472" y="252" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="b-user-name" value="Nombre usuario" style="text;html=1;align=left;verticalAlign=middle;fontSize=15;fontStyle=1;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="524" y="252" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b-user-handle" value="@usuario" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="524" y="272" width="200" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="b-logout" value="Cerrar sesión" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;align=left;spacingLeft=52;fontSize=15;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="464" y="296" width="312" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="notes" value="&lt;b&gt;Comportamiento (móvil, &amp;lt; 768 px)&lt;/b&gt;&lt;br&gt;&lt;br&gt;En la barra superior el punto va a la derecha, visible con el menú cerrado y abierto (así no hay que buscarlo dentro del menú).&lt;br&gt;&lt;br&gt;Al tocarlo se abre el mismo panel de detalle que en escritorio, bajo la barra, con el estado, su explicación y la hora de la última comprobación. Lleva &lt;b&gt;aria-label&lt;/b&gt; con el estado.&lt;br&gt;&lt;br&gt;El área táctil del punto mide al menos --touch-target aunque el punto sea de 12 px.&lt;br&gt;&lt;br&gt;&lt;i&gt;Colores: verde = HEALTHY, rojo = UNHEALTHY, gris = DISCONNECTED.&lt;/i&gt;" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="840" y="40" width="340" height="340" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Monitor (flujo)" id="srv-flujo">
+    <mxGraphModel dx="1434" dy="844" grid="1" gridSize="4" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="900" background="#000000" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="front-frame" value="FRONT (Cliso.UI)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="40" y="40" width="900" height="760" as="geometry" />
+        </mxCell>
+        <mxCell id="api-frame" value="BACK (Cliso.API)" style="rounded=1;arcSize=3;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;dashed=1;verticalAlign=top;align=left;spacingLeft=12;spacingTop=6;fontSize=13;fontStyle=1;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="1000" y="40" width="460" height="400" as="geometry" />
+        </mxCell>
+        <mxCell id="app" value="&lt;b&gt;App (arranque)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Start() al iniciar la aplicación&lt;br&gt;Stop() al cerrarla&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="72" y="84" width="240" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="monitor" value="&lt;b&gt;ServerHealthMonitor&lt;/b&gt; &lt;font color=&quot;#71767B&quot;&gt;(utils, estática, sin Angular)&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Estado:&lt;/font&gt; Status (HEALTHY | UNHEALTHY | DISCONNECTED)&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Estado:&lt;/font&gt; Code (OK | DATABASE_UNREACHABLE | DATABASE_SLOW | LOW_DISK_SPACE), del que depende el texto del panel&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Estado:&lt;/font&gt; LastCheck (hora de la última comprobación)&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Contador:&lt;/font&gt; errores de comunicación seguidos&lt;br&gt;&lt;br&gt;Start() · Stop()&lt;br&gt;NotifyHttpError(statusCode)&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Avisa del cambio de estado con un evento (sin RxJS).&lt;br&gt;Una sola petición en curso: si hay una pendiente, se cancela.&lt;/font&gt;" style="rounded=1;arcSize=6;absoluteArcSize=0;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#FFFFFF;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="72" y="212" width="400" height="260" as="geometry" />
+        </mxCell>
+        <mxCell id="polling" value="&lt;b&gt;Temporizador (setInterval)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Una comprobación cada 30 s.&lt;br&gt;Primera comprobación inmediata al hacer Start().&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="540" y="84" width="260" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="&lt;b&gt;Eventos del navegador&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;offline → DISCONNECTED al momento&lt;br&gt;online → comprueba al momento&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="540" y="212" width="260" height="84" as="geometry" />
+        </mxCell>
+        <mxCell id="interceptor" value="&lt;b&gt;SessionInterceptor (HTTP)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Ante una llamada fallida con 0, 408, 502, 503 o 504 llama a NotifyHttpError.&lt;br&gt;Con 5 seguidas, fuerza una comprobación inmediata.&lt;br&gt;El resto de códigos (401, 403, 404, 500...) no cuentan: el servidor sí respondió.&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="540" y="340" width="360" height="132" as="geometry" />
+        </mxCell>
+        <mxCell id="dataaccess" value="&lt;b&gt;DataAccessService&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;GetServerHealth()&lt;br&gt;Llamada a GET /health, sin sesión.&lt;br&gt;Cada comprobación: timeout corto (5 s).&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="72" y="520" width="400" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="indicator" value="&lt;b&gt;ServerStatusIndicator (componente)&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Escucha el evento de cambio de estado.&lt;br&gt;Pinta el punto; al pulsarlo, abre el panel con el detalle.&lt;br&gt;Se limpia en ngOnDestroy.&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="540" y="520" width="360" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="health-endpoint" value="&lt;b&gt;GET /health&lt;/b&gt; &lt;font color=&quot;#71767B&quot;&gt;(público, sin sesión)&lt;/font&gt;&lt;br&gt;&lt;br&gt;Pasa unas comprobaciones ligeras (ver página «Back: comprobaciones») y devuelve siempre &lt;font color=&quot;#00BA7C&quot;&gt;200&lt;/font&gt; con un código:&lt;br&gt;&lt;br&gt;{ &quot;code&quot;: &quot;OK&quot; }&lt;br&gt;{ &quot;code&quot;: &quot;DATABASE_UNREACHABLE&quot; }&lt;br&gt;{ &quot;code&quot;: &quot;DATABASE_SLOW&quot; }&lt;br&gt;{ &quot;code&quot;: &quot;LOW_DISK_SPACE&quot; }&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Solo el código: sin cifras ni detalles internos (el detalle va al log). Un 503 nunca viene de aquí: es del proxy, y el front lo lee como sin conexión.&lt;/font&gt;" style="rounded=1;arcSize=6;absoluteArcSize=0;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#FFFFFF;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="1032" y="84" width="396" height="224" as="geometry" />
+        </mxCell>
+        <mxCell id="db" value="Base de datos" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;fontSize=13;" parent="1" vertex="1">
+          <mxGeometry x="1016" y="364" width="120" height="88" as="geometry" />
+        </mxCell>
+        <mxCell id="nodata" value="Si el servidor está caído, no hay nadie que responda: eso solo lo sabe el cliente (DISCONNECTED)." style="text;html=1;align=left;verticalAlign=middle;whiteSpace=wrap;fontSize=12;fontColor=#71767B;" parent="1" vertex="1">
+          <mxGeometry x="1164" y="368" width="248" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" value="Start / Stop" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;fontColor=#71767B;fontSize=11;" parent="1" source="app" target="monitor" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" value="cada 30 s" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;fontColor=#71767B;fontSize=11;entryX=1;entryY=0.1;entryDx=0;entryDy=0;" parent="1" source="polling" target="monitor" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" value="online / offline" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;fontColor=#71767B;fontSize=11;entryX=1;entryY=0.3;entryDx=0;entryDy=0;" parent="1" source="browser" target="monitor" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e4" value="NotifyHttpError" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;fontColor=#71767B;fontSize=11;entryX=1;entryY=0.8;entryDx=0;entryDy=0;" parent="1" source="interceptor" target="monitor" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" value="comprueba" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;fontColor=#71767B;fontSize=11;" parent="1" source="monitor" target="dataaccess" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" value="GET /health" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#FFFFFF;fontColor=#E7E9EA;fontSize=11;exitX=1;exitY=0.3;exitDx=0;exitDy=0;entryX=0;entryY=0.8;entryDx=0;entryDy=0;" parent="1" source="dataaccess" target="health-endpoint" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="512" y="549" />
+              <mxPoint x="512" y="684" />
+              <mxPoint x="960" y="684" />
+              <mxPoint x="960" y="263" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" value="SELECT 1" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;fontColor=#71767B;fontSize=11;exitX=0.1;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;entryPerimeter=0;" parent="1" source="health-endpoint" target="db" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" value="evento de cambio de estado" style="edgeStyle=orthogonalEdgeStyle;html=1;dashed=1;endArrow=block;endFill=1;strokeColor=#71767B;fontColor=#71767B;fontSize=11;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.2;entryY=0;entryDx=0;entryDy=0;" parent="1" source="monitor" target="indicator" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="table" value="&lt;b&gt;Cómo se decide el estado de cada comprobación&lt;/b&gt;&lt;br&gt;&lt;br&gt;&lt;font color=&quot;#00BA7C&quot;&gt;●&lt;/font&gt; &lt;b&gt;HEALTHY&lt;/b&gt;: respuesta 200 con código OK.&lt;br&gt;&lt;font color=&quot;#F4212E&quot;&gt;●&lt;/font&gt; &lt;b&gt;UNHEALTHY&lt;/b&gt;: respuesta 200 con cualquier otro código (el servidor contesta pero no está en condiciones). El panel muestra el texto de ese código.&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;●&lt;/font&gt; &lt;b&gt;DISCONNECTED&lt;/b&gt;: sin respuesta, tiempo agotado, error de red u otro código inesperado.&lt;br&gt;&lt;br&gt;&lt;i&gt;El estado cambia en cada comprobación: en cuanto el servidor vuelve, el punto vuelve a verde, sin recargar la página.&lt;/i&gt;" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="1000" y="480" width="460" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="scope" value="&lt;b&gt;Fuera de alcance (a propósito)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Sin notificaciones por cada comprobación: solo un aviso (toast, con id para no apilarlo) cuando el servidor empeora o no responde, y que sustituye al error de las llamadas al API que fallan por su culpa.&lt;br&gt;Sin pausar ni reanudar el monitor (Carmen lo tiene; aquí no hace falta).&lt;br&gt;Sin pruebas de carga ni de memoria: solo las comprobaciones ligeras de la página del back." style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="1000" y="700" width="460" height="100" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram name="Back: comprobaciones" id="srv-back">
+    <mxGraphModel background="#000000" dx="1704" dy="946" grid="1" gridSize="4" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1500" pageHeight="900" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="k-clients" value="&lt;b&gt;Clientes&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Cualquier número de peticiones a GET /health, incluso un bucle continuo de pings.&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="40" y="60" width="220" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="k-router" value="&lt;b&gt;HealthRouter&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;GET /health, sin sesión.&lt;br&gt;Solo llama al servicio y devuelve su código.&lt;/font&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="320" y="60" width="240" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="k-service" value="&lt;b&gt;ServerHealthService&lt;/b&gt; &lt;font color=&quot;#71767B&quot;&gt;(caso de uso)&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;b&gt;1. ¿Resultado reciente?&lt;/b&gt; Si la última comprobación tiene menos de 10 s, devuelve su código sin tocar nada más.&lt;br&gt;&lt;br&gt;&lt;b&gt;2. ¿Hay otra en curso?&lt;/b&gt; Si sí, no espera: devuelve el último código conocido.&lt;br&gt;&lt;br&gt;&lt;b&gt;3. Si no,&lt;/b&gt; hace las comprobaciones, guarda código y hora, y lo devuelve." style="rounded=1;arcSize=6;absoluteArcSize=0;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#FFFFFF;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="620" y="60" width="360" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="k-guard" value="&lt;b&gt;Por qué no se puede tumbar el API con pings&lt;/b&gt;&lt;br&gt;&lt;br&gt;Haya 1 o 10.000 peticiones, como mucho se hace &lt;b&gt;una comprobación cada 10 s&lt;/b&gt; (una conexión corta a la base de datos y una lectura del disco). El resto lee un valor en memoria.&lt;br&gt;&lt;br&gt;Una sola comprobación a la vez y con tiempo máximo (2 s para conectar): una base de datos colgada no acumula hilos esperando.&lt;br&gt;&lt;br&gt;Sin sesión, sin escribir nada y sin consultar tablas." style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="1040" y="60" width="400" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="k-check1" value="&lt;b&gt;Comprobación 1 · conexión&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Abre una conexión y ejecuta SELECT 1 (SQLite o MySQL, la que esté activa). Se mide el tiempo.&lt;/font&gt;&lt;br&gt;&lt;br&gt;Falla o supera el tiempo máximo → &lt;b&gt;DATABASE_UNREACHABLE&lt;/b&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="40" y="360" width="340" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="k-check2" value="&lt;b&gt;Comprobación 2 · lentitud&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Usa el tiempo ya medido en la comprobación 1: no hace ninguna consulta más.&lt;/font&gt;&lt;br&gt;&lt;br&gt;Más de 1 s → &lt;b&gt;DATABASE_SLOW&lt;/b&gt; (base de datos sobrecargada)" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="420" y="360" width="340" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="k-check3" value="&lt;b&gt;Comprobación 3 · disco&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#71767B&quot;&gt;Espacio libre de la unidad de la carpeta donde se guardan los modelos BIM (shutil.disk_usage, sin dependencias).&lt;/font&gt;&lt;br&gt;&lt;br&gt;Menos de 500 MB libres → &lt;b&gt;LOW_DISK_SPACE&lt;/b&gt;" style="rounded=1;arcSize=16;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#2F3336;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="800" y="360" width="340" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="k-order" value="&lt;b&gt;Orden y prioridad&lt;/b&gt;&lt;br&gt;&lt;br&gt;Se evalúan en este orden y manda la primera que falla. Si no hay conexión, no se mide la lentitud.&lt;br&gt;&lt;br&gt;Todas bien → &lt;b&gt;OK&lt;/b&gt;" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="1180" y="360" width="260" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="k-enum" value="&lt;b&gt;ServerHealthCode&lt;/b&gt; &lt;font color=&quot;#71767B&quot;&gt;(enumerado, igual en back y front)&lt;/font&gt;&lt;br&gt;&lt;br&gt;&lt;table cellpadding=&quot;4&quot; style=&quot;font-size:13px;color:#E7E9EA;&quot;&gt;&lt;tr&gt;&lt;td&gt;&lt;b&gt;Código&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Punto&lt;/b&gt;&lt;/td&gt;&lt;td&gt;&lt;b&gt;Texto del panel (clave i18n)&lt;/b&gt;&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;OK&lt;/td&gt;&lt;td&gt;&lt;font color=&quot;#00BA7C&quot;&gt;●&lt;/font&gt; verde&lt;/td&gt;&lt;td&gt;SHI_OK · «El servidor responde con normalidad»&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;DATABASE_UNREACHABLE&lt;/td&gt;&lt;td&gt;&lt;font color=&quot;#F4212E&quot;&gt;●&lt;/font&gt; rojo&lt;/td&gt;&lt;td&gt;SHI_DATABASE_UNREACHABLE · «El servidor no puede acceder a la base de datos»&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;DATABASE_SLOW&lt;/td&gt;&lt;td&gt;&lt;font color=&quot;#F4212E&quot;&gt;●&lt;/font&gt; rojo&lt;/td&gt;&lt;td&gt;SHI_DATABASE_SLOW · «La base de datos está sobrecargada: puede haber lentitud»&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;LOW_DISK_SPACE&lt;/td&gt;&lt;td&gt;&lt;font color=&quot;#F4212E&quot;&gt;●&lt;/font&gt; rojo&lt;/td&gt;&lt;td&gt;SHI_LOW_DISK_SPACE · «Queda poco espacio en el servidor»&lt;/td&gt;&lt;/tr&gt;&lt;tr&gt;&lt;td&gt;(sin respuesta)&lt;/td&gt;&lt;td&gt;&lt;font color=&quot;#71767B&quot;&gt;●&lt;/font&gt; gris&lt;/td&gt;&lt;td&gt;SHI_DISCONNECTED · «No se consigue contactar con el servidor» (solo en el front)&lt;/td&gt;&lt;/tr&gt;&lt;/table&gt;" style="rounded=1;arcSize=6;absoluteArcSize=0;whiteSpace=wrap;html=1;fillColor=#16181C;strokeColor=#FFFFFF;fontSize=13;fontColor=#E7E9EA;align=left;spacing=12;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="40" y="560" width="900" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="k-params" value="&lt;b&gt;Umbrales: ajustes de arranque (settings.json)&lt;/b&gt;&lt;br&gt;&lt;br&gt;Cuatro campos nuevos de StartupParameters, con valor por defecto:&lt;br&gt;health_cache_seconds · 10&lt;br&gt;health_database_timeout_seconds · 2&lt;br&gt;health_database_slow_milliseconds · 1000&lt;br&gt;health_min_free_disk_megabytes · 500&lt;br&gt;&lt;br&gt;&lt;i&gt;Se leen una vez al arrancar: cambiarlos exige reiniciar la API. No se leen de la base de datos, porque el chequeo no puede depender de ella (si cae, no podría ni leer sus umbrales). Mínimo de cada valor: 1; si es menor, el servidor no arranca y lo dice. No salen en la pantalla Parámetros.&lt;/i&gt;" style="shape=note;size=16;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacing=12;fontSize=13;fillColor=#16181C;strokeColor=#2F3336;fontColor=#E7E9EA;" parent="1" vertex="1">
+          <mxGeometry x="980" y="560" width="460" height="232" as="geometry" />
+        </mxCell>
+        <mxCell id="ke1" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;" parent="1" source="k-clients" target="k-router" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ke2" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;" parent="1" source="k-router" target="k-service" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ke3" value="solo si toca" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#FFFFFF;fontColor=#E7E9EA;fontSize=11;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" parent="1" source="k-service" target="k-check1" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ke4" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;" parent="1" source="k-check1" target="k-check2" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="ke5" value="" style="edgeStyle=orthogonalEdgeStyle;html=1;endArrow=block;endFill=1;strokeColor=#71767B;" parent="1" source="k-check2" target="k-check3" edge="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

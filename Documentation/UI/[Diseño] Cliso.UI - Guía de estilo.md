@@ -129,6 +129,12 @@ Estructura funcional de la aplicación. Los diagramas `.drawio` de esta carpeta 
   *Parámetros*, *Visualizaciones* y *Usuarios*; cada uno abre su editor. Mientras está abierto, el botón queda
   resaltado a todo el ancho de la barra. Un botón que el usuario no puede usar, o que aún no existe, no se muestra.
 - El usuario abre un panel encima con *Cerrar sesión*. Los paneles se cierran al hacer clic fuera.
+- **Estado del servidor:** un punto de color a la derecha del usuario (en móvil, a la derecha de la barra superior) que se
+  ve siempre. Verde (`--color-success`): operativo; rojo (`--color-danger`): con problemas (base de datos lenta o
+  inaccesible, poco disco); gris (`--color-muted`): sin conexión con el servidor. Al pulsarlo abre un panel flotante con el
+  estado, su explicación y la hora de la última comprobación. Además avisa con un toast cuando el servidor empeora o no
+  responde (una vez por cambio) y, si una llamada al API falla por culpa del servidor, ese aviso sustituye al error de
+  la llamada; mientras está en pantalla no se repite. Diagrama «Estado del servidor».
 - El botón activo o con el ratón encima se marca con `--color-hover`.
 
 ### Inicio de sesión

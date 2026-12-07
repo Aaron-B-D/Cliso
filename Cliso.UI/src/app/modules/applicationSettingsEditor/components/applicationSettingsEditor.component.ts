@@ -431,7 +431,7 @@ export class ApplicationSettingsEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`ApplicationSettingsEditor.loadParameters() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
@@ -552,7 +552,7 @@ export class ApplicationSettingsEditorComponent implements OnDestroy, OnInit {
 					this.ErrorMessages = [this._VALUE_REJECTED_TEXT];
 					this.ValueInvalid = true;
 				} else {
-					this._Notification.Send(this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
+					this._Notification.SendApiError(error, this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
 				}
 
 				console.warn(`ApplicationSettingsEditor.saveParameter() => ${ErrorUtils.GetMessage(error)}`);

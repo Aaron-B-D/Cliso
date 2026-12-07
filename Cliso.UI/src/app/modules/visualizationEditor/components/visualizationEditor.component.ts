@@ -504,7 +504,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`VisualizationEditor.deleteVisualization() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.setBusy(false);
@@ -523,7 +523,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._MODELS_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._MODELS_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`VisualizationEditor.loadModels() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
@@ -556,7 +556,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._PIECES_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._PIECES_LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`VisualizationEditor.loadPieces() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			// Si ya se abrió otra visualización, el estado es el de esa
@@ -584,7 +584,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`VisualizationEditor.loadVisualizations() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
@@ -684,7 +684,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 				// Petición cancelada: no hay nada que hacer
 			}
 		} catch (error) {
-			this._Notification.Send(this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
+			this._Notification.SendApiError(error, this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`VisualizationEditor.saveVisualization() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.setBusy(false);

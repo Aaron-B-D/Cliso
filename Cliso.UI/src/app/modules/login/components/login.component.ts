@@ -10,10 +10,12 @@ import { Router } from '@angular/router';
 import { AppBootstrapUtils } from 'src/app/core/utils/appBootstrap.utils';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { LanguageCode, LanguageOption } from 'src/app/shared/definitions/language.definitions';
+import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import { AppRoute } from 'src/app/shared/definitions/routes.definitions';
 import { TryGetResult } from 'src/app/shared/models/common/tryGetResult.models';
 import { Session } from 'src/app/shared/models/session/session.models';
 import { DataAccessService } from 'src/app/shared/services/dataAccess.service';
+import { NotificationService } from 'src/app/shared/services/notification.service';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { HttpRequestCanceller } from 'src/app/shared/utils/httpRequestCanceller.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
@@ -75,6 +77,9 @@ export class LoginComponent implements OnDestroy, OnInit {
 	/** Corta las peticiones pendientes al destruir el componente. */
 	private readonly _HttpRequestCanceller: HttpRequestCanceller = new HttpRequestCanceller();
 
+	/** Avisos al usuario. */
+	private readonly _Notification: NotificationService;
+
 	/** Navegación entre pantallas. */
 	private readonly _Router: Router;
 
@@ -84,10 +89,12 @@ export class LoginComponent implements OnDestroy, OnInit {
 
 	/**
 	 * @param dataAccess Acceso al API.
+	 * @param notification Avisos al usuario.
 	 * @param router Navegación entre pantallas.
 	 */
-	constructor(dataAccess: DataAccessService, router: Router) {
+	constructor(dataAccess: DataAccessService, notification: NotificationService, router: Router) {
 		this._DataAccess = dataAccess;
+		this._Notification = notification;
 		this._Router = router;
 
 		if (CheckUtils.IsNull(SessionManager.GetCurrentSession())) {
@@ -111,9 +118,13 @@ export class LoginComponent implements OnDestroy, OnInit {
 
 	public ngOnDestroy(): void {
 		this._HttpRequestCanceller.Destroy();
+		this._Notification.UnwatchServer();
 	}
 
 	public ngOnInit(): void {
+		// Se avisa si el servidor está caído para que ni se intente iniciar sesión; se deja de escuchar en ngOnDestroy
+		this._Notification.WatchServer();
+
 		if (!CheckUtils.IsNull(SessionManager.GetCurrentSession())) {
 			// Ya hay una sesión abierta: no tiene sentido pedir las credenciales otra vez
 			this._Router.navigateByUrl('/' + AppRoute.HOME).catch((error: unknown): void => {
@@ -180,7 +191,7 @@ export class LoginComponent implements OnDestroy, OnInit {
 					// Petición cancelada: no hay nada que hacer
 				}
 			} catch (error) {
-				this.ErrorText = this.getErrorText(error);
+				this.handleLoginError(error);
 			} finally {
 				this.IsLoading = false;
 			}
@@ -192,22 +203,19 @@ export class LoginComponent implements OnDestroy, OnInit {
 	//#region PRIVATE METHODS
 
 	/**
-	 * Elige el aviso que se muestra según el motivo del fallo.
+	 * Avisa del fallo al iniciar sesión: las credenciales incorrectas y el exceso de intentos, junto al formulario; lo
+	 * demás (el servidor caído o un fallo inesperado), con un aviso, que si es del servidor es el del servidor.
 	 * @param error Fallo de la petición.
-	 * @returns El texto del aviso.
 	 */
-	private getErrorText(error: unknown): string {
-		let result: string = LanguageManager.GetText('LOGIN_ERROR_UNEXPECTED');
-
+	private handleLoginError(error: unknown): void {
 		if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Unauthorized) {
-			result = LanguageManager.GetText('LOGIN_ERROR_INVALID');
+			this.ErrorText = LanguageManager.GetText('LOGIN_ERROR_INVALID');
 		} else if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.TooManyRequests) {
-			result = LanguageManager.GetText('LOGIN_ERROR_TOO_MANY');
+			this.ErrorText = LanguageManager.GetText('LOGIN_ERROR_TOO_MANY');
 		} else {
-			console.warn('Login.getErrorText() => fallo al iniciar sesión', error);
+			this._Notification.SendApiError(error, LanguageManager.GetText('LOGIN_ERROR_UNEXPECTED'), NotificationLevel.DANGER);
+			console.warn('Login.handleLoginError() => fallo al iniciar sesión', error);
 		}
-
-		return result;
 	}
 
 	/** Vuelve a leer los textos de la pantalla, los idiomas del selector y el elegido, en el idioma actual. */

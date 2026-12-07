@@ -21,6 +21,9 @@ class SQLiteAdapter(DatabaseAdapterBase):
 	_BASIC_DATA_PATH: ClassVar[Path] = Path(__file__).parent / "sqlite_basic_data.sql";
 	"""Fichero SQL con los datos básicos que se cargan en toda instalación, real o demo."""
 
+	_DEFAULT_LOCK_TIMEOUT_SECONDS: ClassVar[float] = 5.0;
+	"""Segundos que espera SQLite, si nadie indica otra cosa, a que otra conexión libere el fichero (el valor por defecto de `sqlite3`)."""
+
 	# endregion PRIVATE CONSTANTS
 
 	# region CONSTRUCTOR
@@ -97,10 +100,14 @@ class SQLiteAdapter(DatabaseAdapterBase):
 		finally:
 			connection.close();
 
-	def connect(self) -> sqlite3.Connection:
+	def connect(self, timeout_seconds: int | None = None) -> sqlite3.Connection:
 		"""Abre una conexión nueva al fichero SQLite.
 
 		Las filas se pueden leer por nombre de columna y las claves foráneas están activadas.
+
+		Args:
+			timeout_seconds: Segundos máximos que espera si el fichero está bloqueado por otra conexión. Con None, los de
+				por defecto de SQLite.
 
 		Returns:
 			La conexión abierta. Quien la pide es responsable de cerrarla.
@@ -111,8 +118,9 @@ class SQLiteAdapter(DatabaseAdapterBase):
 		"""
 		if not self.exists():
 			raise DatabaseNotFoundError(f"No existe la base de datos SQLite: {self._database_path}");
+		lock_timeout = self._DEFAULT_LOCK_TIMEOUT_SECONDS if timeout_seconds is None else float(timeout_seconds);
 		try:
-			connection = sqlite3.connect(self._database_path);
+			connection = sqlite3.connect(self._database_path, timeout=lock_timeout);
 			connection.row_factory = sqlite3.Row;
 			connection.execute("PRAGMA foreign_keys = ON");
 		except sqlite3.Error as error:

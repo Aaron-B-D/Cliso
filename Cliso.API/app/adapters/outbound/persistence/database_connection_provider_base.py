@@ -9,8 +9,12 @@ class DatabaseConnectionProviderBase(ABC):
 	# region PUBLIC METHODS
 
 	@abstractmethod
-	def connect(self) -> DatabaseConnectionBase:
+	def connect(self, timeout_seconds: int | None = None) -> DatabaseConnectionBase:
 		"""Entrega una conexión a la base de datos.
+
+		Args:
+			timeout_seconds: Segundos máximos que puede tardar en abrirse la conexión y en responder cada consulta. Con None,
+				se usan los tiempos por defecto del conector.
 
 		Returns:
 			La conexión abierta. Quien la pide es responsable de cerrarla.

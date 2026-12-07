@@ -87,6 +87,7 @@ Como mínimo, la versión entregada incluye:
 | Sesión | Inicio de sesión con nick y contraseña; la sesión vive en la memoria de la API y su token viaja en una cookie `HttpOnly` |
 | Entorno local | Docker Compose (`Cliso.Docker`): nginx sirve la UI y reenvía `/api` a la API; MySQL opcional |
 | Entrega | Imágenes Docker empaquetadas (`Cliso.Installer`), instalables por roles en uno o varios equipos |
+| Estado del servidor | `GET /health` público de la API (comprobaciones ligeras, con caché) y un punto de color en la barra lateral del front |
 | Herramientas | Windows 10, Visual Studio Code, GitHub, Trello |
 
 ## Estructura del repositorio
@@ -202,7 +203,13 @@ La guía completa está en [`Documentation/UI/[Diseño] Cliso.UI - Guía de esti
   (peligro en rojo, éxito en verde, aviso con borde blanco, informativo con el borde normal) y
   `ConfirmDialogService.Show(mensaje, tipo)` abre un diálogo según su tipo (`ConfirmDialogType`): `QUESTION` (cancelar
   y aceptar), `DANGER` (el aceptar, en rojo, va a la izquierda del de cancelar; por ejemplo, en un borrado) e
-  `INFORMATION` (solo aceptar, para un mensaje que no pide decidir nada).
+  `INFORMATION` (solo aceptar, para un mensaje que no pide decidir nada). `Send` admite un identificador opcional: si el
+  aviso con ese id sigue en pantalla, no se repite. `SendApiError(error, mensaje, nivel)` es el que usan los fallos de
+  llamadas al API: si el fallo es del servidor (sin respuesta, 408, 502, 503 y 504, o un 5xx con el servidor mal), avisa de
+  que el servidor falla en lugar del mensaje de la llamada; si no, muestra el mensaje de la llamada. Además
+  `WatchServer()` y `UnwatchServer()` (los llaman el login y la barra lateral al crearse y destruirse, con un contador
+  porque al navegar se crea la pantalla nueva antes de destruir la anterior) avisan una vez cuando el servidor empeora o no
+  responde, sin repetir en cada comprobación.
 - **Textos con valores:** llevan marcadores (`{0}`, `{1}`...) que se sustituyen con `StringUtils.Format`, como el
   `string.Format` de C#.
 - **Fechas:** el API manda texto ISO 8601 y el front trabaja con fechas con las que se puede operar. El constructor
@@ -228,7 +235,20 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   no se muestra. Rutas en `app.routes.ts`
   (`AppRoute`): `/login` va aparte, sin barra lateral, y el resto cuelgan de `MainLayoutComponent` (la barra lateral
   y el contenido) con `AuthGuard`, que sin sesión lleva a `/login`.
-- **Arranque** (`AppBootstrapUtils`): fija el idioma del inicio de sesión (ver más abajo) y pregunta al API
+- **Estado del servidor** (`shared/components/serverStatusIndicator`): un punto de color a la derecha del usuario en la
+  barra lateral (en móvil, a la derecha de la barra superior), siempre a la vista: verde (`--color-success`) si el
+  servidor está operativo, rojo (`--color-danger`) si tiene problemas (base de datos lenta o inaccesible, poco disco) y
+  gris (`--color-muted`) si no se puede contactar con él. Al pulsarlo abre un panel flotante (`cdkConnectedOverlay`) con el
+  estado, su explicación (multidioma, claves `SSI_*`) y la hora de la última comprobación. Además refuerza el punto con un
+  toast cuando el servidor empeora o no responde (ver «Avisos y confirmaciones»). Lo
+  alimenta `ServerHealthMonitor` (`shared/utils/serverHealth/`, estático): pregunta a `GET /health` al arrancar y cada 30 s,
+  adelanta la comprobación si el navegador recupera la red o si llegan 5 llamadas seguidas al API que fallan sin respuesta
+  del servidor (estados 0, 408, 502, 503 y 504), da por sin conexión al servidor si el navegador pierde la red, y solo
+  tiene una comprobación pendiente a la vez. El API responde siempre 200 con un código (`ServerHealthCode`: `OK`,
+  `DATABASE_UNREACHABLE`, `DATABASE_SLOW` o `LOW_DISK_SPACE`) y el front lo convierte en un estado (`ServerHealthStatus`:
+  `HEALTHY`, `UNHEALTHY` o `DISCONNECTED`) con su mapper y su modelo (`ServerHealth`); un fallo de la propia
+  petición, o su tiempo agotado (5 s), es «sin conexión».
+- **Arranque** (`AppBootstrapUtils`): pone en marcha el monitor del estado del servidor (sin esperarlo), fija el idioma del inicio de sesión (ver más abajo) y pregunta al API
   (`GET /auth/me`) si el navegador ya tiene una sesión abierta, porque la cookie sobrevive a recargar la página. Si la
   hay, recupera del API los parámetros de la aplicación (`LoadApplicationSettings`), los guarda en
   `ApplicationSettingsManager` y fija el idioma con el suyo; si fallan, lo deja en la consola y sigue con los valores
@@ -239,13 +259,15 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   `LOGIN_LANGUAGE`) o, si no hay ninguno, del primero de los preferidos del navegador que se admita (inglés si
   ninguno); cambia al momento los textos de la pantalla y solo vale para ella: al entrar manda el parámetro `LANGUAGE`.
   Al volver al login tras cerrar sesión o caducar, recupera su idioma. Un fallo
-  se explica bajo los campos: datos incorrectos (401), demasiados intentos (429), sesión caducada por inactividad o
-  error inesperado. `SessionManager` (estático) guarda la sesión actual (`Session`: `UserId`, `Nick`, `Role` y `Permissions`). La
+  se explica bajo los campos si es de los datos: datos incorrectos (401), demasiados intentos (429) o sesión caducada por
+  inactividad. Si es del servidor (sin conexión o con problemas) o inesperado, sale como un aviso (toast), con el del
+  servidor si esa es la causa; el login también avisa si el servidor está caído al abrirlo. `SessionManager` (estático) guarda la sesión actual (`Session`: `UserId`, `Nick`, `Role` y `Permissions`). La
   barra lateral muestra el nick, porque la sesión del API no trae el nombre completo.
 - **Sesión en las llamadas** (`core/interceptors/session.interceptor.ts`): un interceptor de clase añade la cookie
   (`withCredentials`) solo a las llamadas a `Environment.API_URL`. Si el API responde 401 teniendo sesión (caducó por
   inactividad), cierra los diálogos abiertos, lleva a `/login` y la pantalla de login lo explica. Un 401 sin sesión
-  (un login fallido) no hace nada.
+  (un login fallido) no hace nada. Además avisa a `ServerHealthMonitor` de cada llamada al API que falla (menos la de
+  `/health`), para que cuente las que no obtienen respuesta del servidor.
 - **Parámetros de la aplicación** (`ApplicationSettingsManager`): guarda un parámetro por cada valor de
   `ApplicationSettingsParameter` (`LANGUAGE`, `BIM_MODELS_DIRECTORY`, `BIM_MODELS_REFRESH_INTERVAL`,
   `SESSION_TIMEOUT_MILLISECONDS` y `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES`), cada uno con su clase en `shared/models/applicationSettings`. Arranca con valores
@@ -772,20 +794,21 @@ Cliso.API/app/
 ├── initializer/                  # DatabaseInitializer (prepara la base de datos al arrancar), DemoData (usuarios y modelos demo) y DemoVisualizationData (visualizaciones demo), como objetos de dominio
 │
 ├── domain/                       # NÚCLEO: conceptos del negocio, sin dependencias externas
-│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, BIMModelPoint, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement y VisualizationPieceType
+│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, BIMModelPoint, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement, VisualizationPieceType y ServerHealthCode
 │   └── wrappers/                 #   Objetos de dominio con datos calculados (BIMModelWrapper)
 │
 ├── application/                  # NÚCLEO: casos de uso y puertos
 │   ├── ports/
-│   │   ├── inbound/              #   Puertos de entrada: lo que se puede pedir a la aplicación (BIMModelServiceBase, UserServiceBase, VisualizationServiceBase, ApplicationParameterServiceBase, AuthServiceBase, PermissionServiceBase)
-│   │   └── outbound/             #   Puertos de salida: lo que la aplicación necesita (BIMModelRepositoryBase, BIMModelFileStorageBase, UserRepositoryBase, VisualizationRepositoryBase, ApplicationParameterRepositoryBase)
-│   ├── use_cases/                #   Casos de uso (BIMModelService, UserService, VisualizationService, ApplicationParameterService, AuthService, PermissionService)
+│   │   ├── inbound/              #   Puertos de entrada: lo que se puede pedir a la aplicación (BIMModelServiceBase, UserServiceBase, VisualizationServiceBase, ApplicationParameterServiceBase, AuthServiceBase, PermissionServiceBase, ServerHealthServiceBase)
+│   │   └── outbound/             #   Puertos de salida: lo que la aplicación necesita (BIMModelRepositoryBase, BIMModelFileStorageBase, UserRepositoryBase, VisualizationRepositoryBase, ApplicationParameterRepositoryBase, ServerHealthProbeBase)
+│   ├── use_cases/                #   Casos de uso (BIMModelService, UserService, VisualizationService, ApplicationParameterService, AuthService, PermissionService, ServerHealthService)
 │   └── exceptions/               #   Excepciones del contrato de los puertos, agrupadas por tema: application_parameter/, auth/, bim_model/, user/ y visualization/ (más PermissionDeniedError, PersistenceError y FileStorageError)
 │
 └── adapters/                     # EXTERIOR: conectan el núcleo con el mundo
-    ├── inbound/rest/             #   Adaptador de entrada: routers FastAPI (BIMModelRouter.create(service, auth_service), UserRouter, AuthRouter, VisualizationRouter...), SessionDependency (exige la sesión), ExceptionHandlers, RequestLogger (anota cada petición en el log), dtos/ y mappers/
+    ├── inbound/rest/             #   Adaptador de entrada: routers FastAPI (BIMModelRouter.create(service, auth_service), UserRouter, AuthRouter, VisualizationRouter, ServerHealthRouter...), SessionDependency (exige la sesión), ExceptionHandlers, RequestLogger (anota cada petición en el log), dtos/ y mappers/
     └── outbound/                 #   Adaptadores de salida
         ├── storage/              #     Ficheros: LocalBIMModelFileStorage (carpeta del disco)
+        ├── local_server_health_probe.py  #  LocalServerHealthProbe: mide la base de datos (un `SELECT 1`) y el espacio libre del disco de la carpeta de modelos
         └── persistence/          #     Base de datos
             ├── database_*_base.py    #       Contratos: DatabaseAdapterBase (raíz), DatabaseConnectionProviderBase, DatabaseConnectionBase, DatabaseCursorBase y DatabaseRowBase
             ├── visualization_piece_content_mapper.py  #  VisualizationPieceContentMapper: convierte una pieza de dominio en el JSON de `content` y al revés (lo comparten SQLite y MySQL)
@@ -844,8 +867,8 @@ python -m pyright tests
 > `viewer`; la base de datos demo se rehace en cada arranque. Una base de datos **real** creada con una versión anterior
 > del esquema no se migra: se borra y se vuelve a crear.
 
-Todos los endpoints, salvo `/auth/login`, exigen una sesión iniciada (ver «Servicio de autenticación»): sin ella
-responden 401. La documentación interactiva (`/docs`) no la exige.
+Todos los endpoints, salvo `/auth/login` y `/health`, exigen una sesión iniciada (ver «Servicio de autenticación»): sin
+ella responden 401. La documentación interactiva (`/docs`) no la exige.
 
 ### Front (`Cliso.UI`)
 
@@ -901,6 +924,10 @@ puede alcanzar desde otros equipos de la red.
 
 El detalle de uso está en `Cliso.Docker/README.md`.
 
+La configuración de nginx es una plantilla (`Cliso.Docker/ui/nginx.conf.template`) que `docker-compose.yml` monta en la
+imagen: al arrancar, nginx sustituye `API_UPSTREAM` (por defecto `api:8000`, el servicio de este compose; si la API está en
+otro equipo, su IP y puerto) y resuelve la dirección de la API en cada petición, así que la web puede arrancar sin la API.
+
 ### Instalación con imágenes (Release, `Cliso.Installer`)
 
 Para instalar Cliso en otros equipos sin el código ni internet. `Cliso.Installer\build-release.bat [versión]` construye
@@ -948,7 +975,11 @@ vuelve a leer para elegir los adaptadores y configurar el log (ver «Log»).
 	"mysql_password": "",
 	"mysql_database": "cliso",
 	"allowed_origins": [],
-	"session_cookie_same_site": "lax"
+	"session_cookie_same_site": "lax",
+	"health_cache_seconds": 10,
+	"health_database_timeout_seconds": 2,
+	"health_database_slow_milliseconds": 1000,
+	"health_min_free_disk_megabytes": 500
 }
 ```
 
@@ -962,6 +993,14 @@ vuelve a leer para elegir los adaptadores y configurar el log (ver «Log»).
 | `mysql_host`, `mysql_port`, `mysql_user`, `mysql_password`, `mysql_database` | Conexión a MySQL (solo con `database_provider` a `mysql`). | `localhost`, `3306`, vacío, vacío, `cliso` |
 | `allowed_origins` | Lista de orígenes completos (`http://host:puerto`) de las webs que pueden llamar a la API desde el navegador (CORS). Con `is_demo` a `true` se aceptan todos y se ignora. Con la lista vacía no se autoriza ninguno, que es lo correcto cuando la web se sirve desde el mismo origen (como detrás de nginx). Debe ser una lista de textos. El CORS se registra con credenciales, para que el navegador envíe y guarde la cookie de la sesión. | `[]` |
 | `session_cookie_same_site` | Política `SameSite` de la cookie de la sesión: `lax` (web y API en el mismo sitio), `strict` o `none` (web y API en dominios distintos; exige https y la cookie va siempre `Secure`). Otro valor detiene el arranque. | `lax` |
+| `health_cache_seconds` | Segundos que se reutiliza el resultado de la comprobación de salud (`GET /health`) antes de repetirla. Mínimo 1; un valor menor detiene el arranque. | `10` |
+| `health_database_timeout_seconds` | Segundos que puede tardar la base de datos en responder a la comprobación antes de darla por inaccesible. Mínimo 1. | `2` |
+| `health_database_slow_milliseconds` | Milisegundos a partir de los cuales la base de datos se considera lenta. Mínimo 1. | `1000` |
+| `health_min_free_disk_megabytes` | Megabytes libres mínimos en la unidad de la carpeta de modelos BIM; por debajo, la comprobación avisa de poco espacio. Mínimo 1. | `500` |
+
+Los umbrales `health_*` están en el fichero de arranque y no en la tabla `application_parameter` (excepción acordada):
+la comprobación de salud no puede depender de la base de datos que vigila, porque si cae no podría leerlos, y los
+umbrales dependen de la máquina que aloja la API, no del negocio.
 
 El nombre de la base de datos depende del modo: en modo demo es `cliso-demo` con cualquier proveedor (en SQLite, el
 fichero `<sqlite_directory>/cliso-demo.db`); en modo real es `cliso` (fichero `cliso.db`) en SQLite y `mysql_database`
@@ -995,7 +1034,7 @@ Cada operación hace una sola cosa y, si no puede hacerla, **lanza una excepció
 | `delete()` | Borra el fichero. | `DROP DATABASE` (irreversible). |
 | `create()` | Crea el fichero (y su carpeta) con las tablas vacías. | `CREATE DATABASE` y sus tablas. Si falla, borra lo creado. |
 | `load_basic_data()` | Carga los datos básicos (`sqlite_basic_data.sql`: los parámetros de la aplicación). | Carga los datos básicos (`mysql_basic_data.sql`: los parámetros de la aplicación). |
-| `connect()` | Abre una conexión `sqlite3`. | Abre una conexión `pymysql`. |
+| `connect(timeout_seconds=None)` | Abre una conexión `sqlite3`. El tiempo máximo, si se da, es lo que espera si el fichero está bloqueado. | Abre una conexión `pymysql`. El tiempo máximo, si se da, limita abrirla y lo que tarda cada consulta (lectura y escritura). |
 
 Excepciones: `DatabaseNotFoundError` (la base de datos no existe), `DatabaseAlreadyExistsError` (ya existe al crearla)
 y `DatabaseOperationError` (falla el motor: conexión, SQL, permisos). Las cargas son atómicas: si fallan no se
@@ -1098,6 +1137,28 @@ registra en el log y al cliente no se le da el detalle). Cualquier otra excepci�
 se registra en el log.
 Un endpoint nuevo no necesita `try/except`; si aparece una excepción nueva, se
 añade una línea en `register_exception_handlers()` de `AppStartupConfigurator`.
+
+### Servicio de estado del servidor
+
+`GET /health` es público (no exige sesión) y responde siempre 200 con `{ "code": "..." }`; el front lo traduce a un
+mensaje en cada idioma. `ServerHealthService` (puerto `ServerHealthServiceBase`) usa el puerto de salida
+`ServerHealthProbeBase`, que implementa `LocalServerHealthProbe` (`measure_database_milliseconds()`, un `SELECT 1` con la
+conexión limitada a `health_database_timeout_seconds` para que una base de datos que no contesta no deje colgada la
+comprobación, y
+`get_free_disk_megabytes()`, con `shutil.disk_usage` sobre la carpeta de modelos BIM). Los códigos (`ServerHealthCode`),
+por orden de comprobación:
+
+| Código | Cuándo |
+|---|---|
+| `DATABASE_UNREACHABLE` | La base de datos falla o tarda más de `health_database_timeout_seconds`. |
+| `DATABASE_SLOW` | Responde, pero tarda más de `health_database_slow_milliseconds`. |
+| `LOW_DISK_SPACE` | Quedan menos de `health_min_free_disk_megabytes` MB libres. Si no se puede medir el disco, solo se anota en el log. |
+| `OK` | Todo en orden. |
+
+La comprobación es ligera y no se puede usar para tumbar la API a base de peticiones: el resultado se guarda
+`health_cache_seconds` segundos en memoria y solo se hace una comprobación a la vez; las peticiones que llegan mientras
+tanto no esperan y reciben el último código (o `DATABASE_UNREACHABLE` si la que está en curso ya ha superado el
+tiempo de espera). El código solo se anota en el log cuando cambia.
 
 ### Servicio de autenticación
 
