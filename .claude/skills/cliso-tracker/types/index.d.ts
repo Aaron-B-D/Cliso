@@ -21,25 +21,29 @@ export type ReadmeState = {
 };
 
 /**
- * Resultado de comprobar si las imágenes de Docker necesitan reconstruirse (rutas relativas): `api` y `ui` son los
- * ficheros modificados después de construir cada imagen (`apiBuiltAt` y `uiBuiltAt`, 0 si la imagen no existe) y
- * `config` los de configuración de arranque cambiados después de editar los `settings.docker*.json`. `hasDocker` es
- * false si no existe la carpeta `Cliso.Docker`.
+ * Resultado de comprobar si el Release (Cliso.Installer) necesita regenerarse (rutas relativas). `builtAt` es la fecha
+ * de su última construcción según el manifiesto (0 si no existe), con su `version` y `commit`. `api` y `ui` son los
+ * ficheros modificados después de esa fecha que entran en cada imagen, `release` los que el Release copia tal cual
+ * (plantilla de nginx, compose de entrega, instaladores) y `config` los de configuración de arranque cambiados después
+ * de editar los `settings.docker*.json` o el compose de entrega. `hasDocker` es false si falta la carpeta
+ * `Cliso.Docker` o `Cliso.Installer`.
  */
 export type DockerState = {
   hasDocker: boolean;
   checkedAt: number;
-  apiBuiltAt: number;
-  uiBuiltAt: number;
+  builtAt: number;
+  version: string;
+  commit: string;
   api: string[];
   ui: string[];
+  release: string[];
   config: string[];
 };
 
 /**
  * Un servicio de Docker Compose tal y como lo ve `docker compose ps`: `state` (running, exited...), `health`
  * (healthy, unhealthy, starting o vacío), los puertos publicados en el equipo y, solo para la API, la base de datos
- * que usa (`sqlite`, `mysql` o vacío si no se sabe) y si el contenedor se creó con una imagen que ya no es la actual
+ * que usa (`sqlite`, `mysql` o vacío si no se sabe, leída del settings.json que genera el compose del Release) y si el contenedor se creó con una imagen que ya no es la actual
  * (`isOutdated`: se reconstruyó la imagen después de crearlo y hay que recrearlo para usar la nueva).
  */
 export type ServiceInfo = { service: string; state: string; health: string; ports: number[]; database: string; isOutdated: boolean };

@@ -7,15 +7,19 @@ services:
     build:
       context: ../Cliso.API
       dockerfile: ../Cliso.Docker/api/Dockerfile
+    # Nombre fijo (no el de la carpeta del proyecto): es el que usa el compose de entrega de Cliso.Installer.
+    image: cliso-api:${CLISO_VERSION:-dev}
     environment:
       CLISO_SETTINGS: /config/settings.json
       # nginx (en la red de Docker) le pasa la IP real del cliente en X-Forwarded-For. uvicorn solo se fía de esa cabecera
       # si viene de estas redes (las que usa Docker): sin esto, la API vería siempre la IP de nginx.
-      FORWARDED_ALLOW_IPS: 172.16.0.0/12
-    # Publicada solo en este equipo, para poder apuntar a ella desde fuera (por ejemplo, una web local con `ng serve`).
-    # No debe ser accesible desde la red local: quien llegue directo podría falsear la IP del cliente.
+      # Si la web está en otro equipo, hay que poner aquí su IP (puede ser una lista separada por comas).
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.16.0.0/12}
+    # Publicada solo en este equipo (API_BIND=127.0.0.1), para poder apuntar a ella desde fuera (por ejemplo, una web local
+    # con `ng serve`). No debe ser accesible desde la red local: quien llegue directo podría falsear la IP del cliente.
+    # Si la web está en otro equipo, API_BIND debe ser la IP de este equipo en esa red (y FORWARDED_ALLOW_IPS, la de la web).
     ports:
-      - "127.0.0.1:${API_PORT:-8000}:8000"
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
     volumes:
       - ./api/${CLISO_SETTINGS_FILE:-settings.docker.json}:/config/settings.json:ro
       - cliso-data:/app/data
@@ -31,10 +35,16 @@ services:
     build:
       context: ../Cliso.UI
       dockerfile: ../Cliso.Docker/ui/Dockerfile
+    image: cliso-ui:${CLISO_VERSION:-dev}
+    environment:
+      # host:puerto de la API a la que reenvía nginx. Por defecto, el servicio api de este compose; si la API está en otro
+      # equipo, su IP (o nombre) y el puerto en el que se publica.
+      API_UPSTREAM: ${API_UPSTREAM:-api:8000}
     ports:
       - "${UI_PORT:-8080}:80"
     volumes:
-      - ./ui/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      # La imagen de nginx convierte las plantillas de /etc/nginx/templates en /etc/nginx/conf.d, sustituyendo las variables.
+      - ./ui/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
     restart: unless-stopped
 
   db:
@@ -46,8 +56,9 @@ services:
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-cliso_dev}
     # Solo accesible desde este equipo (la contraseña es de desarrollo): sirve para una API local que use esta base de datos.
+    # Si la API está en otro equipo, MYSQL_BIND debe ser la IP de este equipo en esa red.
     ports:
-      - "127.0.0.1:${MYSQL_PORT:-3307}:3306"
+      - "${MYSQL_BIND:-127.0.0.1}:${MYSQL_PORT:-3307}:3306"
     volumes:
       - cliso-mysql:/var/lib/mysql
     healthcheck:

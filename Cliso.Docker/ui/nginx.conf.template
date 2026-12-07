@@ -1,3 +1,5 @@
+# Plantilla: la imagen de nginx sustituye ${API_UPSTREAM} (host:puerto de la API) al arrancar y solo toca las variables de
+# entorno definidas, así que las variables propias de nginx ($host, $remote_addr...) se quedan como están.
 server {
 	listen 80;
 	root /usr/share/nginx/html;
@@ -14,7 +16,7 @@ server {
 
 	# El navegador solo habla con este origen: /api/... se reenvía a la API quitando el prefijo /api.
 	location /api/ {
-		set $api_upstream http://api:8000;
+		set $api_upstream http://${API_UPSTREAM};
 		rewrite ^/api/(.*)$ /$1 break;
 		proxy_pass $api_upstream;
 		proxy_set_header Host $host;
@@ -25,7 +27,7 @@ server {
 
 	# Documentación de la API (Swagger UI y ReDoc): la página pide /openapi.json en la raíz, así que va sin prefijo.
 	location ~ ^/(docs|redoc|openapi\.json)$ {
-		set $api_upstream http://api:8000;
+		set $api_upstream http://${API_UPSTREAM};
 		proxy_pass $api_upstream;
 		proxy_set_header Host $host;
 	}

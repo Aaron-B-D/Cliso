@@ -2,3 +2,7 @@
 Cliso.Docker/** text eol=lf
 # Los scripts de Windows necesitan CRLF.
 Cliso.Docker/*.bat text eol=crlf
+# Cliso.Installer: lo que se copia al Release y se monta en contenedores o scripts de Linux lleva LF; los de Windows, CRLF.
+Cliso.Installer/** text eol=lf
+Cliso.Installer/*.bat text eol=crlf
+Cliso.Installer/templates/*.bat text eol=crlf
