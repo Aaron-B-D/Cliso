@@ -27,4 +27,34 @@ class MarkerPieceBuilder:
 		"""
 		return BIMModelVisualizationMarkerPiece(id=id, x=x, y=y, z=z, color=color);
 
+	@staticmethod
+	def build_full() -> BIMModelVisualizationMarkerPiece:
+		"""Crea un marcador con TODOS los datos distintos de su valor por defecto, para comprobar que ninguno se pierde al convertirlo.
+
+		Si se añade un campo con valor por defecto al marcador, hay que darle aquí un valor distinto del defecto
+		(`test_visualization_piece_type_sync` lo comprueba).
+
+		Returns:
+			La pieza marcador, sin `id`.
+		"""
+		return BIMModelVisualizationMarkerPiece(
+			x=1.5,
+			y=-2.5,
+			z=3.5,
+			color="#123456",
+			anchor_id=42,
+			description="Descripción",
+			dim_when_idle=True,
+			highlight_on_select=True,
+			icon="FLAG",
+			link="https://ejemplo.org",
+			link_target="CURRENT_TAB",
+			opacity=0.5,
+			size=2.0,
+			text_color="#000000",
+			title="Título",
+			title_position="ABOVE",
+			visible_through_model=False,
+		);
+
 	# endregion PUBLIC STATIC METHODS

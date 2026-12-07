@@ -1,3 +1,4 @@
+import json;
 import unittest;
 from datetime import datetime;
 from typing import Any;
@@ -12,8 +13,8 @@ from app.adapters.outbound.persistence import (
 	VisualizationPieceContentMapper,
 );
 from app.application.exceptions import PersistenceError, VisualizationNotFoundError;
-from app.domain.models import VisualizationPiece;
-from tests.builders import MarkerPieceBuilder, VisualizationBuilder;
+from app.domain.models import BIMModelPoint, BIMModelVisualizationPolylinePiece, VisualizationPiece;
+from tests.builders import MarkerPieceBuilder, PolylinePieceBuilder, VisualizationBuilder;
 
 
 class TestMySQLVisualizationRepository(unittest.TestCase):
@@ -114,6 +115,23 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 		self.assertEqual([], visualizations[1].pieces);
 		self._connection.close.assert_called_once();
 
+	def test_get_all_with_depth_reads_a_polyline_stored_as_json(self) -> None:
+		"""Con depth 1, una fila de pieza con JSON de multilínea se lee como una multilínea con sus puntos."""
+		points = [BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0)];
+		content = VisualizationPieceContentMapper.to_content(PolylinePieceBuilder.build(points=points));
+		self._cursor.fetchall.side_effect = [
+			[self._row(1, "A")],
+			[{"id": 10, "visualization_id": 1, "content": content}],
+		];
+
+		visualizations = self._repository.get_all(None, None, 1);
+
+		pieces = visualizations[0].pieces or [];
+		self.assertEqual(1, len(pieces));
+		assert isinstance(pieces[0], BIMModelVisualizationPolylinePiece);
+		self.assertEqual(10, pieces[0].id);
+		self.assertEqual(points, pieces[0].points);
+
 	def test_get_all_invalid_piece_content_raises_persistence_error(self) -> None:
 		"""Una pieza con contenido no válido (ValueError) es PersistenceError y la conexión se cierra."""
 		self._cursor.fetchall.side_effect = [
@@ -210,6 +228,19 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 		self._connection.commit.assert_called_once();
 		self._connection.rollback.assert_not_called();
 		self._connection.close.assert_called_once();
+
+	def test_add_stores_a_polyline_as_json_with_its_type_and_points_in_order(self) -> None:
+		"""add guarda una multilínea como JSON en `content`, con su tipo y sus puntos en el orden en que se unen."""
+		self._cursor.lastrowid = 42;
+		points = [BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0)];
+		visualization = VisualizationBuilder.build(pieces=[PolylinePieceBuilder.build(points=points)]);
+
+		self._repository.add(visualization);
+
+		content = json.loads(self._cursor.execute.call_args_list[1].args[1][1]);
+		self.assertEqual("POLYLINE", content["type"]);
+		self.assertEqual([{"x": 1.0, "y": 2.0, "z": 3.0}, {"x": 4.0, "y": 5.0, "z": 6.0}], content["points"]);
+		self._connection.commit.assert_called_once();
 
 	def test_add_without_pieces_inserts_only_the_visualization(self) -> None:
 		"""Con `pieces` a None, add solo inserta la fila de la visualización."""

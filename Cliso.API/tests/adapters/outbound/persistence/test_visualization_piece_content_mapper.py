@@ -2,7 +2,13 @@ import json;
 import unittest;
 
 from app.adapters.outbound.persistence import VisualizationPieceContentMapper;
-from app.domain.models import BIMModelVisualizationMarkerPiece, VisualizationPiece, VisualizationPieceType;
+from app.domain.models import (
+	BIMModelPoint,
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	VisualizationPiece,
+	VisualizationPieceType,
+);
 from tests.builders import MarkerPieceBuilder;
 
 
@@ -190,7 +196,109 @@ class TestVisualizationPieceContentMapper(unittest.TestCase):
 
 	# endregion TESTS: TO PIECE INVALID CONTENT
 
+	# region TESTS: POLYLINE
+
+	def test_polyline_to_content_writes_the_type_and_the_points_in_order_but_not_the_id(self) -> None:
+		"""`to_content` de una multilínea escribe el tipo, los puntos en su orden y los datos de aspecto, sin el `id`."""
+		piece = BIMModelVisualizationPolylinePiece(
+			id=5,
+			points=[BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0)],
+			color="#00FF00",
+		);
+
+		data = json.loads(VisualizationPieceContentMapper.to_content(piece));
+
+		self.assertEqual("POLYLINE", data["type"]);
+		self.assertEqual([{"x": 1.0, "y": 2.0, "z": 3.0}, {"x": 4.0, "y": 5.0, "z": 6.0}], data["points"]);
+		self.assertEqual("#00FF00", data["color"]);
+		self.assertNotIn("id", data);
+		self.assertEqual(7, len(data));
+
+	def test_polyline_round_trip_keeps_every_field(self) -> None:
+		"""Ida y vuelta de una multilínea: mismos puntos, mismo orden y mismos datos, con el `id` que se pasa."""
+		original = BIMModelVisualizationPolylinePiece(
+			id=None,
+			points=[BIMModelPoint(x=1.0, y=-2.0, z=3.25), BIMModelPoint(x=0.0, y=0.0, z=0.0), BIMModelPoint(x=9.0, y=8.0, z=7.0)],
+			color="#ABCDEF",
+			opacity=0.5,
+			title="Ruta",
+			visible_through_model=False,
+			width=2.0,
+		);
+
+		content = VisualizationPieceContentMapper.to_content(original);
+		result = VisualizationPieceContentMapper.to_piece(7, content);
+
+		assert isinstance(result, BIMModelVisualizationPolylinePiece);
+		original.id = 7;
+		self.assertEqual(original, result);
+
+	def test_polyline_to_piece_applies_defaults_to_missing_optional_data(self) -> None:
+		"""Un JSON de multilínea solo con tipo, puntos y color se lee con los valores por defecto."""
+		content = json.dumps({"type": "POLYLINE", "points": [{"x": 0, "y": 0, "z": 0}, {"x": 1, "y": 1, "z": 1}], "color": "#112233"});
+
+		piece = VisualizationPieceContentMapper.to_piece(3, content);
+
+		assert isinstance(piece, BIMModelVisualizationPolylinePiece);
+		self.assertEqual(3, piece.id);
+		self.assertEqual(2, len(piece.points));
+		self.assertEqual(1.0, piece.opacity);
+		self.assertEqual(1.0, piece.width);
+		self.assertEqual("", piece.title);
+		self.assertTrue(piece.visible_through_model);
+
+	def test_polyline_to_piece_raises_if_the_points_are_missing_or_invalid(self) -> None:
+		"""Sin `points`, con un `points` que no es una lista, con menos de dos puntos o con un punto mal formado, lanza `ValueError`."""
+		two_points: list[dict[str, object]] = [{"x": 0, "y": 0, "z": 0}, {"x": 1, "y": 1, "z": 1}];
+		with self.assertRaises(ValueError):
+			self._polyline_with({"points": None});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"points": "no es una lista"});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"points": []});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"points": [{"x": 0, "y": 0, "z": 0}]});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"points": [{"x": 0, "y": 0, "z": 0}, 5]});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"points": [{"x": 0, "y": 0, "z": 0}, {"x": 1, "y": 1}]});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"points": [{"x": 0, "y": 0, "z": 0}, {"x": "uno", "y": 1, "z": 1}]});
+
+		valid = self._polyline_with({"points": two_points});
+
+		assert isinstance(valid, BIMModelVisualizationPolylinePiece);
+		self.assertEqual(2, len(valid.points));
+
+	def test_polyline_to_piece_raises_if_a_value_is_invalid(self) -> None:
+		"""Un color que no es `#RRGGBB`, una opacidad fuera de [0, 1] o un grosor fuera de (0, 10] lanza `ValueError`."""
+		with self.assertRaises(ValueError):
+			self._polyline_with({"color": "rojo"});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"opacity": 1.5});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"width": 0});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"width": 11});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"visible_through_model": "sí"});
+		with self.assertRaises(ValueError):
+			self._polyline_with({"title": 5});
+
+	# endregion TESTS: POLYLINE
+
 	# region PRIVATE METHODS
+
+	def _polyline_with(self, changes: dict[str, object]) -> VisualizationPiece:
+		"""Convierte un JSON de multilínea válido al que se le han cambiado los datos indicados."""
+		data: dict[str, object] = {
+			"type": "POLYLINE",
+			"points": [{"x": 0, "y": 0, "z": 0}, {"x": 1, "y": 1, "z": 1}],
+			"color": "#FFFFFF",
+		};
+		for key in changes:
+			data[key] = changes[key];
+		return VisualizationPieceContentMapper.to_piece(1, json.dumps(data));
 
 	def _to_piece_with(self, changes: dict[str, object]) -> VisualizationPiece:
 		"""Convierte un JSON de marcador válido al que se le han cambiado los datos indicados."""

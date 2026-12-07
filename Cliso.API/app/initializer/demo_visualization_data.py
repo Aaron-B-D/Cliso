@@ -1,7 +1,7 @@
 from typing import ClassVar;
 
 from app.application.use_cases import UserService;
-from app.domain.models import BIMModelVisualizationMarkerPiece, Visualization;
+from app.domain.models import BIMModelPoint, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, Visualization;
 from app.initializer.demo_data import DemoData;
 
 
@@ -30,7 +30,7 @@ class DemoVisualizationData:
 		"""Devuelve las visualizaciones de demostración de todos los modelos BIM, sin guardar (sin `id`).
 
 		Hay trece, repartidas entre el administrador y los dos operadores (cada modelo tiene al menos tres): unas públicas y
-		otras privadas, con marcadores libres y anclados y con las distintas opciones de aspecto y comportamiento.
+		otras privadas, con marcadores libres y anclados, una multilínea y las distintas opciones de aspecto y comportamiento.
 
 		Args:
 			user_ids: Identificador de cada usuario ya guardado, por su nick.
@@ -56,7 +56,7 @@ class DemoVisualizationData:
 
 	@staticmethod
 	def _get_house(admin: int, operator: int, model: int) -> list[Visualization]:
-		"""Devuelve las visualizaciones de la casa de muestra: una vacía, un recorrido con marcadores agrupados y puntos de interés.
+		"""Devuelve las visualizaciones de la casa de muestra: una vacía, un recorrido con marcadores agrupados y una multilínea, y puntos de interés.
 
 		Args:
 			admin: Identificador del administrador.
@@ -84,6 +84,15 @@ class DemoVisualizationData:
 					piece(x=0.3, y=0.4, z=-1.0, color="#FFA500", icon="FLAG", title="Acceso norte"),
 					piece(x=0.5, y=0.4, z=-1.3, color="#FFA500", icon="FLAG", title="Acceso sur"),
 					piece(x=0.2, y=0.4, z=-0.7, color="#FFA500", icon="FLAG", title="Acceso este"),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelPoint(x=0.08, y=0.01, z=-0.05),
+							BIMModelPoint(x=0.2, y=0.4, z=-0.7),
+							BIMModelPoint(x=0.3, y=0.4, z=-1.0),
+							BIMModelPoint(x=0.5, y=0.4, z=-1.3),
+						],
+						color="#FFA500", title="Ruta de acceso", width=2.0,
+					),
 				],
 			),
 			Visualization(

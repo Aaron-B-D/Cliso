@@ -86,6 +86,7 @@ Como mínimo, la versión entregada incluye:
 | Ficheros de modelos | Gestionados por la propia aplicación |
 | Sesión | Inicio de sesión con nick y contraseña; la sesión vive en la memoria de la API y su token viaja en una cookie `HttpOnly` |
 | Entorno local | Docker Compose (`Cliso.Docker`): nginx sirve la UI y reenvía `/api` a la API; MySQL opcional |
+| Entrega | Imágenes Docker empaquetadas (`Cliso.Installer`), instalables por roles en uno o varios equipos |
 | Herramientas | Windows 10, Visual Studio Code, GitHub, Trello |
 
 ## Estructura del repositorio
@@ -107,13 +108,18 @@ Proyecto/
 │       └── styles/       # Tokens de diseño, breakpoints, rejilla, tema de Material, base, clases provisionales y estilos de las directivas
 ├── Cliso.Docker/  # Entorno local con Docker Compose (ver "Con Docker")
 │   ├── api/       # Dockerfile de la API y sus settings (SQLite y MySQL)
-│   ├── ui/        # Dockerfile de la UI (Node compila, nginx sirve) y nginx.conf
+│   ├── ui/        # Dockerfile de la UI (Node compila, nginx sirve) y nginx.conf.template (plantilla de nginx, con la API a la que reenvía como variable)
 │   ├── docker-compose.yml  # Servicios api, ui y db (MySQL, con perfil opcional)
 │   ├── .env.example        # Puertos y contraseña de MySQL (se copia a .env, que no se sube a git)
 │   ├── cliso-docker.bat    # Arranca y detiene servicios sueltos (lo usa el panel de Cliso)
 │   └── README.md           # Detalle de uso
+├── Cliso.Installer/  # Entrega por imágenes Docker (ver "Instalación con imágenes (Release)")
+│   ├── build-release.bat   # Construye las imágenes y genera la carpeta Release\ (no se sube a git)
+│   ├── run-release.bat     # Controla los servicios del Release en local (lo usa el panel de Cliso)
+│   └── templates/          # Lo que se copia al Release: docker-compose.yml, cliso.env.example, install.bat e install.sh
 ├── Documentation/ # Documentación del proyecto
 │   ├── Database/  # Diseño de la base de datos: diagrama UML .drawio
+│   ├── Deploy/    # Guía de instalación rápida de las imágenes Docker
 │   └── UI/        # Diseño de la interfaz: guía de estilo y diagramas .drawio
 └── README.md
 ```
@@ -475,7 +481,9 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   que no tiene valor o que falla; en solo lectura se lee igual que al editar y solo cambia el cursor. Para el
   selector no basta con `[readonly]` (Material no lo admite), así que su directiva bloquea el ratón con estilos y las
   teclas que lo abrirían; las casillas y los interruptores siguen el mismo patrón.
-- **Piezas polimórficas, con un catálogo de tipos:** una visualización lleva piezas de distintos tipos (hoy, el marcador).
+- **Piezas polimórficas, con un catálogo de tipos:** una visualización lleva piezas de distintos tipos (hoy, el marcador; la API ya
+  guarda también multilíneas, que el front aún no pinta: al cargar una visualización salta las piezas de un tipo que no está en
+  el catálogo y avisa por consola, sin impedir ver las demás).
   La clase base (`VisualizationPiece`) fija lo común (`Clone`, `GetFocusPoint`, `GetLabel`, `Move` y `GetViewerMarkers`) y cada
   tipo lo implementa, así que ni la lista, ni el visor, ni el editor usan `instanceof` ni un `switch`
   por tipo: solo el panel de detalle conoce el tipo para elegir su subpanel. El catálogo (`VisualizationPieceTypes`)
@@ -525,7 +533,7 @@ Cada concepto (`BIMModel`, `User`, `Visualization`, `VisualizationPiece`, `Appli
 | Clase | Ubicación | Qué es |
 |---|---|---|
 | **Objeto de dominio** (dataclass) | `app/domain/models/` | Representa una fila de la base de datos dentro de la aplicación. Lo usan los casos de uso y lo devuelven los repositorios. |
-| **DTO** (Pydantic) | `app/adapters/inbound/rest/dtos/` | Lo que entra y sale por la API (`BIMModelDto`, `UserDto`, `UserCreationDto`, `UserModificationDto`, `VisualizationDto`, `BIMModelVisualizationMarkerPieceDto`, `ApplicationParameterDto`, `ApplicationParametersDto`, `LoginDto`, `SessionDto`), sin campos internos: el de usuario nunca lleva la contraseña, ni siquiera hasheada. |
+| **DTO** (Pydantic) | `app/adapters/inbound/rest/dtos/` | Lo que entra y sale por la API (`BIMModelDto`, `UserDto`, `UserCreationDto`, `UserModificationDto`, `VisualizationDto`, `BIMModelVisualizationMarkerPieceDto`, `BIMModelVisualizationPolylinePieceDto`, `BIMModelPointDto`, `ApplicationParameterDto`, `ApplicationParametersDto`, `LoginDto`, `SessionDto`), sin campos internos: el de usuario nunca lleva la contraseña, ni siquiera hasheada. |
 | **Mapper** (clase estática) | `app/adapters/inbound/rest/mappers/` | Convierte, campo a campo y de forma explícita, entre dominio y DTO (`to_dto`, `to_domain`). Sin conversión automática. |
 
 Además, un **wrapper** (`app/domain/wrappers/`) es un objeto de dominio con datos extra calculados al consultarlo:
@@ -595,8 +603,9 @@ clase base: cada tipo de pieza la especializa con los datos que necesita para mo
 | `id` | `int` | Identificador único. Lo asigna la base de datos al guardar; cada guardado de la lista de piezas lo regenera. |
 | `type` | `VisualizationPieceType` | Tipo de la pieza. |
 
-Por ahora solo existe un tipo, `BIMModelVisualizationMarkerPiece` (`type = MARKER`), que pinta un marcador (un icono de
-un color, con título) en una coordenada del modelo BIM, libre o anclado a un elemento del modelo:
+Hay dos tipos: `BIMModelVisualizationMarkerPiece` (`type = MARKER`) y `BIMModelVisualizationPolylinePiece`
+(`type = POLYLINE`, más abajo). El marcador pinta un icono de un color, con título, en una coordenada del modelo BIM,
+libre o anclado a un elemento del modelo:
 
 | Campo | Tipo | Descripción |
 |---|---|---|
@@ -615,6 +624,20 @@ un color, con título) en una coordenada del modelo BIM, libre o anclado a un el
 | `dim_when_idle` | `bool` | Si se atenúa mientras el ratón no está encima. Por defecto `False`. |
 | `highlight_on_select` | `bool` | Si al pulsarlo se resalta el elemento anclado. Por defecto `False`. |
 | `visible_through_model` | `bool` | Si se ve a través del modelo cuando hay elementos delante. Por defecto `True`. |
+
+La multilínea (`BIMModelVisualizationPolylinePiece`, `type = POLYLINE`) une con una línea, en el orden en que se
+guardaron, una serie de puntos del modelo BIM (un recorrido, una ruta...):
+
+| Campo | Tipo | Descripción |
+|---|---|---|
+| `points` | `list[BIMModelPoint]` | Puntos de la línea, en orden. Cada `BIMModelPoint` tiene `x`, `y` y `z` (`float`). La API exige de 2 a 500. |
+| `color` | `str` | Color de la línea, `#RRGGBB`. Por defecto `#FF0000`. |
+| `title` | `str` | Título (hasta 100 caracteres). Por defecto vacío. |
+| `width` | `float` | Grosor (mayor que 0 y hasta 10). Por defecto `1`. |
+| `opacity` | `float` | Opacidad, de 0 a 1. Por defecto `1`. |
+| `visible_through_model` | `bool` | Si se ve a través del modelo cuando hay elementos delante. Por defecto `True`. |
+
+> De momento solo la API conoce la multilínea: el front todavía no la pinta ni la edita.
 
 ### `ApplicationParameter` (implementado: `Cliso.API/app/domain/models/application_parameter.py`)
 
@@ -647,7 +670,7 @@ Son enumerados de texto (`StrEnum`), cada uno en su fichero de `Cliso.API/app/do
 | `UserRole` | `ADMIN`, `OPERATOR`, `VIEWER` | Rol de un usuario; se guarda como texto en `user.role`. Hay solo tres, para que los permisos sean sencillos. `ADMIN` ve y gestiona todo (modelos, usuarios, parámetros de la aplicación...); `OPERATOR` consulta, crea y modifica los modelos BIM (no los borra) y gestiona sus propias visualizaciones, pero no gestiona usuarios ni parámetros; `VIEWER` solo consulta los modelos BIM y ve las visualizaciones públicas y las suyas. Los permisos de cada rol los aplica la API (ver «Servicio de permisos»). |
 | `Permission` | `USERS_MANAGE`, `APPLICATION_PARAMETERS_EDIT`, `BIM_MODELS_READ`, `BIM_MODELS_EDIT`, `BIM_MODELS_DELETE`, `VISUALIZATIONS_VIEW_ANY`, `VISUALIZATIONS_CREATE`, `VISUALIZATIONS_EDIT_OWN`, `VISUALIZATIONS_EDIT_ANY`, `VISUALIZATIONS_DELETE_OWN`, `VISUALIZATIONS_DELETE_ANY` | Permiso para hacer una operación en la aplicación. No se guarda en la base de datos: qué permisos tiene cada rol lo dice la matriz de `PermissionService`. Los que acaban en `_OWN` valen para lo propio y los que acaban en `_ANY`, para lo de otros usuarios. |
 | `PasswordRequirement` | `MIN_LENGTH`, `UPPERCASE`, `LOWERCASE`, `DIGIT`, `SYMBOL` | Requisito mínimo que debe cumplir una contraseña. Su valor es el código que recibe el cliente cuando la contraseña se rechaza, para que el front ponga el texto en cada idioma. |
-| `VisualizationPieceType` | `MARKER` | Tipo de una pieza de visualización. Decide a qué clase de pieza se deserializa su JSON. Se guarda dentro del propio JSON de la pieza, no en una columna. |
+| `VisualizationPieceType` | `MARKER`, `POLYLINE` | Tipo de una pieza de visualización. Decide a qué clase de pieza se deserializa su JSON. Se guarda dentro del propio JSON de la pieza, no en una columna. |
 
 > Los `id` son `int` en Python (sin límite de tamaño); el tipo `long` (64 bits, `BIGINT`) se aplica en la
 > base de datos. La unicidad de `nick` la garantiza un `UNIQUE` en la base de datos (`UserAlreadyExistsError`).
@@ -679,7 +702,7 @@ marca en cursiva gris las columnas que admiten `NULL`.
 | `user` | Usuarios, con su rol (`role`: `ADMIN`, `OPERATOR` o `VIEWER`). |
 | `bim_model` | Modelos BIM y el fichero asociado. |
 | `visualization` | Visualización de un usuario (`user_id`) sobre un modelo (`bim_model_id`). |
-| `visualization_piece` | Piezas de una visualización (hoy, marcadores; después colores, cámaras...), en JSON. |
+| `visualization_piece` | Piezas de una visualización (hoy, marcadores y multilíneas; después colores, cámaras...), en JSON. |
 | `application_parameter` | Parámetros propios de la aplicación, editables en caliente. |
 
 Decisiones de diseño (para la memoria):
@@ -704,7 +727,8 @@ Decisiones de diseño (para la memoria):
   al crear el modelo, aunque todavía no tenga fichero.
 - `visualization_piece.content` es un JSON con la estructura de la pieza (por ejemplo, un marcador:
   `{"type": "MARKER", "x": 0.0, "y": 0.0, "z": 0.0, "color": "#FF0000", "title": "Entrada", "icon": "PIN", ...}`, con
-  los campos de la tabla de `BIMModelVisualizationMarkerPiece`); el tipo va dentro del JSON y no es una columna. Como los
+  los campos de la tabla de `BIMModelVisualizationMarkerPiece`; una multilínea guarda `"type": "POLYLINE"` y su lista
+  `points`, de objetos `{"x", "y", "z"}`); el tipo va dentro del JSON y no es una columna. Como los
   campos viven en el JSON, añadir uno nuevo no cambia el esquema: al leer, lo que falta en una pieza guardada antes toma su
   valor por defecto (solo `x`, `y`, `z` y `color` son obligatorios) y lo que sí está se valida (listas permitidas,
   rangos y color), con un error claro si no es válido. Al leer, el JSON se deserializa en la clase de dominio que indica su tipo antes de llegar al front; el
@@ -748,7 +772,7 @@ Cliso.API/app/
 ├── initializer/                  # DatabaseInitializer (prepara la base de datos al arrancar), DemoData (usuarios y modelos demo) y DemoVisualizationData (visualizaciones demo), como objetos de dominio
 │
 ├── domain/                       # NÚCLEO: conceptos del negocio, sin dependencias externas
-│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement y VisualizationPieceType
+│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, BIMModelPoint, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement y VisualizationPieceType
 │   └── wrappers/                 #   Objetos de dominio con datos calculados (BIMModelWrapper)
 │
 ├── application/                  # NÚCLEO: casos de uso y puertos
@@ -877,6 +901,28 @@ puede alcanzar desde otros equipos de la red.
 
 El detalle de uso está en `Cliso.Docker/README.md`.
 
+### Instalación con imágenes (Release, `Cliso.Installer`)
+
+Para instalar Cliso en otros equipos sin el código ni internet. `Cliso.Installer\build-release.bat [versión]` construye
+las imágenes con `Cliso.Docker` y genera la carpeta `Cliso.Installer\Release\` (no se sube a git) con una imagen por rol
+(`cliso-ui.tar`, `cliso-api.tar` y `cliso-db.tar`, esta última la de MySQL oficial), `docker-compose.yml`,
+`nginx.conf.template`, `cliso.env.example`, `install.bat`, `install.sh`, `version.env` y `manifest.json`. Se copia la
+carpeta al equipo de destino (con Docker Compose 2.23.1 o superior) y se ejecuta `install.bat` (Windows) o
+`sh install.sh` (Linux), que carga las imágenes, genera `cliso.env` y arranca lo que toque. Los roles (web, API, base de
+datos) pueden ir en el mismo equipo o en equipos distintos:
+
+| Caso | Orden |
+|---|---|
+| Todo en un equipo | `install.bat todo-sqlite` o `install.bat todo-mysql` |
+| Web y API separadas (SQLite) | `install.bat api-sqlite --bind IP-API --web IP-WEB` y `install.bat web --api IP-API:8000` |
+| Web, API (MySQL) y base de datos separadas | `install.bat db --bind IP-DB`, `install.bat api-mysql --bind IP-API --web IP-WEB --mysql IP-DB --password CONTRASEÑA` y `install.bat web --api IP-API:8000` |
+
+Sin `--real` la base de datos es la demo (se rehace en cada arranque); con ella, la real, que se conserva.
+`run-release.bat <acción>` (y el panel de Cliso) controla en local los servicios del Release con valores de desarrollo.
+Limitaciones: las imágenes son de una sola arquitectura de CPU (la del equipo que las genera) y la comunicación entre
+equipos va en HTTP sin cifrar. Los pasos detallados están en
+[`Documentation/Deploy/[Guía] Cliso - Instalación rápida de imágenes.md`](<Documentation/Deploy/[Guía] Cliso - Instalación rápida de imágenes.md>).
+
 ## Configuración y modo demo
 
 Al arrancar, `StartupParametersManager.load()` lee `Cliso.API/settings.json` (o el fichero indicado en la variable de
@@ -972,7 +1018,7 @@ los parámetros de arranque, y se llama a `DatabaseInitializer` (`app/initialize
   `OPERATOR`) y `viewer` (rol `VIEWER`), cuya contraseña es su propio nick, y trece visualizaciones repartidas entre
   `admin` y los dos operadores (cada modelo tiene al menos tres; unas públicas y otras privadas, con marcadores libres y
   anclados y con las distintas opciones de aspecto y comportamiento, para probar el editor y el visor). Los anclajes y
-  las coordenadas de los marcadores demo dependen de los identificadores de los elementos de esos IFC: si se cambia
+  las coordenadas de los marcadores demo (y los puntos de la multilínea «Ruta de acceso» de la casa de muestra) dependen de los identificadores de los elementos de esos IFC: si se cambia
   un fichero, hay que revisarlos. Estos usuarios iniciales no pasan por las reglas de contraseña del servicio.
 - Si algo falla después de crearla, **la borra**, para no dejar una base de datos a medias que el siguiente arranque
   daría por buena. Aparte de la demo, que se rehace a propósito, el arranque solo borra una base de datos que acaba de
@@ -1223,7 +1269,8 @@ mano) y `BIMModelRepositoryBase` (para comprobar que existe el modelo de una vis
 servicio a `VisualizationRouter.create(service, auth_service)`. Todos los endpoints exigen una sesión válida
 (`SessionDependency`, como el resto de routers) y el servicio actúa en nombre de su usuario. El servicio trabaja con
 objetos de dominio `Visualization`; `VisualizationMapper` y `VisualizationPieceMapper` los convierten en
-`VisualizationDto` y `BIMModelVisualizationMarkerPieceDto`.
+`VisualizationDto` y el DTO de cada tipo de pieza (`BIMModelVisualizationMarkerPieceDto` o
+`BIMModelVisualizationPolylinePieceDto`).
 
 | Endpoint | Qué hace | Respuestas |
 |---|---|---|
@@ -1246,8 +1293,12 @@ Notas de diseño:
   visualización no las borra); si es una lista, **sustituye a todas** las guardadas, en ese orden (`[]` las borra).
   Las piezas se guardan en una sola transacción junto con la visualización, así que un fallo a medias no deja la
   visualización sin piezas. Como se reinsertan, sus `id` cambian en cada guardado de la lista.
-- **Tipo de pieza:** de momento solo `MARKER` (`BIMModelVisualizationMarkerPieceDto`, con los campos de la tabla de
-  `BIMModelVisualizationMarkerPiece`). Un tipo desconocido en la entrada responde 400. El DTO valida cada campo de
+- **Tipo de pieza:** `MARKER` (`BIMModelVisualizationMarkerPieceDto`, con los campos de la tabla de
+  `BIMModelVisualizationMarkerPiece`) y `POLYLINE` (`BIMModelVisualizationPolylinePieceDto`). El campo `type` es
+  **obligatorio** en cada pieza y decide qué DTO la valida (unión discriminada de Pydantic, que OpenAPI publica como
+  `oneOf`). Un tipo desconocido o ausente en la entrada responde 400. La multilínea exige de 2 a 500 `points` con
+  coordenadas finitas, `color` `#RRGGBB`, `opacity` de 0 a 1, `width` mayor que 0 y hasta 10 y `title` de hasta 100
+  caracteres. El DTO del marcador valida cada campo de
   entrada: listas cerradas (`icon`, `link_target` y `title_position`), rangos (`opacity` de 0 a 1, `size` mayor que 0
   y hasta 10, `anchor_id` mayor o igual que 0), longitudes máximas, los colores del marcador y de su título
   (`color` y `text_color`, ambos `#RRGGBB`) y el enlace (solo `http://` o `https://` con algo detrás, o vacío); lo que

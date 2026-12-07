@@ -12,9 +12,17 @@ from app.application.exceptions import (
 	VisualizationValidationError,
 );
 from app.application.use_cases import PermissionService, VisualizationService;
-from app.domain.models import BIMModelVisualizationMarkerPiece, Session, UserRole, Visualization, VisualizationPiece;
+from app.domain.models import (
+	BIMModelPoint,
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	Session,
+	UserRole,
+	Visualization,
+	VisualizationPiece,
+);
 from app.logger import Logger, LogLevel;
-from tests.builders import BIMModelBuilder, MarkerPieceBuilder, SessionBuilder, VisualizationBuilder;
+from tests.builders import BIMModelBuilder, MarkerPieceBuilder, PolylinePieceBuilder, SessionBuilder, VisualizationBuilder;
 from tests.fakes import FakeBIMModelRepository, FakeVisualizationRepository;
 
 
@@ -294,6 +302,28 @@ class TestVisualizationService(unittest.TestCase):
 		):
 			with self.assertRaises(VisualizationValidationError):
 				self.service.add_visualization(session, self._new_visualization(pieces=[bad_piece]));
+
+	def test_add_visualization_non_finite_polyline_point(self) -> None:
+		"""NaN e infinito en cualquier coordenada de un punto de una multilínea se rechazan."""
+		session = self._session(UserRole.OPERATOR, 3);
+		for bad_point in (
+			BIMModelPoint(x=float("nan"), y=0.0, z=0.0),
+			BIMModelPoint(x=0.0, y=float("inf"), z=0.0),
+			BIMModelPoint(x=0.0, y=0.0, z=float("-inf")),
+		):
+			polyline = PolylinePieceBuilder.build(points=[BIMModelPoint(x=0.0, y=0.0, z=0.0), bad_point]);
+			with self.assertRaises(VisualizationValidationError):
+				self.service.add_visualization(session, self._new_visualization(pieces=[polyline]));
+
+	def test_add_visualization_with_a_valid_polyline_is_saved(self) -> None:
+		"""Una multilínea con puntos finitos se acepta y se guarda."""
+		session = self._session(UserRole.OPERATOR, 3);
+
+		saved = self.service.add_visualization(session, self._new_visualization(pieces=[PolylinePieceBuilder.build()]));
+
+		assert saved.pieces is not None;
+		self.assertEqual(1, len(saved.pieces));
+		self.assertIsInstance(saved.pieces[0], BIMModelVisualizationPolylinePiece);
 
 	def test_add_visualization_non_finite_piece_is_not_saved(self) -> None:
 		"""Si la validación falla no se guarda nada."""

@@ -4,6 +4,7 @@ import { Visualization } from 'src/app/shared/models/visualization/visualization
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { VisualizationPieceMapper } from 'src/app/shared/utils/mappers/visualizationPieceMapper.utils';
+import { VisualizationPieceTypes } from 'src/app/shared/utils/visualization/visualizationPieceTypes.utils';
 
 /** Convierte, campo a campo, entre la visualización del front y la que envía y recibe el API. */
 export class VisualizationMapper {
@@ -47,7 +48,10 @@ export class VisualizationMapper {
 		let pieces: VisualizationPiece[] | null = null;
 
 		if (!CheckUtils.IsNull(dto.pieces)) {
-			pieces = dto.pieces.map((piece: VisualizationPieceDto): VisualizationPiece => VisualizationPieceMapper.ToModel(piece));
+			// Una pieza de un tipo que el front aún no conoce se salta (TryGet avisa por consola): no impide ver las demás
+			pieces = dto.pieces
+				.filter((piece: VisualizationPieceDto): boolean => VisualizationPieceTypes.TryGet(piece.type).Success)
+				.map((piece: VisualizationPieceDto): VisualizationPiece => VisualizationPieceMapper.ToModel(piece));
 		} else {
 			// El API no ha enviado las piezas (no se pidieron)
 		}

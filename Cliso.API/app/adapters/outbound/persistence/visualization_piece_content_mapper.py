@@ -1,7 +1,13 @@
 import json;
 from typing import ClassVar, cast;
 
-from app.domain.models import BIMModelVisualizationMarkerPiece, VisualizationPiece, VisualizationPieceType;
+from app.domain.models import (
+	BIMModelPoint,
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	VisualizationPiece,
+	VisualizationPieceType,
+);
 
 
 class VisualizationPieceContentMapper:
@@ -12,7 +18,7 @@ class VisualizationPieceContentMapper:
 	"""
 
 	# TODO: revisar dónde vive esta clase. Está en la raíz de `persistence/`, que las directrices reservan a las clases
-	# `*Base`, porque la comparten SQLite y MySQL. Al añadir más tipos de pieza dejará de ser un `if` y habrá que repensarla.
+	# `*Base`, porque la comparten SQLite y MySQL. Con dos tipos de pieza basta un `if/elif`, pero al añadir más habrá que repensarla.
 
 	# region PRIVATE CONSTANTS
 
@@ -42,28 +48,39 @@ class VisualizationPieceContentMapper:
 		Raises:
 			ValueError: Si el tipo de la pieza no está soportado.
 		"""
-		if not isinstance(piece, BIMModelVisualizationMarkerPiece):
-			raise ValueError(f"Tipo de pieza no soportado: '{piece.type}'");
-
 		data: dict[str, object] = {};
-		data["type"] = piece.type.value;
-		data["x"] = piece.x;
-		data["y"] = piece.y;
-		data["z"] = piece.z;
-		data["color"] = piece.color;
-		data["anchor_id"] = piece.anchor_id;
-		data["description"] = piece.description;
-		data["dim_when_idle"] = piece.dim_when_idle;
-		data["highlight_on_select"] = piece.highlight_on_select;
-		data["icon"] = piece.icon;
-		data["link"] = piece.link;
-		data["link_target"] = piece.link_target;
-		data["opacity"] = piece.opacity;
-		data["size"] = piece.size;
-		data["text_color"] = piece.text_color;
-		data["title"] = piece.title;
-		data["title_position"] = piece.title_position;
-		data["visible_through_model"] = piece.visible_through_model;
+		if isinstance(piece, BIMModelVisualizationMarkerPiece):
+			data["type"] = piece.type.value;
+			data["x"] = piece.x;
+			data["y"] = piece.y;
+			data["z"] = piece.z;
+			data["color"] = piece.color;
+			data["anchor_id"] = piece.anchor_id;
+			data["description"] = piece.description;
+			data["dim_when_idle"] = piece.dim_when_idle;
+			data["highlight_on_select"] = piece.highlight_on_select;
+			data["icon"] = piece.icon;
+			data["link"] = piece.link;
+			data["link_target"] = piece.link_target;
+			data["opacity"] = piece.opacity;
+			data["size"] = piece.size;
+			data["text_color"] = piece.text_color;
+			data["title"] = piece.title;
+			data["title_position"] = piece.title_position;
+			data["visible_through_model"] = piece.visible_through_model;
+		elif isinstance(piece, BIMModelVisualizationPolylinePiece):
+			points: list[dict[str, float]] = [];
+			for point in piece.points:
+				points.append({"x": point.x, "y": point.y, "z": point.z});
+			data["type"] = piece.type.value;
+			data["points"] = points;
+			data["color"] = piece.color;
+			data["opacity"] = piece.opacity;
+			data["title"] = piece.title;
+			data["visible_through_model"] = piece.visible_through_model;
+			data["width"] = piece.width;
+		else:
+			raise ValueError(f"Tipo de pieza no soportado: '{piece.type}'");
 		return json.dumps(data);
 
 	@staticmethod
@@ -86,9 +103,77 @@ class VisualizationPieceContentMapper:
 		data = cast(dict[str, object], parsed);
 
 		piece_type = VisualizationPieceContentMapper._read_text(piece_id, data, "type");
-		if piece_type != VisualizationPieceType.MARKER.value:
+		result: VisualizationPiece;
+		if piece_type == VisualizationPieceType.MARKER.value:
+			result = VisualizationPieceContentMapper._to_marker(piece_id, data);
+		elif piece_type == VisualizationPieceType.POLYLINE.value:
+			result = VisualizationPieceContentMapper._to_polyline(piece_id, data);
+		else:
 			raise ValueError(f"Tipo de pieza no soportado en la pieza {piece_id}: '{piece_type}'");
+		return result;
 
+	# endregion PUBLIC STATIC METHODS
+
+	# region PRIVATE STATIC METHODS
+
+	@staticmethod
+	def _to_polyline(piece_id: int, data: dict[str, object]) -> BIMModelVisualizationPolylinePiece:
+		"""Construye una multilínea con los datos de su JSON.
+
+		Args:
+			piece_id: Identificador de la pieza (el de su fila).
+			data: JSON de la pieza ya convertido en diccionario.
+
+		Returns:
+			La multilínea.
+
+		Raises:
+			ValueError: Si falta algún dato, alguno no es válido o tiene menos de dos puntos.
+		"""
+		raw_points = data.get("points");
+		if not isinstance(raw_points, list):
+			raise ValueError(f"El dato 'points' de la pieza {piece_id} falta o no es una lista");
+		items = cast(list[object], raw_points);
+		if len(items) < 2:
+			raise ValueError(f"El dato 'points' de la pieza {piece_id} debe tener al menos dos puntos");
+
+		points: list[BIMModelPoint] = [];
+		for item in items:
+			if not isinstance(item, dict):
+				raise ValueError(f"Un punto de la pieza {piece_id} no es un objeto JSON");
+			point_data = cast(dict[str, object], item);
+			points.append(
+				BIMModelPoint(
+					x=VisualizationPieceContentMapper._read_number(piece_id, point_data, "x"),
+					y=VisualizationPieceContentMapper._read_number(piece_id, point_data, "y"),
+					z=VisualizationPieceContentMapper._read_number(piece_id, point_data, "z"),
+				)
+			);
+
+		return BIMModelVisualizationPolylinePiece(
+			id=piece_id,
+			points=points,
+			color=VisualizationPieceContentMapper._read_color(piece_id, data, "color"),
+			opacity=VisualizationPieceContentMapper._read_range(piece_id, data, "opacity", 1.0, 0.0, 1.0, True),
+			title=VisualizationPieceContentMapper._read_text(piece_id, data, "title", ""),
+			visible_through_model=VisualizationPieceContentMapper._read_bool(piece_id, data, "visible_through_model", True),
+			width=VisualizationPieceContentMapper._read_range(piece_id, data, "width", 1.0, 0.0, 10.0, False),
+		);
+
+	@staticmethod
+	def _to_marker(piece_id: int, data: dict[str, object]) -> BIMModelVisualizationMarkerPiece:
+		"""Construye un marcador con los datos de su JSON.
+
+		Args:
+			piece_id: Identificador de la pieza (el de su fila).
+			data: JSON de la pieza ya convertido en diccionario.
+
+		Returns:
+			El marcador.
+
+		Raises:
+			ValueError: Si falta algún dato obligatorio o alguno no es válido.
+		"""
 		return BIMModelVisualizationMarkerPiece(
 			id=piece_id,
 			x=VisualizationPieceContentMapper._read_number(piece_id, data, "x"),
@@ -113,10 +198,6 @@ class VisualizationPieceContentMapper:
 			),
 			visible_through_model=VisualizationPieceContentMapper._read_bool(piece_id, data, "visible_through_model", True),
 		);
-
-	# endregion PUBLIC STATIC METHODS
-
-	# region PRIVATE STATIC METHODS
 
 	@staticmethod
 	def _read_bool(piece_id: int, data: dict[str, object], key: str, default: bool | None = None) -> bool:

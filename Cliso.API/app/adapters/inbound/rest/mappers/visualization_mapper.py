@@ -1,4 +1,8 @@
-from app.adapters.inbound.rest import BIMModelVisualizationMarkerPieceDto, VisualizationDto;
+from app.adapters.inbound.rest import (
+	BIMModelVisualizationMarkerPieceDto,
+	BIMModelVisualizationPolylinePieceDto,
+	VisualizationDto,
+);
 from app.adapters.inbound.rest.mappers.visualization_piece_mapper import VisualizationPieceMapper;
 from app.domain.models import Visualization, VisualizationPiece;
 
@@ -21,7 +25,7 @@ class VisualizationMapper:
 		Returns:
 			El DTO de la visualización.
 		"""
-		pieces: list[BIMModelVisualizationMarkerPieceDto] | None = None;
+		pieces: list[BIMModelVisualizationMarkerPieceDto | BIMModelVisualizationPolylinePieceDto] | None = None;
 		if visualization.pieces is not None:
 			pieces = [VisualizationPieceMapper.to_dto(piece) for piece in visualization.pieces];
 		return VisualizationDto(

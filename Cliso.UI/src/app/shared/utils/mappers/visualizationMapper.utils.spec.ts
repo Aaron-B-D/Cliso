@@ -167,7 +167,7 @@ describe('VisualizationMapper', () => {
 			expect(VisualizationMapper.ToModel(dto).Pieces).toEqual([]);
 		});
 
-		it('una pieza de tipo desconocido hace fallar la conversión entera', () => {
+		it('una pieza de tipo desconocido se salta y avisa, sin impedir cargar las demás', () => {
 			const dto: VisualizationDto = {
 				id: 1,
 				user_id: 1,
@@ -176,10 +176,14 @@ describe('VisualizationMapper', () => {
 				description: '',
 				observations: '',
 				is_public: false,
-				pieces: [{ id: 1, type: 'NO_EXISTE' }]
+				pieces: [createMarkerDto(1), { id: 2, type: 'NO_EXISTE' }, createMarkerDto(3)]
 			};
+			const visualization: Visualization = VisualizationMapper.ToModel(dto);
 
-			expect((): Visualization => VisualizationMapper.ToModel(dto)).toThrowError();
+			expect(visualization.Pieces?.length).toBe(2);
+			expect(visualization.Pieces?.[0].Id).toBe(1);
+			expect(visualization.Pieces?.[1].Id).toBe(3);
+			expect(console.warn).toHaveBeenCalledTimes(1);
 		});
 	});
 });

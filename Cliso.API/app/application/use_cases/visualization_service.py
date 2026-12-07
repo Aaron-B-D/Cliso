@@ -4,7 +4,14 @@ from typing import ClassVar;
 from app.application.exceptions import VisualizationNotFoundError, VisualizationValidationError;
 from app.application.ports.inbound import PermissionServiceBase, VisualizationServiceBase;
 from app.application.ports.outbound import BIMModelRepositoryBase, VisualizationRepositoryBase;
-from app.domain.models import BIMModelVisualizationMarkerPiece, Permission, Session, Visualization, VisualizationPiece;
+from app.domain.models import (
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	Permission,
+	Session,
+	Visualization,
+	VisualizationPiece,
+);
 from app.logger import Logger;
 
 
@@ -268,6 +275,15 @@ class VisualizationService(VisualizationServiceBase):
 						raise VisualizationValidationError(
 							f"Las coordenadas de la pieza {number} deben ser números finitos (sin NaN ni infinito)"
 						);
+				elif isinstance(piece, BIMModelVisualizationPolylinePiece):
+					for point in piece.points:
+						if not (isfinite(point.x) and isfinite(point.y) and isfinite(point.z)):
+							raise VisualizationValidationError(
+								f"Las coordenadas de los puntos de la pieza {number} deben ser números finitos (sin NaN ni infinito)"
+							);
+				else:
+					# Otro tipo de pieza: no hay coordenadas que comprobar.
+					pass;
 		else:
 			# No se envían piezas: no hay nada que comprobar.
 			pass;

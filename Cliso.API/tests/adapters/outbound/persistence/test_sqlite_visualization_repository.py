@@ -2,8 +2,13 @@ import unittest;
 
 from app.adapters.outbound.persistence import SQLiteBIMModelRepository, SQLiteUserRepository, SQLiteVisualizationRepository;
 from app.application.exceptions import PersistenceError, VisualizationNotFoundError;
-from app.domain.models import BIMModelVisualizationMarkerPiece, Visualization;
-from tests.builders import BIMModelBuilder, MarkerPieceBuilder, UserBuilder, VisualizationBuilder;
+from app.domain.models import (
+	BIMModelPoint,
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	Visualization,
+);
+from tests.builders import BIMModelBuilder, MarkerPieceBuilder, PolylinePieceBuilder, UserBuilder, VisualizationBuilder;
 from tests.helpers import TemporarySqliteDatabase;
 
 
@@ -57,6 +62,29 @@ class TestSQLiteVisualizationRepository(unittest.TestCase):
 		self.assertEqual(added.pieces[0].id, first.id);
 		self.assertEqual(1.5, first.x);
 		self.assertEqual("#00FF00", first.color);
+
+	def test_add_saves_a_polyline_mixed_with_markers_and_keeps_the_order(self) -> None:
+		"""Una multilínea se guarda junto a marcadores y se recupera igual, con sus puntos y el orden de añadido."""
+		points = [BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0), BIMModelPoint(x=7.0, y=8.0, z=9.0)];
+		visualization = VisualizationBuilder.build(
+			user_id=self._user_a_id,
+			bim_model_id=self._model_a_id,
+			name="Mezcla",
+			pieces=[MarkerPieceBuilder.build(x=1.5), PolylinePieceBuilder.build(points=points, color="#00FF00")],
+		);
+
+		added = self._repository.add(visualization);
+
+		assert added.id is not None;
+		read = self._repository.get_by_id(added.id, 1);
+		assert read.pieces is not None;
+		self.assertEqual(2, len(read.pieces));
+		self.assertIsInstance(read.pieces[0], BIMModelVisualizationMarkerPiece);
+		line = read.pieces[1];
+		assert isinstance(line, BIMModelVisualizationPolylinePiece);
+		self.assertIsNotNone(line.id);
+		self.assertEqual(points, line.points);
+		self.assertEqual("#00FF00", line.color);
 
 	def test_add_without_pieces_saves_none(self) -> None:
 		"""Con `pieces` a None, `add` no guarda piezas: con `depth` 1 la lista queda vacía."""

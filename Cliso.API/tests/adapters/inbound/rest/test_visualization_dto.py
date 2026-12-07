@@ -2,7 +2,7 @@ import unittest;
 
 from pydantic import ValidationError;
 
-from app.adapters.inbound.rest import VisualizationDto;
+from app.adapters.inbound.rest import BIMModelVisualizationMarkerPieceDto, VisualizationDto;
 
 
 class TestVisualizationDto(unittest.TestCase):
@@ -44,13 +44,15 @@ class TestVisualizationDto(unittest.TestCase):
 	def test_pieces_are_validated(self) -> None:
 		"""Una lista de piezas válidas se convierte en DTOs de pieza."""
 		dto = VisualizationDto.model_validate(
-			{"bim_model_id": 1, "name": "V", "pieces": [{"x": 1, "y": 2, "z": 3}]}
+			{"bim_model_id": 1, "name": "V", "pieces": [{"type": "MARKER", "x": 1, "y": 2, "z": 3}]}
 		);
 
 		self.assertIsNotNone(dto.pieces);
 		if dto.pieces is not None:
 			self.assertEqual(1, len(dto.pieces));
-			self.assertEqual(3.0, dto.pieces[0].z);
+			piece = dto.pieces[0];
+			assert isinstance(piece, BIMModelVisualizationMarkerPieceDto);
+			self.assertEqual(3.0, piece.z);
 		else:
 			self.fail("El DTO no lleva piezas");
 
@@ -63,7 +65,7 @@ class TestVisualizationDto(unittest.TestCase):
 	def test_invalid_piece_is_rejected(self) -> None:
 		"""Una pieza a la que le falta una coordenada hace fallar toda la validación."""
 		with self.assertRaises(ValidationError):
-			VisualizationDto.model_validate({"bim_model_id": 1, "name": "V", "pieces": [{"x": 1, "y": 2}]});
+			VisualizationDto.model_validate({"bim_model_id": 1, "name": "V", "pieces": [{"type": "MARKER", "x": 1, "y": 2}]});
 
 	def test_extra_fields_are_ignored(self) -> None:
 		"""Los campos desconocidos se ignoran."""

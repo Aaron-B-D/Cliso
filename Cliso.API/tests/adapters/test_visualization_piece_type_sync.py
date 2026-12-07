@@ -7,10 +7,16 @@ from typing import ClassVar;
 from pydantic import BaseModel;
 
 import app.adapters.inbound.rest as rest_namespace;
-from app.adapters.inbound.rest import VisualizationPieceMapper;
-from app.adapters.outbound.persistence import VisualizationPieceContentMapper;
+from app.adapters.inbound.rest import VisualizationDto, VisualizationPieceMapper;
+from app.adapters.outbound.persistence import (
+	SQLiteBIMModelRepository,
+	SQLiteUserRepository,
+	SQLiteVisualizationRepository,
+	VisualizationPieceContentMapper,
+);
 from app.domain.models import VisualizationPiece, VisualizationPieceType;
-from tests.builders import MarkerPieceBuilder;
+from tests.builders import BIMModelBuilder, MarkerPieceBuilder, PolylinePieceBuilder, UserBuilder, VisualizationBuilder;
+from tests.helpers import TemporarySqliteDatabase;
 
 
 class TestVisualizationPieceTypeSync(unittest.TestCase):
@@ -24,8 +30,15 @@ class TestVisualizationPieceTypeSync(unittest.TestCase):
 
 	_PIECE_BUILDERS: ClassVar[dict[VisualizationPieceType, Callable[[], VisualizationPiece]]] = {
 		VisualizationPieceType.MARKER: MarkerPieceBuilder.build,
+		VisualizationPieceType.POLYLINE: PolylinePieceBuilder.build,
 	};
 	"""Builder de `tests/builders` que crea una pieza de ejemplo de cada tipo. Al añadir un tipo hay que añadir su builder."""
+
+	_FULL_PIECE_BUILDERS: ClassVar[dict[VisualizationPieceType, Callable[[], VisualizationPiece]]] = {
+		VisualizationPieceType.MARKER: MarkerPieceBuilder.build_full,
+		VisualizationPieceType.POLYLINE: PolylinePieceBuilder.build_full,
+	};
+	"""Builder que crea una pieza de cada tipo con todos sus datos distintos del valor por defecto. Al añadir un tipo hay que añadir el suyo."""
 
 	# endregion PRIVATE CONSTANTS
 
@@ -81,9 +94,104 @@ class TestVisualizationPieceTypeSync(unittest.TestCase):
 
 			self.assertEqual(piece_type, result.type);
 
+	def test_every_piece_type_has_a_full_builder_that_changes_every_default(self) -> None:
+		"""Cada tipo tiene un builder completo que da a cada campo con valor por defecto un valor distinto.
+
+		Sin esto, un mapper que olvidara copiar un campo pasaría las pruebas de ida y vuelta, porque el valor por defecto
+		coincidiría al volver.
+		"""
+		for piece_type in VisualizationPieceType:
+			self.assertIn(piece_type, self._FULL_PIECE_BUILDERS, f"Falta el builder completo de '{piece_type.value}'");
+
+			full = self._FULL_PIECE_BUILDERS[piece_type]();
+
+			self.assertEqual(piece_type, full.type);
+			for field in dataclasses.fields(full):
+				has_default = field.default is not dataclasses.MISSING or field.default_factory is not dataclasses.MISSING;
+				if field.name not in ("id", "type") and has_default:
+					default_value = field.default;
+					if field.default_factory is not dataclasses.MISSING:
+						default_value = field.default_factory();
+					else:
+						# El valor por defecto es una constante: ya está en `default_value`.
+						pass;
+					self.assertNotEqual(
+						default_value,
+						getattr(full, field.name),
+						f"El builder completo de '{piece_type.value}' deja el campo '{field.name}' con su valor por defecto",
+					);
+				else:
+					# El `id` y el `type` no se comparan, y un campo sin valor por defecto siempre se indica.
+					pass;
+
+	def test_every_piece_type_keeps_all_its_data_through_the_rest_mapper(self) -> None:
+		"""Pieza -> DTO -> pieza devuelve una pieza igual a la original, con todos los datos de cada tipo."""
+		for piece_type in VisualizationPieceType:
+			piece = self._build_full_piece(piece_type);
+
+			result = VisualizationPieceMapper.to_domain(VisualizationPieceMapper.to_dto(piece));
+
+			self.assertEqual(piece, result, f"El mapper REST pierde datos del tipo '{piece_type.value}'");
+
+	def test_every_piece_type_keeps_all_its_data_through_the_stored_content(self) -> None:
+		"""Pieza -> JSON guardado -> pieza devuelve una pieza igual a la original (con el `id` de la fila), con todos los datos de cada tipo."""
+		for piece_type in VisualizationPieceType:
+			piece = self._build_full_piece(piece_type);
+
+			result = VisualizationPieceContentMapper.to_piece(7, VisualizationPieceContentMapper.to_content(piece));
+
+			self.assertEqual(dataclasses.replace(piece, id=7), result, f"El contenido guardado pierde datos del tipo '{piece_type.value}'");
+
+	def test_every_piece_type_is_accepted_by_the_visualization_dto(self) -> None:
+		"""Un DTO de cada tipo, tal y como se serializa, se valida dentro de una visualización y vuelve a ser un DTO del mismo tipo."""
+		for piece_type in VisualizationPieceType:
+			dto = VisualizationPieceMapper.to_dto(self._build_full_piece(piece_type));
+
+			visualization = VisualizationDto.model_validate(
+				{"bim_model_id": 1, "name": "V", "pieces": [dto.model_dump()]}
+			);
+
+			assert visualization.pieces is not None;
+			self.assertEqual(dto, visualization.pieces[0], f"VisualizationDto no admite el tipo '{piece_type.value}'");
+
+	def test_every_piece_type_is_saved_and_read_back_by_the_sqlite_repository(self) -> None:
+		"""Una visualización con una pieza de cada tipo se guarda en SQLite y se lee con las piezas iguales y en el mismo orden."""
+		database = TemporarySqliteDatabase();
+		database.create();
+		try:
+			user = SQLiteUserRepository(database.connect_provider()).add(UserBuilder.operator());
+			model = SQLiteBIMModelRepository(database.connect_provider()).add(BIMModelBuilder.build());
+			assert user.id is not None and model.id is not None;
+			repository = SQLiteVisualizationRepository(database.connect_provider());
+			pieces = [self._build_full_piece(piece_type) for piece_type in VisualizationPieceType];
+
+			added = repository.add(VisualizationBuilder.build(user_id=user.id, bim_model_id=model.id, pieces=pieces));
+
+			assert added.id is not None and added.pieces is not None;
+			read = repository.get_by_id(added.id, 1);
+			self.assertEqual(added.pieces, read.pieces);
+			self.assertEqual(len(VisualizationPieceType), len(read.pieces or []));
+		finally:
+			database.dispose();
+
 	# endregion PUBLIC METHODS
 
 	# region PRIVATE METHODS
+
+	def _build_full_piece(self, piece_type: VisualizationPieceType) -> VisualizationPiece:
+		"""Crea una pieza de un tipo con todos sus datos distintos del valor por defecto.
+
+		Args:
+			piece_type: Tipo de pieza.
+
+		Returns:
+			La pieza de ese tipo.
+		"""
+		builder = self._FULL_PIECE_BUILDERS.get(piece_type);
+		if builder is None:
+			self.fail(f"Falta el builder completo de '{piece_type.value}' en tests/builders (añádelo a _FULL_PIECE_BUILDERS)");
+
+		return builder();
 
 	def _find_domain_class(self, piece_type: VisualizationPieceType) -> type[VisualizationPiece] | None:
 		"""Busca la clase de dominio de un tipo de pieza.

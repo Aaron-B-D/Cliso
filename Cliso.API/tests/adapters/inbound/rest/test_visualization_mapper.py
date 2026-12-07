@@ -2,11 +2,12 @@ import unittest;
 
 from app.adapters.inbound.rest import (
 	BIMModelVisualizationMarkerPieceDto,
+	BIMModelVisualizationPolylinePieceDto,
 	VisualizationDto,
 	VisualizationMapper,
 );
-from app.domain.models import BIMModelVisualizationMarkerPiece;
-from tests.builders import MarkerPieceBuilder, VisualizationBuilder;
+from app.domain.models import BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece;
+from tests.builders import MarkerPieceBuilder, PolylinePieceBuilder, VisualizationBuilder;
 
 
 class TestVisualizationMapper(unittest.TestCase):
@@ -62,7 +63,11 @@ class TestVisualizationMapper(unittest.TestCase):
 		self.assertIsNotNone(dto.pieces);
 		if dto.pieces is not None:
 			self.assertEqual([1, 2], [piece.id for piece in dto.pieces]);
-			self.assertEqual([1.0, 2.0], [piece.x for piece in dto.pieces]);
+			first = dto.pieces[0];
+			second = dto.pieces[1];
+			assert isinstance(first, BIMModelVisualizationMarkerPieceDto);
+			assert isinstance(second, BIMModelVisualizationMarkerPieceDto);
+			self.assertEqual([1.0, 2.0], [first.x, second.x]);
 		else:
 			self.fail("El DTO no lleva piezas");
 
@@ -125,5 +130,22 @@ class TestVisualizationMapper(unittest.TestCase):
 				self.fail("La primera pieza no es un marcador");
 		else:
 			self.fail("La visualización no lleva piezas");
+
+	def test_pieces_of_both_types_keep_their_type_and_order_in_both_directions(self) -> None:
+		"""Marcadores y multilíneas mezclados se convierten a DTO y de vuelta conservando el tipo y el orden."""
+		visualization = VisualizationBuilder.build(
+			pieces=[MarkerPieceBuilder.build(id=1), PolylinePieceBuilder.build(id=2), MarkerPieceBuilder.build(id=3)]
+		);
+
+		dto = VisualizationMapper.to_dto(visualization);
+		result = VisualizationMapper.to_domain(dto, 1);
+
+		assert dto.pieces is not None and result.pieces is not None;
+		self.assertEqual(["MARKER", "POLYLINE", "MARKER"], [piece.type for piece in dto.pieces]);
+		self.assertIsInstance(dto.pieces[1], BIMModelVisualizationPolylinePieceDto);
+		self.assertEqual(
+			[BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, BIMModelVisualizationMarkerPiece],
+			[type(piece) for piece in result.pieces],
+		);
 
 	# endregion PUBLIC METHODS

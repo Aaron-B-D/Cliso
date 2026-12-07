@@ -3,7 +3,13 @@ import unittest;
 from math import isfinite;
 
 from app.application.use_cases import UserService;
-from app.domain.models import BIMModelVisualizationMarkerPiece, Visualization, VisualizationPieceType;
+from app.domain.models import (
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	Visualization,
+	VisualizationPiece,
+	VisualizationPieceType,
+);
 from app.initializer import DemoData, DemoVisualizationData;
 
 
@@ -39,10 +45,10 @@ class TestDemoVisualizationData(unittest.TestCase):
 			self.assertGreaterEqual(count, 3);
 
 	def test_get_visualizations_have_no_id(self) -> None:
-		"""Ninguna visualización ni pieza lleva `id` (sin guardar)."""
+		"""Ninguna visualización ni pieza (de ningún tipo) lleva `id` (sin guardar)."""
 		for visualization in self._visualizations:
 			self.assertIsNone(visualization.id);
-			for piece in self._get_pieces(visualization):
+			for piece in self._get_raw_pieces(visualization):
 				self.assertIsNone(piece.id);
 
 	def test_get_visualizations_use_only_the_received_users_and_models(self) -> None:
@@ -112,27 +118,55 @@ class TestDemoVisualizationData(unittest.TestCase):
 			self.assertEqual(first.name, second.name);
 			self.assertEqual(first.user_id, second.user_id);
 			self.assertEqual(first.bim_model_id, second.bim_model_id);
-			self.assertEqual(len(self._get_pieces(first)), len(self._get_pieces(second)));
+			self.assertEqual(len(self._get_raw_pieces(first)), len(self._get_raw_pieces(second)));
 
 	# endregion TESTS: VISUALIZATIONS
 
 	# region TESTS: PIECES
 
-	def test_get_visualizations_pieces_exist_and_are_markers(self) -> None:
-		"""Hay piezas, todas son marcadores, y como mucho una visualización por modelo se deja vacía a propósito."""
+	def test_get_visualizations_pieces_exist_and_are_of_a_known_type(self) -> None:
+		"""Hay piezas, todas son de un tipo conocido (marcador o multilínea), y como mucho una visualización por modelo se deja vacía a propósito."""
 		total = 0;
 		for model_id in self._model_ids.values():
 			of_model = [item for item in self._visualizations if item.bim_model_id == model_id];
-			with_pieces = [item for item in of_model if len(self._get_pieces(item)) > 0];
+			with_pieces = [item for item in of_model if len(self._get_raw_pieces(item)) > 0];
 
 			self.assertGreaterEqual(len(with_pieces), len(of_model) - 1);
 			self.assertGreater(len(with_pieces), 0);
 		for visualization in self._visualizations:
-			for piece in self._get_pieces(visualization):
+			for piece in self._get_raw_pieces(visualization):
 				total += 1;
-				self.assertIsInstance(piece, BIMModelVisualizationMarkerPiece);
-				self.assertEqual(VisualizationPieceType.MARKER, piece.type);
+				if isinstance(piece, BIMModelVisualizationMarkerPiece):
+					self.assertEqual(VisualizationPieceType.MARKER, piece.type);
+				elif isinstance(piece, BIMModelVisualizationPolylinePiece):
+					self.assertEqual(VisualizationPieceType.POLYLINE, piece.type);
+				else:
+					self.fail(f"La pieza demo es de una clase sin comprobar: {type(piece).__name__}");
 		self.assertGreater(total, 0);
+
+	def test_get_visualizations_has_at_least_one_piece_of_every_type(self) -> None:
+		"""Cada tipo de pieza aparece al menos una vez en los datos demo, para que la demostración los enseñe todos."""
+		used_types = {piece.type for visualization in self._visualizations for piece in self._get_raw_pieces(visualization)};
+
+		for piece_type in VisualizationPieceType:
+			self.assertIn(piece_type, used_types, f"Los datos demo no tienen ninguna pieza de tipo '{piece_type.value}'");
+
+	def test_get_visualizations_polylines_are_valid(self) -> None:
+		"""Cada multilínea demo tiene entre 2 y 500 puntos finitos, color `#RRGGBB`, opacidad en [0, 1], grosor en (0, 10] y título de hasta 100 caracteres."""
+		polylines = self._get_all_polylines();
+
+		self.assertGreater(len(polylines), 0);
+		for polyline in polylines:
+			self.assertGreaterEqual(len(polyline.points), 2);
+			self.assertLessEqual(len(polyline.points), 500);
+			for point in polyline.points:
+				self.assertTrue(isfinite(point.x) and isfinite(point.y) and isfinite(point.z));
+			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", polyline.color));
+			self.assertGreaterEqual(polyline.opacity, 0);
+			self.assertLessEqual(polyline.opacity, 1);
+			self.assertGreater(polyline.width, 0);
+			self.assertLessEqual(polyline.width, 10);
+			self.assertLessEqual(len(polyline.title), 100);
 
 	def test_get_visualizations_piece_coordinates_are_finite(self) -> None:
 		"""Ninguna coordenada ni valor numérico de una pieza es NaN ni infinito."""
@@ -212,24 +246,45 @@ class TestDemoVisualizationData(unittest.TestCase):
 
 	# region PRIVATE METHODS
 
-	def _get_pieces(self, visualization: Visualization) -> list[BIMModelVisualizationMarkerPiece]:
-		"""Devuelve las piezas de una visualización como marcadores (lista vacía si no tiene).
+	def _get_raw_pieces(self, visualization: Visualization) -> list[VisualizationPiece]:
+		"""Devuelve todas las piezas de una visualización, de cualquier tipo (lista vacía si no tiene).
 
 		Args:
 			visualization: Visualización de la que se leen las piezas.
 		"""
-		result: list[BIMModelVisualizationMarkerPiece] = [];
+		result: list[VisualizationPiece] = [];
 		if visualization.pieces is not None:
-			for piece in visualization.pieces:
-				self.assertIsInstance(piece, BIMModelVisualizationMarkerPiece);
-				if isinstance(piece, BIMModelVisualizationMarkerPiece):
-					result.append(piece);
-				else:
-					# Ya se ha avisado con la aserción de arriba.
-					pass;
+			result.extend(visualization.pieces);
 		else:
 			# Sin piezas cargadas: no hay nada que añadir.
 			pass;
+		return result;
+
+	def _get_pieces(self, visualization: Visualization) -> list[BIMModelVisualizationMarkerPiece]:
+		"""Devuelve los marcadores de una visualización (lista vacía si no tiene), sin las piezas de otros tipos.
+
+		Args:
+			visualization: Visualización de la que se leen los marcadores.
+		"""
+		result: list[BIMModelVisualizationMarkerPiece] = [];
+		for piece in self._get_raw_pieces(visualization):
+			if isinstance(piece, BIMModelVisualizationMarkerPiece):
+				result.append(piece);
+			else:
+				# Otro tipo de pieza: tiene sus propias comprobaciones.
+				pass;
+		return result;
+
+	def _get_all_polylines(self) -> list[BIMModelVisualizationPolylinePiece]:
+		"""Devuelve las multilíneas de todas las visualizaciones demo."""
+		result: list[BIMModelVisualizationPolylinePiece] = [];
+		for visualization in self._visualizations:
+			for piece in self._get_raw_pieces(visualization):
+				if isinstance(piece, BIMModelVisualizationPolylinePiece):
+					result.append(piece);
+				else:
+					# Otro tipo de pieza: no es una multilínea.
+					pass;
 		return result;
 
 	def _get_all_pieces(self) -> list[BIMModelVisualizationMarkerPiece]:

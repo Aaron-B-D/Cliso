@@ -9,4 +9,7 @@ class VisualizationPieceType(StrEnum):
 	MARKER = "MARKER";
 	"""Marcador: un icono de un color, con título, en una coordenada del modelo BIM."""
 
+	POLYLINE = "POLYLINE";
+	"""Multilínea: una serie de puntos del modelo BIM unidos, en el orden en que se guardaron, por una línea (un recorrido, una ruta...)."""
+
 	# endregion PUBLIC CONSTANTS

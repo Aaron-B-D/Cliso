@@ -1,6 +1,9 @@
-from pydantic import BaseModel;
+from typing import Annotated;
+
+from pydantic import BaseModel, Field;
 
 from app.adapters.inbound.rest.dtos.bim_model_visualization_marker_piece_dto import BIMModelVisualizationMarkerPieceDto;
+from app.adapters.inbound.rest.dtos.bim_model_visualization_polyline_piece_dto import BIMModelVisualizationPolylinePieceDto;
 
 
 class VisualizationDto(BaseModel):
@@ -29,7 +32,7 @@ class VisualizationDto(BaseModel):
 	is_public: bool = False;
 	"""Si es True, otros usuarios pueden verla pero no modificarla."""
 
-	pieces: list[BIMModelVisualizationMarkerPieceDto] | None = None;
-	"""Piezas, por orden de añadido. En la salida, None si no se han pedido (`depth` 0). En la entrada, al modificar, None deja las piezas como están y una lista las sustituye todas."""
+	pieces: list[Annotated[BIMModelVisualizationMarkerPieceDto | BIMModelVisualizationPolylinePieceDto, Field(discriminator="type")]] | None = None;
+	"""Piezas (marcadores o multilíneas, según su `type`), por orden de añadido. En la salida, None si no se han pedido (`depth` 0). En la entrada, al modificar, None deja las piezas como están y una lista las sustituye todas."""
 
 	# endregion PUBLIC PROPERTIES

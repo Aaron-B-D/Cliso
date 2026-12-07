@@ -1,11 +1,12 @@
 import unittest;
 
-from app.domain.models import ApplicationParameterType, UserRole;
+from app.domain.models import ApplicationParameterType, BIMModelPoint, UserRole;
 from app.utils import PasswordUtils;
 from tests.builders import (
 	ApplicationParameterBuilder,
 	BIMModelBuilder,
 	MarkerPieceBuilder,
+	PolylinePieceBuilder,
 	SessionBuilder,
 	UserBuilder,
 	VisualizationBuilder,
@@ -51,6 +52,11 @@ class TestBuilders(unittest.TestCase):
 		visualization = VisualizationBuilder.build(pieces=[MarkerPieceBuilder.build(color="#00FF00")]);
 		assert visualization.pieces is not None;
 		self.assertEqual(1, len(visualization.pieces));
+
+	def test_polyline_piece_has_at_least_two_points_by_default(self) -> None:
+		"""La multilínea de ejemplo trae dos puntos y respeta los que se le pasan."""
+		self.assertEqual(2, len(PolylinePieceBuilder.build().points));
+		self.assertEqual(1, len(PolylinePieceBuilder.build(points=[BIMModelPoint(x=1.0, y=1.0, z=1.0)]).points));
 
 	def test_application_parameters(self) -> None:
 		"""build_all crea un parámetro por tipo y build usa el valor por defecto como actual."""

@@ -1,0 +1,52 @@
+from app.domain.models import BIMModelPoint, BIMModelVisualizationPolylinePiece;
+
+
+class PolylinePieceBuilder:
+	"""Fábrica de piezas multilínea de ejemplo para las pruebas, con valores por defecto válidos.
+
+	Clase estática: no se instancia.
+	"""
+
+	# region PUBLIC STATIC METHODS
+
+	@staticmethod
+	def build(
+		id: int | None = None, points: list[BIMModelPoint] | None = None, color: str = "#FF0000"
+	) -> BIMModelVisualizationPolylinePiece:
+		"""Crea una multilínea de ejemplo.
+
+		Args:
+			id: Identificador (None si no se ha guardado).
+			points: Puntos de la línea. Si es None, dos puntos de ejemplo.
+			color: Color en hexadecimal (`#RRGGBB`).
+
+		Returns:
+			La pieza multilínea.
+		"""
+		line_points: list[BIMModelPoint];
+		if points is None:
+			line_points = [BIMModelPoint(x=0.0, y=0.0, z=0.0), BIMModelPoint(x=1.0, y=2.0, z=3.0)];
+		else:
+			line_points = points;
+		return BIMModelVisualizationPolylinePiece(id=id, points=line_points, color=color);
+
+	@staticmethod
+	def build_full() -> BIMModelVisualizationPolylinePiece:
+		"""Crea una multilínea con TODOS los datos distintos de su valor por defecto, para comprobar que ninguno se pierde al convertirla.
+
+		Si se añade un campo con valor por defecto a la multilínea, hay que darle aquí un valor distinto del defecto
+		(`test_visualization_piece_type_sync` lo comprueba).
+
+		Returns:
+			La pieza multilínea, sin `id`.
+		"""
+		return BIMModelVisualizationPolylinePiece(
+			points=[BIMModelPoint(x=1.0, y=-2.0, z=3.25), BIMModelPoint(x=0.0, y=0.0, z=0.0), BIMModelPoint(x=9.0, y=8.0, z=7.0)],
+			color="#123456",
+			opacity=0.5,
+			title="Ruta",
+			visible_through_model=False,
+			width=2.5,
+		);
+
+	# endregion PUBLIC STATIC METHODS

@@ -1,54 +1,78 @@
-from app.adapters.inbound.rest import BIMModelVisualizationMarkerPieceDto;
-from app.domain.models import BIMModelVisualizationMarkerPiece, VisualizationPiece;
+from app.adapters.inbound.rest import (
+	BIMModelPointDto,
+	BIMModelVisualizationMarkerPieceDto,
+	BIMModelVisualizationPolylinePieceDto,
+);
+from app.domain.models import (
+	BIMModelPoint,
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	VisualizationPiece,
+);
 
 
 class VisualizationPieceMapper:
 	"""Convierte, campo a campo, entre las piezas de dominio y sus DTOs.
 
-	Clase estática: no se instancia. De momento solo hay un tipo de pieza, el marcador.
+	Clase estática: no se instancia. Hay dos tipos de pieza: el marcador y la multilínea.
 	"""
 
 	# region PUBLIC STATIC METHODS
 
 	@staticmethod
-	def to_dto(piece: VisualizationPiece) -> BIMModelVisualizationMarkerPieceDto:
+	def to_dto(piece: VisualizationPiece) -> BIMModelVisualizationMarkerPieceDto | BIMModelVisualizationPolylinePieceDto:
 		"""Convierte una pieza de dominio en su DTO, para responder por la API.
 
 		Args:
 			piece: Pieza de dominio.
 
 		Returns:
-			El DTO de la pieza.
+			El DTO de la pieza, del tipo que corresponde a la clase de la pieza.
 
 		Raises:
 			ValueError: Si el tipo de la pieza no está soportado.
 		"""
-		if not isinstance(piece, BIMModelVisualizationMarkerPiece):
+		result: BIMModelVisualizationMarkerPieceDto | BIMModelVisualizationPolylinePieceDto;
+		if isinstance(piece, BIMModelVisualizationMarkerPiece):
+			result = BIMModelVisualizationMarkerPieceDto(
+				id=piece.id,
+				x=piece.x,
+				y=piece.y,
+				z=piece.z,
+				color=piece.color,
+				anchor_id=piece.anchor_id,
+				description=piece.description,
+				dim_when_idle=piece.dim_when_idle,
+				highlight_on_select=piece.highlight_on_select,
+				icon=piece.icon,
+				link=piece.link,
+				link_target=piece.link_target,
+				opacity=piece.opacity,
+				size=piece.size,
+				text_color=piece.text_color,
+				title=piece.title,
+				title_position=piece.title_position,
+				visible_through_model=piece.visible_through_model,
+			);
+		elif isinstance(piece, BIMModelVisualizationPolylinePiece):
+			points: list[BIMModelPointDto] = [];
+			for point in piece.points:
+				points.append(BIMModelPointDto(x=point.x, y=point.y, z=point.z));
+			result = BIMModelVisualizationPolylinePieceDto(
+				id=piece.id,
+				points=points,
+				color=piece.color,
+				opacity=piece.opacity,
+				title=piece.title,
+				visible_through_model=piece.visible_through_model,
+				width=piece.width,
+			);
+		else:
 			raise ValueError(f"Tipo de pieza no soportado: '{piece.type}'");
-
-		return BIMModelVisualizationMarkerPieceDto(
-			id=piece.id,
-			x=piece.x,
-			y=piece.y,
-			z=piece.z,
-			color=piece.color,
-			anchor_id=piece.anchor_id,
-			description=piece.description,
-			dim_when_idle=piece.dim_when_idle,
-			highlight_on_select=piece.highlight_on_select,
-			icon=piece.icon,
-			link=piece.link,
-			link_target=piece.link_target,
-			opacity=piece.opacity,
-			size=piece.size,
-			text_color=piece.text_color,
-			title=piece.title,
-			title_position=piece.title_position,
-			visible_through_model=piece.visible_through_model,
-		);
+		return result;
 
 	@staticmethod
-	def to_domain(dto: BIMModelVisualizationMarkerPieceDto) -> VisualizationPiece:
+	def to_domain(dto: BIMModelVisualizationMarkerPieceDto | BIMModelVisualizationPolylinePieceDto) -> VisualizationPiece:
 		"""Convierte un DTO recibido por la API en una pieza de dominio, lista para guardar.
 
 		Ignora `id` del DTO: lo asigna el sistema al guardar.
@@ -59,24 +83,39 @@ class VisualizationPieceMapper:
 		Returns:
 			La pieza de dominio, sin `id` hasta que se guarde.
 		"""
-		return BIMModelVisualizationMarkerPiece(
-			x=dto.x,
-			y=dto.y,
-			z=dto.z,
-			color=dto.color,
-			anchor_id=dto.anchor_id,
-			description=dto.description,
-			dim_when_idle=dto.dim_when_idle,
-			highlight_on_select=dto.highlight_on_select,
-			icon=dto.icon,
-			link=dto.link,
-			link_target=dto.link_target,
-			opacity=dto.opacity,
-			size=dto.size,
-			text_color=dto.text_color,
-			title=dto.title,
-			title_position=dto.title_position,
-			visible_through_model=dto.visible_through_model,
-		);
+		result: VisualizationPiece;
+		if isinstance(dto, BIMModelVisualizationMarkerPieceDto):
+			result = BIMModelVisualizationMarkerPiece(
+				x=dto.x,
+				y=dto.y,
+				z=dto.z,
+				color=dto.color,
+				anchor_id=dto.anchor_id,
+				description=dto.description,
+				dim_when_idle=dto.dim_when_idle,
+				highlight_on_select=dto.highlight_on_select,
+				icon=dto.icon,
+				link=dto.link,
+				link_target=dto.link_target,
+				opacity=dto.opacity,
+				size=dto.size,
+				text_color=dto.text_color,
+				title=dto.title,
+				title_position=dto.title_position,
+				visible_through_model=dto.visible_through_model,
+			);
+		else:
+			points: list[BIMModelPoint] = [];
+			for point_dto in dto.points:
+				points.append(BIMModelPoint(x=point_dto.x, y=point_dto.y, z=point_dto.z));
+			result = BIMModelVisualizationPolylinePiece(
+				points=points,
+				color=dto.color,
+				opacity=dto.opacity,
+				title=dto.title,
+				visible_through_model=dto.visible_through_model,
+				width=dto.width,
+			);
+		return result;
 
 	# endregion PUBLIC STATIC METHODS
