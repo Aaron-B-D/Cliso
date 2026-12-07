@@ -140,6 +140,22 @@ export class LoginComponent implements OnDestroy, OnInit {
 		this.loadTexts();
 	}
 
+	/**
+	 * Guarda el nick escrito.
+	 * @param value Texto del campo.
+	 */
+	public OnNickChanged(value: string): void {
+		this.Nick = value;
+	}
+
+	/**
+	 * Guarda la contraseña escrita.
+	 * @param value Texto del campo.
+	 */
+	public OnPasswordChanged(value: string): void {
+		this.Password = value;
+	}
+
 	/** Inicia sesión con el nick y la contraseña escritos y, si son correctos, va a la pantalla principal. */
 	public async OnSubmit(): Promise<void> {
 		this.ErrorText = STRING_UNDEFINED;

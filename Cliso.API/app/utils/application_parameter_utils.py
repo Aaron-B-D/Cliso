@@ -14,6 +14,9 @@ class ApplicationParameterUtils:
 	_LANGUAGE_PATTERN: ClassVar[re.Pattern[str]] = re.compile(r"[a-z]{2}-[A-Z]{2}");
 	"""Forma de un código de idioma: dos letras minúsculas, un guion y dos mayúsculas (por ejemplo, es-ES)."""
 
+	_MAX_INTEGER_DIGITS: ClassVar[int] = 18;
+	"""Máximo de dígitos de un entero válido. Un texto más largo se rechaza sin convertirlo (Python lanza ValueError al convertir más de 4300 dígitos) y ningún parámetro necesita un número tan grande."""
+
 	# endregion PRIVATE CONSTANTS
 
 	# region PUBLIC STATIC METHODS
@@ -22,13 +25,15 @@ class ApplicationParameterUtils:
 	def is_positive_integer(value: str) -> bool:
 		"""Dice si el texto es un número entero mayor que cero, escrito solo con dígitos (sin signo, espacios ni decimales).
 
+		Los textos de más de 18 dígitos se rechazan sin convertirlos.
+
 		Args:
 			value: Texto que se comprueba.
 
 		Returns:
 			True si es un entero mayor que cero; False si no.
 		"""
-		is_number = value.isascii() and value.isdigit();
+		is_number = value.isascii() and value.isdigit() and len(value) <= ApplicationParameterUtils._MAX_INTEGER_DIGITS;
 		return is_number and int(value) > 0;
 
 	@staticmethod

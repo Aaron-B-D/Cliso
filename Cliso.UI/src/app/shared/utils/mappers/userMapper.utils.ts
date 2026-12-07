@@ -49,6 +49,8 @@ export class UserMapper {
 
 	/**
 	 * Convierte el texto del rol que envía el API en un rol del front.
+	 * Criterio ante un valor desconocido (común a los mappers): se avisa por consola y se usa el valor más seguro, que aquí
+	 * es el de menos permisos.
 	 * @param role Rol como texto.
 	 * @returns El rol; el de menos permisos (visor) si el texto no es de un rol conocido.
 	 */

@@ -1,6 +1,7 @@
 import { ID_NUMERIC_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { FileExtensionBrokenRule } from 'src/app/validators/common/brokenRule/fileExtensionBrokenRule.models';
+import { FileTooLargeBrokenRule } from 'src/app/validators/common/brokenRule/fileTooLargeBrokenRule.models';
 import { MismatchBrokenRule } from 'src/app/validators/common/brokenRule/mismatchBrokenRule.models';
 import { NotANumberBrokenRule } from 'src/app/validators/common/brokenRule/notANumberBrokenRule.models';
 import { OutOfRangeBrokenRule } from 'src/app/validators/common/brokenRule/outOfRangeBrokenRule.models';
@@ -13,6 +14,13 @@ import { ValidationResult } from 'src/app/validators/common/validationResult/val
  * necesite; cada una añade al resultado la regla rota si el valor no la cumple.
  */
 export abstract class ValidatorBase {
+	//#region PRIVATE CONSTANTS
+
+	/** Bytes que hay en un megabyte. */
+	private static readonly _BYTES_PER_MEGABYTE: number = 1048576;
+
+	//#endregion PRIVATE CONSTANTS
+
 	//#region PROTECTED METHODS
 
 	/**
@@ -27,6 +35,28 @@ export abstract class ValidatorBase {
 			result.Add(new FileExtensionBrokenRule(field, fileName, extension));
 		} else {
 			// Tiene la extensión esperada
+		}
+	}
+
+	/**
+	 * Comprueba que un fichero no supera un tamaño máximo.
+	 * @param result Resultado al que se añade la regla rota.
+	 * @param field Identificador del campo del fichero.
+	 * @param fileName Nombre del fichero.
+	 * @param fileSize Tamaño del fichero, en bytes.
+	 * @param maxMegabytes Tamaño máximo permitido (incluido), en megabytes.
+	 */
+	protected checkFileSize(
+		result: ValidationResult,
+		field: string,
+		fileName: string,
+		fileSize: number,
+		maxMegabytes: number
+	): void {
+		if (fileSize > maxMegabytes * ValidatorBase._BYTES_PER_MEGABYTE) {
+			result.Add(new FileTooLargeBrokenRule(field, fileName, maxMegabytes));
+		} else {
+			// Cabe en el tamaño máximo
 		}
 	}
 
@@ -78,7 +108,14 @@ export abstract class ValidatorBase {
 	 * @param max Valor máximo permitido (incluido).
 	 * @param value Valor a comprobar.
 	 */
-	protected checkRange(result: ValidationResult, field: string, fieldText: string, min: number, max: number, value: number): void {
+	protected checkRange(
+		result: ValidationResult,
+		field: string,
+		fieldText: string,
+		min: number,
+		max: number,
+		value: number
+	): void {
 		if (!Number.isFinite(value) || value < min || value > max) {
 			result.Add(new OutOfRangeBrokenRule(field, fieldText, min, max, value));
 		} else {

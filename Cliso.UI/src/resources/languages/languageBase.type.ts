@@ -63,6 +63,15 @@ export type LanguageBase = {
 	/** Observaciones del parámetro del intervalo de comprobación de modelos BIM nuevos (parámetros de la aplicación). */
 	AS_BIM_MODELS_REFRESH_INTERVAL_OBSERVATIONS: string;
 
+	/** Descripción del parámetro del tamaño máximo del fichero de un modelo BIM (parámetros de la aplicación). */
+	AS_BIM_MODEL_MAX_FILE_SIZE_DESCRIPTION: string;
+
+	/** Nombre del parámetro del tamaño máximo del fichero de un modelo BIM (parámetros de la aplicación). */
+	AS_BIM_MODEL_MAX_FILE_SIZE_NAME: string;
+
+	/** Observaciones del parámetro del tamaño máximo del fichero de un modelo BIM (parámetros de la aplicación). */
+	AS_BIM_MODEL_MAX_FILE_SIZE_OBSERVATIONS: string;
+
 	/** Descripción del parámetro del idioma (parámetros de la aplicación). */
 	AS_LANGUAGE_DESCRIPTION: string;
 
@@ -137,6 +146,9 @@ export type LanguageBase = {
 
 	/** Aviso de que el modelo se ha guardado pero no se ha podido subir su fichero (BimModelEditor). */
 	BME_UPLOAD_ERROR: string;
+
+	/** Aviso de que el modelo se ha guardado pero el API ha rechazado su fichero por demasiado grande (BimModelEditor). */
+	BME_UPLOAD_TOO_LARGE: string;
 
 	/** Título del grupo de visualizaciones del propio usuario (BimModelVisualizationsList). */
 	BMVL_MINE: string;
@@ -426,6 +438,9 @@ export type LanguageBase = {
 	/** Regla rota: un fichero con extensión no admitida; con el nombre del fichero en `{0}` y la extensión esperada en `{1}` (validadores). */
 	VALIDATION_FILE_EXTENSION: string;
 
+	/** Regla rota: un fichero supera el tamaño máximo; con el nombre del fichero en `{0}` y el máximo, en megabytes, en `{1}` (validadores). */
+	VALIDATION_FILE_TOO_LARGE: string;
+
 	/** Regla rota: un campo debería coincidir con otro; con el nombre del campo en `{0}` y el del otro en `{1}` (validadores). */
 	VALIDATION_MISMATCH: string;
 
@@ -605,6 +620,9 @@ export type LanguageBase = {
 
 	/** Botón de aceptar (se usa en más de un sitio). */
 	WEB_ACCEPT: string;
+
+	/** Título de la página en la pestaña del navegador (se usa en más de un sitio). */
+	WEB_APP_TITLE: string;
 
 	/** Botón para volver a la lista de modelos (se usa en más de un sitio). */
 	WEB_BACK_TO_LIST: string;

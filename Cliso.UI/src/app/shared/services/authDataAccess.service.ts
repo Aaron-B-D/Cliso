@@ -46,7 +46,7 @@ export class AuthDataAccessService {
 	public GetSession(): Observable<Session> {
 		return this._Http.get<SessionDto>(`${this._BaseUrl}/me`).pipe(
 			timeout(AuthDataAccessService._GET_SESSION_TIMEOUT_MS),
-			map((dto: SessionDto) => SessionMapper.ToModel(dto))
+			map((dto: SessionDto): Session => SessionMapper.ToModel(dto))
 		);
 	}
 
@@ -59,7 +59,7 @@ export class AuthDataAccessService {
 	public Login(nick: string, password: string): Observable<Session> {
 		return this._Http
 			.post<SessionDto>(`${this._BaseUrl}/login`, SessionMapper.ToLoginDto(nick, password))
-			.pipe(map((dto: SessionDto) => SessionMapper.ToModel(dto)));
+			.pipe(map((dto: SessionDto): Session => SessionMapper.ToModel(dto)));
 	}
 
 	/**

@@ -2,7 +2,7 @@ from collections.abc import AsyncIterator;
 from pathlib import Path;
 from typing import ClassVar;
 
-from app.application.exceptions import BIMModelContentNotFoundError, FileStorageError;
+from app.application.exceptions import BIMModelContentNotFoundError, BIMModelContentTooLargeError, FileStorageError;
 from app.application.ports.outbound import BIMModelFileStorageBase;
 from app.logger import Logger;
 from app.utils import FileUtils;
@@ -40,28 +40,42 @@ class LocalBIMModelFileStorage(BIMModelFileStorageBase):
 
 	# region PUBLIC METHODS
 
-	async def save(self, stored_file_name: str, content: AsyncIterator[bytes]) -> None:
+	async def save(self, stored_file_name: str, content: AsyncIterator[bytes], max_size_bytes: int) -> None:
 		"""Guarda un fichero, recibido por trozos, sin cargarlo entero en memoria.
 
 		Se escribe primero en un fichero temporal y solo cuando está completo sustituye al anterior, de modo que una
-		subida interrumpida no estropea el fichero que ya había.
+		subida interrumpida (por un fallo, porque se corta la conexión o porque supera el tamaño máximo) no estropea el
+		fichero que ya había y no deja el temporal en el disco.
+
+		Args:
+			stored_file_name: Nombre con el que se guarda el fichero.
+			content: Contenido del fichero, por trozos.
+			max_size_bytes: Tamaño máximo, en bytes, que puede tener el fichero. Si una subida lo supera, se aborta y se
+				borra lo escrito.
 
 		Raises:
+			BIMModelContentTooLargeError: Si el fichero supera el tamaño máximo permitido.
 			FileStorageError: Si no se puede escribir el fichero.
 		"""
 		final_path = self._get_file_path(stored_file_name);
 		temp_path = final_path.with_name(final_path.name + self._TEMP_EXTENSION);
+		written_bytes = 0;
 
 		try:
 			FileUtils.create_directory(self._directory);
 			with temp_path.open("wb", buffering=self._WRITE_BUFFER_SIZE) as file:
 				async for chunk in content:
+					written_bytes += len(chunk);
+					if written_bytes > max_size_bytes:
+						raise BIMModelContentTooLargeError(
+							f"El fichero supera el tamaño máximo permitido de {max_size_bytes / 1024**2:g} MB"
+						);
 					file.write(chunk);
 			temp_path.replace(final_path);
 		except OSError as error:
 			raise FileStorageError(f"No se pudo guardar el fichero '{stored_file_name}': {error}") from error;
 		finally:
-			# Si la subida ha ido bien el temporal ya no existe; si se ha interrumpido, lo borramos.
+			# Si la subida ha ido bien el temporal ya no existe; si se ha interrumpido (error, corte o límite), lo borramos.
 			try:
 				FileUtils.delete(temp_path);
 			except OSError as error:
@@ -71,6 +85,10 @@ class LocalBIMModelFileStorage(BIMModelFileStorageBase):
 		"""Guarda una copia de un fichero que ya está en el disco.
 
 		Igual que `save`, se copia primero a un fichero temporal y solo cuando está completo sustituye al anterior.
+
+		Args:
+			stored_file_name: Nombre con el que se guarda el fichero.
+			source: Ruta del fichero a copiar.
 
 		Raises:
 			FileStorageError: Si no se puede copiar el fichero.
@@ -94,6 +112,12 @@ class LocalBIMModelFileStorage(BIMModelFileStorageBase):
 	def get_path(self, stored_file_name: str) -> Path:
 		"""Devuelve la ruta de un fichero guardado.
 
+		Args:
+			stored_file_name: Nombre con el que se guardó el fichero.
+
+		Returns:
+			La ruta del fichero guardado.
+
 		Raises:
 			BIMModelContentNotFoundError: Si no hay ningún fichero guardado con ese nombre.
 		"""
@@ -104,6 +128,12 @@ class LocalBIMModelFileStorage(BIMModelFileStorageBase):
 
 	def get_size(self, stored_file_name: str) -> int:
 		"""Devuelve el tamaño de un fichero guardado, o 0 si no hay ninguno con ese nombre.
+
+		Args:
+			stored_file_name: Nombre con el que se guardó el fichero.
+
+		Returns:
+			El tamaño en bytes, o 0 si no hay ningún fichero guardado con ese nombre.
 
 		Raises:
 			FileStorageError: Si no se puede consultar el fichero.
@@ -119,6 +149,9 @@ class LocalBIMModelFileStorage(BIMModelFileStorageBase):
 
 	def delete(self, stored_file_name: str) -> None:
 		"""Borra un fichero guardado. Si no existía, no hace nada.
+
+		Args:
+			stored_file_name: Nombre con el que se guardó el fichero.
 
 		Raises:
 			FileStorageError: Si no se puede borrar el fichero.

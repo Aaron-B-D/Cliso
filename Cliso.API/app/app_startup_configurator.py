@@ -1,4 +1,5 @@
 from fastapi import FastAPI;
+from fastapi.exceptions import RequestValidationError;
 from fastapi.middleware.cors import CORSMiddleware;
 from starlette.middleware.base import BaseHTTPMiddleware;
 
@@ -10,6 +11,7 @@ from app.application.exceptions import (
 	AuthSessionNotValidError,
 	AuthTooManyAttemptsError,
 	BIMModelContentNotFoundError,
+	BIMModelContentTooLargeError,
 	BIMModelNotFoundError,
 	BIMModelValidationError,
 	FileStorageError,
@@ -48,6 +50,12 @@ class AppStartupConfigurator:
 		Se permiten las credenciales: sin ellas, el navegador no envía ni guarda la cookie de la sesión en las llamadas
 		de otro origen. Con `*`, Starlette responde con el origen concreto de quien llama, que es lo que el navegador exige.
 
+		RIESGO (modo demo): `*` con credenciales equivale a aceptar peticiones con la cookie de la sesión desde cualquier
+		web. Si además la cookie va con `SameSite=None` (necesario para que la web y la API estén en sitios distintos),
+		cualquier página que visite un usuario con sesión iniciada puede llamar a la API en su nombre (CSRF y lectura de
+		respuestas). Es aceptable solo porque el modo demo usa datos de prueba y se borra en cada arranque; en un entorno
+		real hay que usar `allowed_origins` con los orígenes concretos y la política `SameSite` más estricta posible.
+
 		Args:
 			app: Aplicación FastAPI en la que se registra.
 		"""
@@ -80,6 +88,8 @@ class AppStartupConfigurator:
 		app.add_exception_handler(UserValidationError, ExceptionHandlers.bad_request);
 		app.add_exception_handler(UserPasswordValidationError, ExceptionHandlers.password_requirements);
 		app.add_exception_handler(VisualizationValidationError, ExceptionHandlers.bad_request);
+		# Campos o parámetros de la petición que no cumplen el formato (en lugar del 422 por defecto de FastAPI).
+		app.add_exception_handler(RequestValidationError, ExceptionHandlers.validation_error);
 
 		# 401: no hay una sesión válida o las credenciales no son correctas.
 		app.add_exception_handler(AuthInvalidCredentialsError, ExceptionHandlers.unauthorized);
@@ -92,6 +102,9 @@ class AppStartupConfigurator:
 
 		# 409: choca con algo que ya existe.
 		app.add_exception_handler(UserAlreadyExistsError, ExceptionHandlers.conflict);
+
+		# 413: el contenido enviado supera el tamaño máximo.
+		app.add_exception_handler(BIMModelContentTooLargeError, ExceptionHandlers.payload_too_large);
 
 		# 429: demasiados intentos seguidos.
 		app.add_exception_handler(AuthTooManyAttemptsError, ExceptionHandlers.too_many_requests);

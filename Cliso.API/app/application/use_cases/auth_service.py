@@ -239,6 +239,9 @@ class AuthService(AuthServiceBase):
 			recent_failures = self._get_recent_failures(attempts_key, now);
 			recent_failures.append(now);
 			self._failed_attempts[attempts_key] = recent_failures;
+			# Aprovecha para olvidar los fallos caducados de las demás claves, para que no se acumulen en memoria.
+			for other_key in list(self._failed_attempts.keys()):
+				self._get_recent_failures(other_key, now);
 		finally:
 			self._sessions_lock.release();
 

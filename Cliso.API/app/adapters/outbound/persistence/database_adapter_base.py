@@ -16,6 +16,9 @@ class DatabaseAdapterBase(DatabaseConnectionProviderBase):
 	def exists(self) -> bool:
 		"""Indica si la base de datos existe.
 
+		Returns:
+			True si la base de datos existe.
+
 		Raises:
 			DatabaseOperationError: Si no se puede consultar al motor.
 		"""

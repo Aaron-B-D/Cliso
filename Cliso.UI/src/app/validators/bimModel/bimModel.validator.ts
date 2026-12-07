@@ -45,12 +45,15 @@ export class BimModelValidator extends ValidatorBase {
 	 * Valida un fichero elegido para el modelo, antes de aceptarlo.
 	 * @param fileName Nombre del fichero elegido.
 	 * @param extension Extensión que debe tener, con el punto (por ejemplo, `.ifc`).
-	 * @returns Las reglas rotas: la extensión debe ser la esperada.
+	 * @param fileSize Tamaño del fichero, en bytes.
+	 * @param maxMegabytes Tamaño máximo permitido, en megabytes.
+	 * @returns Las reglas rotas: la extensión debe ser la esperada y el tamaño no puede superar el máximo.
 	 */
-	public ValidateFile(fileName: string, extension: string): ValidationResult {
+	public ValidateFile(fileName: string, extension: string, fileSize: number, maxMegabytes: number): ValidationResult {
 		const result: ValidationResult = new ValidationResult();
 
 		this.checkFileExtension(result, BimModelValidator.FILE, fileName, extension);
+		this.checkFileSize(result, BimModelValidator.FILE, fileName, fileSize, maxMegabytes);
 
 		return result;
 	}

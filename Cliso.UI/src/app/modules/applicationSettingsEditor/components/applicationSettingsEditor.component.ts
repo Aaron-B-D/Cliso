@@ -15,6 +15,7 @@ import { ConfirmDialogType } from 'src/app/shared/definitions/dialogs.definition
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import { ApplicationSettingsParameterBase } from 'src/app/shared/models/applicationSettings/applicationSettingsParameterBase.models';
+import { BimModelMaxFileSizeSettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelMaxFileSizeSettingsParameter.models';
 import { BimModelsRefreshIntervalSettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelsRefreshIntervalSettingsParameter.models';
 import { SessionTimeoutSettingsParameter } from 'src/app/shared/models/applicationSettings/sessionTimeoutSettingsParameter.models';
 import { TryGetResult } from 'src/app/shared/models/common/tryGetResult.models';
@@ -371,6 +372,7 @@ export class ApplicationSettingsEditorComponent implements OnDestroy, OnInit {
 		let result: ApplicationSettingsPanel = ApplicationSettingsPanel.TEXT;
 
 		switch (parameter.Parameter) {
+			case ApplicationSettingsParameter.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES:
 			case ApplicationSettingsParameter.BIM_MODELS_REFRESH_INTERVAL:
 			case ApplicationSettingsParameter.SESSION_TIMEOUT_MILLISECONDS:
 				result = ApplicationSettingsPanel.NUMBER;
@@ -471,6 +473,11 @@ export class ApplicationSettingsEditorComponent implements OnDestroy, OnInit {
 	 */
 	private setNumberLimits(parameter: ApplicationSettingsParameterBase): void {
 		switch (parameter.Parameter) {
+			case ApplicationSettingsParameter.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES:
+				// Solo tiene mínimo: el límite superior lo decide quien administra el servidor
+				this.NumberMax = null;
+				this.NumberMin = BimModelMaxFileSizeSettingsParameter.MIN_VALUE;
+				break;
 			case ApplicationSettingsParameter.BIM_MODELS_REFRESH_INTERVAL:
 				this.NumberMax = BimModelsRefreshIntervalSettingsParameter.MAX_VALUE;
 				this.NumberMin = BimModelsRefreshIntervalSettingsParameter.MIN_VALUE;
@@ -602,6 +609,7 @@ export class ApplicationSettingsEditorComponent implements OnDestroy, OnInit {
 			case ApplicationSettingsParameter.SESSION_TIMEOUT_MILLISECONDS:
 				result = true;
 				break;
+			case ApplicationSettingsParameter.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES:
 			case ApplicationSettingsParameter.BIM_MODELS_REFRESH_INTERVAL:
 			case ApplicationSettingsParameter.LANGUAGE:
 				result = false;

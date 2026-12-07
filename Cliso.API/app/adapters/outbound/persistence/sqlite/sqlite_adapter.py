@@ -39,7 +39,11 @@ class SQLiteAdapter(DatabaseAdapterBase):
 	# region PUBLIC METHODS
 
 	def exists(self) -> bool:
-		"""Indica si el fichero SQLite existe."""
+		"""Indica si el fichero SQLite existe.
+
+		Returns:
+			True si el fichero existe.
+		"""
 		return self._database_path.exists();
 
 	def delete(self) -> None:

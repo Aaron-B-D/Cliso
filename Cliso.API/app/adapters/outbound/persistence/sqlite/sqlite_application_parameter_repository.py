@@ -41,6 +41,9 @@ class SQLiteApplicationParameterRepository(ApplicationParameterRepositoryBase):
 	def get_all(self) -> list[ApplicationParameter]:
 		"""Recupera todos los parámetros de la aplicación, ordenados por tipo.
 
+		Returns:
+			Los parámetros guardados.
+
 		Raises:
 			PersistenceError: Si no se puede abrir la base de datos, falla la consulta o hay datos no válidos.
 		"""
@@ -66,6 +69,12 @@ class SQLiteApplicationParameterRepository(ApplicationParameterRepositoryBase):
 
 	def get_by_type(self, parameter_type: ApplicationParameterType) -> ApplicationParameter:
 		"""Recupera el parámetro de ese tipo.
+
+		Args:
+			parameter_type: Tipo del parámetro.
+
+		Returns:
+			El parámetro encontrado.
 
 		Raises:
 			ApplicationParameterNotFoundError: Si no existe el parámetro.
@@ -101,6 +110,10 @@ class SQLiteApplicationParameterRepository(ApplicationParameterRepositoryBase):
 
 	def update(self, parameter_type: ApplicationParameterType, value: str) -> None:
 		"""Guarda el valor actual de un parámetro. El valor por defecto no se modifica nunca.
+
+		Args:
+			parameter_type: Tipo del parámetro.
+			value: Valor actual nuevo.
 
 		Raises:
 			ApplicationParameterNotFoundError: Si no existe el parámetro.

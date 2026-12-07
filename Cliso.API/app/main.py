@@ -145,7 +145,12 @@ async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
 	app.include_router(ApplicationParameterRouter.create(application_parameter_service, auth_service));
 	app.include_router(
 		BIMModelRouter.create(
-			BIMModelService(bim_model_repository, LocalBIMModelFileStorage(bim_models_directory), permission_service),
+			BIMModelService(
+				bim_model_repository,
+				LocalBIMModelFileStorage(bim_models_directory),
+				permission_service,
+				application_parameter_service,
+			),
 			auth_service,
 		)
 	);

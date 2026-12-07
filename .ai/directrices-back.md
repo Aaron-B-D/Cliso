@@ -198,8 +198,30 @@ esquemas y el diagrama. El README se actualiza aparte, según lo que dice `direc
 - **Sin migraciones:** una base de datos existente no se actualiza. Al cambiar el esquema o los datos básicos, una base
   **real** hay que rehacerla (borrarla y dejar que se cree de nuevo); la **demo** se rehace sola en cada arranque.
 
+## Tests
+
+- **Ubicación y herramienta:** `Cliso.API/tests/`, con `unittest` de la biblioteca estándar (sin dependencias nuevas:
+  no se usan pytest ni httpx). La estructura refleja la de `app/` y hay un fichero por clase probada
+  (`test_<clase_en_snake_case>.py`); las pruebas que cruzan varias clases (paridad de esquemas, sincronía de tipos de
+  pieza, constructores de pruebas) llevan el nombre de lo que comprueban.
+  **Por qué dentro de `Cliso.API`:** comparte entorno virtual e imports `app.*` y no necesita un proyecto aparte. Se ejecutan desde `Cliso.API`, con el entorno virtual:
+  `python -m unittest discover -s tests -t .`. Además, `python -m pyright tests` debe dar 0 errores.
+- **Estilo:** las mismas normas de este fichero (tabuladores, punto y coma, sin returns tempranos, docstrings, una clase
+  por fichero, imports de máximo 3 capas tras `app`). Cada test se escribe a la vista: sin decoradores propios,
+  `parameterized` ni utilidades que lo oculten.
+- **Qué se prueba:** las reglas de negocio de los servicios con **dobles en memoria** de los puertos de salida
+  (`tests/fakes/`) y objetos de ejemplo (`tests/builders/`), sin base de datos. Los repositorios SQLite se prueban contra
+  una base real temporal (`tests/helpers/TemporarySqliteDatabase`). MySQL **no** se prueba con servidor: solo con
+  dobles de conexión y la paridad de su esquema con el de SQLite, así que su SQL real queda sin verificar y se valida a
+  mano contra un MySQL real. Los routers no se prueban (exigirían HTTP).
+- **Aislamiento:** los tests nunca tocan `Cliso.API/data/` ni `settings.json`; todo va a carpetas temporales
+  (`tempfile`). Si un test usa el `Logger`, lo configura en `setUp` con una carpeta temporal, silencia `sys.stderr` y lo
+  cierra en `tearDown`. El reloj se controla con `unittest.mock`, nunca con `sleep`.
+- **Un test que descubre un fallo en `app/` lo informa, no lo corrige en el mismo cambio**, salvo que se pida.
+
 ## Comprobaciones antes de dar algo por hecho
 
 1. `python -m pyright` desde `Cliso.API` (con el entorno virtual `.venv`) → 0 errores.
-2. Arranca la API (o su `lifespan`) y comprueba el comportamiento nuevo.
-3. Di con claridad lo que **no** has podido probar (por ejemplo, MySQL sin servidor).
+2. `python -m unittest discover -s tests -t .` → todos en verde.
+3. Arranca la API (o su `lifespan`) y comprueba el comportamiento nuevo.
+4. Di con claridad lo que **no** has podido probar (por ejemplo, MySQL sin servidor).

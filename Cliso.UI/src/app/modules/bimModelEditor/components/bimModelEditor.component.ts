@@ -1,3 +1,4 @@
+import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
 import { Component, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
@@ -25,6 +26,7 @@ import { BimModel } from 'src/app/shared/models/bimModel/bimModel.models';
 import { ConfirmDialogService } from 'src/app/shared/services/confirmDialog.service';
 import { DataAccessService } from 'src/app/shared/services/dataAccess.service';
 import { NotificationService } from 'src/app/shared/services/notification.service';
+import { ApplicationSettingsManager } from 'src/app/shared/utils/applicationSettings/applicationSettingsManager.utils';
 import { BimModelUtils } from 'src/app/shared/utils/bimModel/bimModelUtils.utils';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { ErrorUtils } from 'src/app/shared/utils/error.utils';
@@ -154,6 +156,9 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 	/** Aviso de que el modelo se ha guardado pero no se ha podido subir su fichero. */
 	private readonly _UPLOAD_ERROR_TEXT: string = LanguageManager.GetText('BME_UPLOAD_ERROR');
+
+	/** Aviso de que el modelo se ha guardado pero el API ha rechazado su fichero por demasiado grande. */
+	private readonly _UPLOAD_TOO_LARGE_TEXT: string = LanguageManager.GetText('BME_UPLOAD_TOO_LARGE');
 
 	/** Mensaje de la subida del fichero, con el porcentaje en `{0}`. */
 	private readonly _UPLOADING_TEXT: string = LanguageManager.GetText('BME_UPLOADING');
@@ -502,7 +507,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 			}
 		} catch (error) {
 			this._Notification.Send(this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`BimModelEditor.deleteModel() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`BimModelEditorComponent.deleteModel() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.setBusy(false);
 		}
@@ -511,7 +516,10 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	/** Carga la lista de modelos. */
 	private async loadModels(): Promise<void> {
 		try {
-			const result: TryGetResult<BimModel[]> = await RequestUtils.AwaitRequest(this._DataAccess.BimModels.GetAll(), this._Canceller);
+			const result: TryGetResult<BimModel[]> = await RequestUtils.AwaitRequest(
+				this._DataAccess.BimModels.GetAll(),
+				this._Canceller
+			);
 
 			if (result.Success) {
 				this._Models = result.Result as BimModel[];
@@ -521,7 +529,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 			}
 		} catch (error) {
 			this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`BimModelEditor.loadModels() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`BimModelEditorComponent.loadModels() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
 			this.IsLoadingList = false;
@@ -613,13 +621,15 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		} catch (error) {
 			if (this._IsDataSaved) {
 				// El modelo ya está creado o modificado: solo ha fallado el fichero, y se puede reintentar al guardar de nuevo
-				this._Notification.Send(this._UPLOAD_ERROR_TEXT, NotificationLevel.DANGER);
+				const isTooLarge: boolean = error instanceof HttpErrorResponse && error.status === HttpStatusCode.PayloadTooLarge;
+
+				this._Notification.Send(isTooLarge ? this._UPLOAD_TOO_LARGE_TEXT : this._UPLOAD_ERROR_TEXT, NotificationLevel.DANGER);
 				this.refreshDetail();
 			} else {
 				this._Notification.Send(this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
 			}
 
-			console.warn(`BimModelEditor.saveModel() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`BimModelEditorComponent.saveModel() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.setBusy(false);
 			this.ShowUpload = false;
@@ -662,7 +672,12 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	 * @param file Fichero elegido o soltado.
 	 */
 	private selectFile(file: File): void {
-		const validation: ValidationResult = this._Validator.ValidateFile(file.name, this.FILE_EXTENSION);
+		const validation: ValidationResult = this._Validator.ValidateFile(
+			file.name,
+			this.FILE_EXTENSION,
+			file.size,
+			ApplicationSettingsManager.GetBimModelMaxFileSizeMegabytes()
+		);
 
 		if (validation.IsValid()) {
 			this._PendingFile = file;

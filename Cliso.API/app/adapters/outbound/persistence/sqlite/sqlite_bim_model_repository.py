@@ -60,6 +60,9 @@ class SQLiteBIMModelRepository(BIMModelRepositoryBase):
 	def get_all(self) -> list[BIMModel]:
 		"""Recupera todos los modelos BIM activos, ordenados por nombre.
 
+		Returns:
+			Los modelos activos (la lista queda vacía si no hay ninguno).
+
 		Raises:
 			PersistenceError: Si no se puede abrir la base de datos o falla la consulta.
 		"""
@@ -86,6 +89,13 @@ class SQLiteBIMModelRepository(BIMModelRepositoryBase):
 
 	def get_by_id(self, model_id: int, include_inactive: bool = False) -> BIMModel:
 		"""Recupera el modelo BIM con ese identificador.
+
+		Args:
+			model_id: Identificador del modelo.
+			include_inactive: Si es True, también encuentra los modelos borrados lógicamente.
+
+		Returns:
+			El modelo encontrado.
 
 		Raises:
 			BIMModelNotFoundError: Si no existe el modelo (activo, salvo que `include_inactive` sea True).
@@ -124,6 +134,12 @@ class SQLiteBIMModelRepository(BIMModelRepositoryBase):
 
 	def add(self, model: BIMModel) -> BIMModel:
 		"""Guarda un modelo BIM nuevo y le asigna el `id` que da la base de datos.
+
+		Args:
+			model: Modelo a guardar (sin `id`).
+
+		Returns:
+			El modelo guardado, con el `id` asignado.
 
 		Raises:
 			PersistenceError: Si no se puede abrir la base de datos o falla la inserción.
@@ -167,6 +183,9 @@ class SQLiteBIMModelRepository(BIMModelRepositoryBase):
 	def update(self, model: BIMModel) -> None:
 		"""Guarda los cambios de nombre, descripción, observaciones y nombre de fichero de un modelo BIM activo.
 
+		Args:
+			model: Modelo con los datos nuevos (con `id`).
+
 		Raises:
 			BIMModelNotFoundError: Si no hay ningún modelo activo con ese `id`.
 			PersistenceError: Si no se puede abrir la base de datos o falla la modificación.
@@ -203,6 +222,9 @@ class SQLiteBIMModelRepository(BIMModelRepositoryBase):
 	def deactivate(self, model_id: int) -> None:
 		"""Borra lógicamente un modelo BIM: lo deja inactivo y conserva todos sus datos.
 
+		Args:
+			model_id: Identificador del modelo.
+
 		Raises:
 			BIMModelNotFoundError: Si no hay ningún modelo activo con ese identificador.
 			PersistenceError: Si no se puede abrir la base de datos o falla la modificación.
@@ -234,6 +256,9 @@ class SQLiteBIMModelRepository(BIMModelRepositoryBase):
 
 	def delete(self, model_id: int) -> None:
 		"""Borra de verdad un modelo BIM, activo o no, junto con sus visualizaciones.
+
+		Args:
+			model_id: Identificador del modelo.
 
 		Raises:
 			BIMModelNotFoundError: Si no existe el modelo.

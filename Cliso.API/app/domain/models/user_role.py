@@ -2,7 +2,7 @@ from enum import StrEnum;
 
 
 class UserRole(StrEnum):
-	"""Rol de un usuario, guardado en la columna `role` de la tabla `user`: define qué puede hacer en la aplicación."""
+	"""Rol de un usuario: define qué puede hacer en la aplicación."""
 
 	# region PUBLIC CONSTANTS
 

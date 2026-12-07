@@ -9,15 +9,17 @@ class BIMModelFileStorageBase(ABC):
 	# region PUBLIC METHODS
 
 	@abstractmethod
-	async def save(self, stored_file_name: str, content: AsyncIterator[bytes]) -> None:
+	async def save(self, stored_file_name: str, content: AsyncIterator[bytes], max_size_bytes: int) -> None:
 		"""Guarda un fichero, recibido por trozos, sin cargarlo entero en memoria. Si ya había uno con ese nombre, lo
 		sustituye solo cuando el nuevo se ha guardado completo.
 
 		Args:
 			stored_file_name: Nombre con el que se guarda el fichero.
 			content: Contenido del fichero, por trozos.
+			max_size_bytes: Tamaño máximo, en bytes, que puede tener el fichero.
 
 		Raises:
+			BIMModelContentTooLargeError: Si el fichero supera el tamaño máximo permitido (no se guarda nada).
 			FileStorageError: Si no se puede escribir el fichero (el anterior, si lo había, se conserva).
 		"""
 

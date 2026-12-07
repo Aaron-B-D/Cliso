@@ -111,8 +111,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 
 	// Se calcula con las anteriores, por eso va después de ellas
 	/** `true` si el usuario puede abrir alguno de los editores: si no, el panel de edición no se muestra. */
-	public CanEdit: boolean =
-		this.CanEditBimModels || this.CanEditSettings || this.CanEditUsers || this.CanEditVisualizations;
+	public CanEdit: boolean = this.CanEditBimModels || this.CanEditSettings || this.CanEditUsers || this.CanEditVisualizations;
 
 	/** Icono del botón del panel de edición. */
 	public EditionIcon: string = IconsUtils.GetUrl(IconName.EDIT);
@@ -210,10 +209,14 @@ export class SidebarComponent implements OnDestroy, OnInit {
 		// Con la barra ya en pantalla, se descargan los editores (ligeros: el visor 3D va aparte) para que abran sin espera al pulsarlos
 		this._PreloadTimeout = window.setTimeout((): void => {
 			import('src/app/modules/bimModelEditor/components/bimModelEditor.component').catch((error: unknown): void => {
-				console.warn(`Sidebar.ngOnInit() => no se ha podido precargar el editor de modelos: ${ErrorUtils.GetMessage(error)}`);
+				console.warn(
+					`SidebarComponent.ngOnInit() => no se ha podido precargar el editor de modelos: ${ErrorUtils.GetMessage(error)}`
+				);
 			});
 			import('src/app/modules/visualizationEditor/components/visualizationEditor.component').catch((error: unknown): void => {
-				console.warn(`Sidebar.ngOnInit() => no se ha podido precargar el editor de visualizaciones: ${ErrorUtils.GetMessage(error)}`);
+				console.warn(
+					`SidebarComponent.ngOnInit() => no se ha podido precargar el editor de visualizaciones: ${ErrorUtils.GetMessage(error)}`
+				);
 			});
 		}, this.PRELOAD_DELAY);
 	}
@@ -243,7 +246,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 			});
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`Sidebar.OnBimModelsClicked() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`SidebarComponent.OnBimModelsClicked() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
 
@@ -288,7 +291,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 			}
 		} catch (error) {
 			this._Notification.Send(this.LOGOUT_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`Sidebar.OnLogoutClicked() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`SidebarComponent.OnLogoutClicked() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
 
@@ -306,7 +309,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 			});
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`Sidebar.OnSettingsClicked() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`SidebarComponent.OnSettingsClicked() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
 
@@ -340,7 +343,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 			});
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`Sidebar.OnUsersClicked() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`SidebarComponent.OnUsersClicked() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
 
@@ -351,8 +354,9 @@ export class SidebarComponent implements OnDestroy, OnInit {
 			// El editor ya se precargó al arrancar la barra: el import se resuelve al momento
 			const editorClass: Type<VisualizationEditorComponent> =
 				await import('src/app/modules/visualizationEditor/components/visualizationEditor.component').then(
-					(editorModule: { VisualizationEditorComponent: Type<VisualizationEditorComponent> }): Type<VisualizationEditorComponent> =>
-						editorModule.VisualizationEditorComponent
+					(editorModule: {
+						VisualizationEditorComponent: Type<VisualizationEditorComponent>;
+					}): Type<VisualizationEditorComponent> => editorModule.VisualizationEditorComponent
 				);
 
 			// El botón del menú conserva el foco mientras el diálogo oculta la página a los lectores de pantalla: se le quita para que el foco pase al diálogo
@@ -365,7 +369,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 			});
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`Sidebar.OnVisualizationsClicked() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`SidebarComponent.OnVisualizationsClicked() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
 

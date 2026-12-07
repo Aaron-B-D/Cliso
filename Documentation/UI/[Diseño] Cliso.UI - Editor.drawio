@@ -57,7 +57,7 @@
         <mxCell id="card-2-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Luis Pérez" vertex="1">
           <mxGeometry x="196" y="281" width="180" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="card-2-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Editor" vertex="1">
+        <mxCell id="card-2-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Operador" vertex="1">
           <mxGeometry x="196" y="301" width="180" height="20" as="geometry" />
         </mxCell>
 
@@ -70,7 +70,7 @@
         <mxCell id="card-3-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Marta López" vertex="1">
           <mxGeometry x="196" y="353" width="180" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="card-3-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Lector" vertex="1">
+        <mxCell id="card-3-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Visor" vertex="1">
           <mxGeometry x="196" y="373" width="180" height="20" as="geometry" />
         </mxCell>
 
@@ -83,7 +83,7 @@
         <mxCell id="card-4-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Carlos Ruiz" vertex="1">
           <mxGeometry x="196" y="425" width="180" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="card-4-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Editor" vertex="1">
+        <mxCell id="card-4-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Operador" vertex="1">
           <mxGeometry x="196" y="445" width="180" height="20" as="geometry" />
         </mxCell>
 
@@ -96,7 +96,7 @@
         <mxCell id="card-5-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Elena Díaz" vertex="1">
           <mxGeometry x="196" y="497" width="180" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="card-5-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Lector" vertex="1">
+        <mxCell id="card-5-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Visor" vertex="1">
           <mxGeometry x="196" y="517" width="180" height="20" as="geometry" />
         </mxCell>
 
@@ -150,7 +150,7 @@
         <mxCell id="field-username-label" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Usuario" vertex="1">
           <mxGeometry x="444" y="349" width="56" height="16" as="geometry" />
         </mxCell>
-        <mxCell id="field-role" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=14;fontSize=15;fontColor=#E7E9EA;" value="Editor" vertex="1">
+        <mxCell id="field-role" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=14;fontSize=15;fontColor=#E7E9EA;" value="Operador" vertex="1">
           <mxGeometry x="732" y="357" width="284" height="52" as="geometry" />
         </mxCell>
         <mxCell id="field-role-label" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Rol" vertex="1">
@@ -273,7 +273,7 @@
         <mxCell id="p2-field-username-label" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Usuario" vertex="1">
           <mxGeometry x="196" y="349" width="56" height="16" as="geometry" />
         </mxCell>
-        <mxCell id="p2-field-role" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=14;fontSize=15;fontColor=#E7E9EA;" value="Editor" vertex="1">
+        <mxCell id="p2-field-role" parent="1" style="rounded=1;arcSize=50;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=14;fontSize=15;fontColor=#E7E9EA;" value="Operador" vertex="1">
           <mxGeometry x="608" y="357" width="408" height="52" as="geometry" />
         </mxCell>
         <mxCell id="p2-field-role-label" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Rol" vertex="1">
@@ -1061,7 +1061,7 @@
         <mxCell id="l-card-2-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Luis Pérez" vertex="1">
           <mxGeometry x="116" y="256" width="220" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="l-card-2-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Editor" vertex="1">
+        <mxCell id="l-card-2-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Operador" vertex="1">
           <mxGeometry x="116" y="276" width="220" height="20" as="geometry" />
         </mxCell>
         <mxCell id="l-card-2-go" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontColor=#71767B;" value="›" vertex="1">
@@ -1077,7 +1077,7 @@
         <mxCell id="l-card-3-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Marta López" vertex="1">
           <mxGeometry x="116" y="328" width="220" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="l-card-3-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Lector" vertex="1">
+        <mxCell id="l-card-3-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Visor" vertex="1">
           <mxGeometry x="116" y="348" width="220" height="20" as="geometry" />
         </mxCell>
         <mxCell id="l-card-3-go" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontColor=#71767B;" value="›" vertex="1">
@@ -1093,7 +1093,7 @@
         <mxCell id="l-card-4-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Carlos Ruiz" vertex="1">
           <mxGeometry x="116" y="400" width="220" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="l-card-4-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Editor" vertex="1">
+        <mxCell id="l-card-4-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Operador" vertex="1">
           <mxGeometry x="116" y="420" width="220" height="20" as="geometry" />
         </mxCell>
         <mxCell id="l-card-4-go" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontColor=#71767B;" value="›" vertex="1">
@@ -1109,7 +1109,7 @@
         <mxCell id="l-card-5-name" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=14;fontStyle=1;fontColor=#E7E9EA;" value="Elena Díaz" vertex="1">
           <mxGeometry x="116" y="472" width="220" height="20" as="geometry" />
         </mxCell>
-        <mxCell id="l-card-5-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Lector" vertex="1">
+        <mxCell id="l-card-5-sub" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=12;fontColor=#71767B;" value="Visor" vertex="1">
           <mxGeometry x="116" y="492" width="220" height="20" as="geometry" />
         </mxCell>
         <mxCell id="l-card-5-go" parent="1" style="text;html=1;align=center;verticalAlign=middle;fontSize=18;fontColor=#71767B;" value="›" vertex="1">
@@ -1172,7 +1172,7 @@
         <mxCell id="d-field-username-label" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Usuario" vertex="1">
           <mxGeometry x="468" y="402" width="56" height="16" as="geometry" />
         </mxCell>
-        <mxCell id="d-field-role" parent="1" style="rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=14;fontSize=15;fontColor=#E7E9EA;" value="Editor" vertex="1">
+        <mxCell id="d-field-role" parent="1" style="rounded=1;arcSize=8;absoluteArcSize=1;whiteSpace=wrap;html=1;fillColor=#000000;strokeColor=#2F3336;align=left;spacingLeft=14;fontSize=15;fontColor=#E7E9EA;" value="Operador" vertex="1">
           <mxGeometry x="456" y="486" width="328" height="52" as="geometry" />
         </mxCell>
         <mxCell id="d-field-role-label" parent="1" style="text;html=1;fillColor=#000000;align=center;verticalAlign=middle;fontSize=11;fontColor=#71767B;" value="Rol" vertex="1">

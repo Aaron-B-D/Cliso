@@ -1,4 +1,7 @@
+from typing import Any;
+
 from fastapi import Request;
+from fastapi.exceptions import RequestValidationError;
 from fastapi.responses import JSONResponse;
 
 from app.application.exceptions import UserPasswordValidationError;
@@ -39,6 +42,60 @@ class ExceptionHandlers:
 			Respuesta 400 con el motivo.
 		"""
 		return JSONResponse(status_code=400, content={"detail": str(error)});
+
+	@staticmethod
+	async def validation_error(request: Request, error: Exception) -> JSONResponse:
+		"""Responde 400 cuando la petición no cumple el formato esperado (campos o parámetros no válidos).
+
+		Sustituye a la respuesta 422 que da FastAPI por defecto, para que todos los errores de datos tengan el mismo
+		código y el mismo cuerpo. El mensaje, en español, nombra los campos y lo que falla, pero no incluye los valores
+		recibidos ni detalles internos.
+
+		Args:
+			request: Petición que provocó la excepción.
+			error: Excepción de validación de la petición.
+
+		Returns:
+			Respuesta 400 con el motivo.
+		"""
+		problems: list[str] = [];
+		if isinstance(error, RequestValidationError):
+			for detail in error.errors():
+				field_names: list[str] = [];
+				for part in detail["loc"]:
+					# El primer elemento (body, query, path) dice dónde está el campo, no cuál es.
+					if part not in ("body", "query", "path", "header", "cookie"):
+						field_names.append(str(part));
+					else:
+						pass;
+				field = ".".join(field_names);
+				reason = ExceptionHandlers._describe_validation_problem(detail["type"], detail.get("ctx"));
+				if field != "":
+					problems.append(f"{field}: {reason}");
+				else:
+					problems.append(reason);
+		else:
+			# Este handler solo se registra para RequestValidationError: no hay campos que describir.
+			pass;
+		message = "Los datos enviados no son válidos";
+		if len(problems) > 0:
+			message = f"{message} ({'; '.join(problems)})";
+		else:
+			pass;
+		return JSONResponse(status_code=400, content={"detail": message});
+
+	@staticmethod
+	async def payload_too_large(request: Request, error: Exception) -> JSONResponse:
+		"""Responde 413 cuando lo que se envía es más grande de lo permitido.
+
+		Args:
+			request: Petición que provocó la excepción.
+			error: Excepción de «contenido demasiado grande».
+
+		Returns:
+			Respuesta 413 con el motivo.
+		"""
+		return JSONResponse(status_code=413, content={"detail": str(error)});
 
 	@staticmethod
 	async def password_requirements(request: Request, error: Exception) -> JSONResponse:
@@ -167,3 +224,53 @@ class ExceptionHandlers:
 		return JSONResponse(status_code=500, content={"detail": "Error interno del servidor"});
 
 	# endregion PUBLIC STATIC METHODS
+
+	# region PRIVATE STATIC METHODS
+
+	@staticmethod
+	def _describe_validation_problem(error_type: str, context: dict[str, Any] | None) -> str:
+		"""Traduce al español el tipo de un error de validación de Pydantic, sin incluir el valor recibido.
+
+		Args:
+			error_type: Tipo del error (`missing`, `string_too_long`...).
+			context: Datos del límite que se ha incumplido (`max_length`, `ge`...), si los hay.
+
+		Returns:
+			La descripción del problema.
+		"""
+		limits: dict[str, Any] = context if context is not None else {};
+		reason = "valor no válido";
+		if error_type == "missing":
+			reason = "falta este campo";
+		elif error_type == "string_too_long":
+			reason = f"no puede superar los {limits.get('max_length')} caracteres";
+		elif error_type == "string_too_short":
+			reason = f"debe tener al menos {limits.get('min_length')} caracteres";
+		elif error_type == "string_pattern_mismatch":
+			reason = "no tiene el formato esperado";
+		elif error_type == "greater_than":
+			reason = f"debe ser mayor que {limits.get('gt')}";
+		elif error_type == "greater_than_equal":
+			reason = f"debe ser mayor o igual que {limits.get('ge')}";
+		elif error_type == "less_than":
+			reason = f"debe ser menor que {limits.get('lt')}";
+		elif error_type == "less_than_equal":
+			reason = f"debe ser menor o igual que {limits.get('le')}";
+		elif error_type in ("int_parsing", "int_type", "int_from_float"):
+			reason = "debe ser un número entero";
+		elif error_type in ("float_parsing", "float_type"):
+			reason = "debe ser un número";
+		elif error_type in ("bool_parsing", "bool_type"):
+			reason = "debe ser verdadero o falso";
+		elif error_type == "string_type":
+			reason = "debe ser un texto";
+		elif error_type == "literal_error":
+			reason = f"debe ser uno de estos valores: {limits.get('expected')}";
+		elif error_type in ("json_invalid", "model_attributes_type", "dict_type"):
+			reason = "el cuerpo de la petición no tiene un formato válido";
+		else:
+			# Cualquier otro tipo de error se queda con el mensaje genérico.
+			pass;
+		return reason;
+
+	# endregion PRIVATE STATIC METHODS

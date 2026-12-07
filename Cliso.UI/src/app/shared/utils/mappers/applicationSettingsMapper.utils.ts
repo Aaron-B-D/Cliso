@@ -6,6 +6,7 @@ import {
 import { ApplicationSettingsParameter } from 'src/app/shared/definitions/applicationSettings.definitions';
 import { ApplicationSettingsParameterBase } from 'src/app/shared/models/applicationSettings/applicationSettingsParameterBase.models';
 import { BimModelsDirectorySettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelsDirectorySettingsParameter.models';
+import { BimModelMaxFileSizeSettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelMaxFileSizeSettingsParameter.models';
 import { BimModelsRefreshIntervalSettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelsRefreshIntervalSettingsParameter.models';
 import { LanguageSettingsParameter } from 'src/app/shared/models/applicationSettings/languageSettingsParameter.models';
 import { SessionTimeoutSettingsParameter } from 'src/app/shared/models/applicationSettings/sessionTimeoutSettingsParameter.models';
@@ -18,6 +19,8 @@ export class ApplicationSettingsMapper {
 	/**
 	 * Convierte un parámetro que envía el API en la clase propia de ese parámetro.
 	 * @param dto Parámetro tal y como lo envía el API.
+	 * Criterio ante un valor desconocido (común a los mappers): se avisa por consola y no se rompe nada. Aquí no hay un valor
+	 * por defecto razonable, así que el parámetro se descarta.
 	 * @returns El parámetro, o `null` si el front no conoce su tipo.
 	 */
 	public static ToModel(dto: ApplicationParameterDto): ApplicationSettingsParameterBase | null {
@@ -29,6 +32,9 @@ export class ApplicationSettingsMapper {
 				break;
 			case ApplicationSettingsParameter.BIM_MODELS_REFRESH_INTERVAL:
 				result = new BimModelsRefreshIntervalSettingsParameter(dto.default_value, dto.value);
+				break;
+			case ApplicationSettingsParameter.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES:
+				result = new BimModelMaxFileSizeSettingsParameter(dto.default_value, dto.value);
 				break;
 			case ApplicationSettingsParameter.LANGUAGE:
 				result = new LanguageSettingsParameter(dto.default_value, dto.value);

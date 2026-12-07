@@ -100,11 +100,14 @@ export class BimViewerMarkerLayer {
 	/** Arrastre de un marcador en curso. Es `null` si no hay ninguno. */
 	private _MarkerDrag: MarkerDragState | null = null;
 
-	/** Firma de cada figura pintada, en el mismo orden que `_MarkerSprites`: si no cambia, la figura se reutiliza. */
-	private _MarkerSignatures: string[] = [];
+	/** Firma de la figura pintada de cada marcador, por su id: si no cambia, la figura se reutiliza. */
+	private _MarkerSignaturesById: Map<string, string> = new Map<string, string>();
 
 	/** Figuras de la escena con las que se pintan los marcadores, en el mismo orden que `_Markers`. */
 	private _MarkerSprites: THREE.Sprite[] = [];
+
+	/** Figura pintada de cada marcador, por su id. */
+	private _MarkerSpritesById: Map<string, THREE.Sprite> = new Map<string, THREE.Sprite>();
 
 	/** Marcadores que se pintan sobre el modelo. */
 	private _Markers: BimViewerMarker[] = [];
@@ -222,8 +225,14 @@ export class BimViewerMarkerLayer {
 		}
 	};
 
+	/** Posición del puntero en coordenadas normalizadas del lienzo; se reutiliza en cada búsqueda. */
+	private readonly _Pointer: THREE.Vector2 = new THREE.Vector2();
+
 	/** Busca lo que hay del modelo bajo el puntero. Es `null` hasta llamar a `Attach`. */
 	private _RaycastModel: ((clientX: number, clientY: number, withGuid: boolean) => Promise<BimViewerHit | null>) | null = null;
+
+	/** Rayo con el que se buscan las figuras bajo el puntero; se reutiliza en cada búsqueda. */
+	private readonly _Raycaster: THREE.Raycaster = new THREE.Raycaster();
 
 	/** Identificador del marcador seleccionado. Es `null` si no hay ninguno. */
 	private _SelectedMarkerId: string | null = null;
@@ -273,8 +282,9 @@ export class BimViewerMarkerLayer {
 			this.disposeMarkerSprite(sprite);
 		}
 
-		this._MarkerSignatures = [];
+		this._MarkerSignaturesById.clear();
 		this._MarkerSprites = [];
+		this._MarkerSpritesById.clear();
 		this.clearGroups();
 
 		for (const texture of this._GroupTextures.values()) {
@@ -324,6 +334,106 @@ export class BimViewerMarkerLayer {
 	}
 
 	//#endregion PUBLIC METHODS
+
+	//#region PUBLIC STATIC METHODS
+
+	/**
+	 * Agrupa los puntos de pantalla que quedan cerca unos de otros: cada punto sin grupo reúne a los siguientes que estén a
+	 * menos de la distancia indicada de él.
+	 * @param screenPoints Posición en pantalla de cada marcador, o `null` si no debe agruparse (no se ve o es fijo).
+	 * @param maxDistance Distancia máxima, en píxeles, entre un punto y el primero de su grupo.
+	 * @returns Los grupos de dos o más puntos, como posiciones en la lista recibida.
+	 */
+	public static ComputeGroups(screenPoints: (THREE.Vector2 | null)[], maxDistance: number): number[][] {
+		const result: number[][] = [];
+		const isAssigned: boolean[] = screenPoints.map((): boolean => false);
+		// Se compara con el cuadrado de la distancia para no calcular raíces en cada pareja
+		const maxDistanceSquared: number = maxDistance * maxDistance;
+
+		for (let index: number = 0; index < screenPoints.length; ++index) {
+			const seed: THREE.Vector2 | null = screenPoints[index];
+
+			if (!isAssigned[index] && !CheckUtils.IsNull(seed)) {
+				const members: number[] = [index];
+
+				isAssigned[index] = true;
+
+				for (let other: number = index + 1; other < screenPoints.length; ++other) {
+					const point: THREE.Vector2 | null = screenPoints[other];
+
+					if (!isAssigned[other] && !CheckUtils.IsNull(point) && seed.distanceToSquared(point) <= maxDistanceSquared) {
+						members.push(other);
+						isAssigned[other] = true;
+					} else {
+						// Ya está en un grupo, no se agrupa o queda lejos
+					}
+				}
+
+				if (members.length >= BimViewerMarkerLayer._MARKER_GROUP_MIN_MEMBERS) {
+					result.push(members);
+				} else {
+					// Un marcador solo no forma grupo
+				}
+			} else {
+				// Ya está en un grupo o no se agrupa
+			}
+		}
+
+		return result;
+	}
+
+	/**
+	 * Resume en un texto los grupos calculados: si no cambia, no hay que repintarlos.
+	 * @param groups Marcadores de cada grupo, como posiciones en la lista de marcadores.
+	 * @returns La firma de los grupos.
+	 */
+	public static GetGroupSignature(groups: number[][]): string {
+		return groups.map((members: number[]): string => members.join(',')).join('|');
+	}
+
+	/**
+	 * Resume en un texto lo que determina la imagen y el material de la figura de un marcador: si no cambia, la figura se
+	 * reutiliza. La posición, el tamaño y la opacidad no cuentan, porque se cambian sin volver a crearla.
+	 * @param marker Marcador.
+	 * @param isSelected `true` si el marcador está seleccionado.
+	 * @returns La firma del marcador.
+	 */
+	public static GetMarkerSignature(marker: BimViewerMarker, isSelected: boolean): string {
+		return JSON.stringify([
+			marker.Id,
+			marker.Color,
+			marker.Icon,
+			marker.Label,
+			marker.LabelPosition,
+			marker.TextColor,
+			marker.VisibleThroughModel,
+			isSelected
+		]);
+	}
+
+	/**
+	 * Indica si un punto de la imagen de una figura cae dentro del círculo del icono. El círculo está en el punto de anclaje de la
+	 * figura; si esta es más ancha que alta, la distancia horizontal se escala.
+	 * @param uvX Coordenada horizontal del punto en la imagen (de 0 a 1).
+	 * @param uvY Coordenada vertical del punto en la imagen (de 0 a 1).
+	 * @param centerX Coordenada horizontal del anclaje de la figura.
+	 * @param centerY Coordenada vertical del anclaje de la figura.
+	 * @param aspect Ancho de la figura dividido por su alto.
+	 * @param maxDistance Radio del círculo, como fracción de la imagen.
+	 * @returns `true` si el punto está dentro del círculo.
+	 */
+	public static IsInsideMarkerCircle(
+		uvX: number,
+		uvY: number,
+		centerX: number,
+		centerY: number,
+		aspect: number,
+		maxDistance: number
+	): boolean {
+		return Math.hypot((uvX - centerX) * aspect, uvY - centerY) <= maxDistance;
+	}
+
+	//#endregion PUBLIC STATIC METHODS
 
 	//#region PRIVATE METHODS
 
@@ -376,38 +486,50 @@ export class BimViewerMarkerLayer {
 			// Aún no hay escena (o ya no existe): se pintarán al enganchar la capa
 		} else {
 			const sprites: THREE.Sprite[] = [];
-			const signatures: string[] = [];
+			const spritesById: Map<string, THREE.Sprite> = new Map<string, THREE.Sprite>();
+			const signaturesById: Map<string, string> = new Map<string, string>();
+			// Las figuras anteriores se buscan por el id del marcador; cada una se reutiliza una sola vez y las que sobran se liberan
+			const pending: Map<string, THREE.Sprite> = new Map<string, THREE.Sprite>(this._MarkerSpritesById);
 
-			for (let index: number = 0; index < this._Markers.length; ++index) {
-				const marker: BimViewerMarker = this._Markers[index];
-				const signature: string = this.getMarkerSignature(marker);
-				const previous: THREE.Sprite | undefined = this._MarkerSprites[index];
+			for (const marker of this._Markers) {
+				const signature: string = BimViewerMarkerLayer.GetMarkerSignature(marker, marker.Id === this._SelectedMarkerId);
+				const previous: THREE.Sprite | undefined = pending.get(marker.Id);
 				let sprite: THREE.Sprite | null = null;
 
-				if (!CheckUtils.IsUndefined(previous) && this._MarkerSignatures[index] === signature) {
+				if (!CheckUtils.IsUndefined(previous) && this._MarkerSignaturesById.get(marker.Id) === signature) {
 					sprite = previous;
+					pending.delete(marker.Id);
 				} else {
-					if (!CheckUtils.IsUndefined(previous)) {
-						this.disposeMarkerSprite(previous);
-					} else {
-						// No había figura en esta posición
-					}
-
+					// Sin figura anterior, o con otro aspecto: se crea una nueva; la anterior se libera al final
 					sprite = this.createMarkerSprite(marker);
 					world.scene.three.add(sprite);
 				}
 
 				this.placeMarkerSprite(sprite, marker);
 				sprites.push(sprite);
-				signatures.push(signature);
+
+				if (spritesById.has(marker.Id)) {
+					// Id repetido: la figura se pinta, pero la primera es la que se reutilizará
+				} else {
+					spritesById.set(marker.Id, sprite);
+					signaturesById.set(marker.Id, signature);
+				}
 			}
 
-			for (let index: number = this._Markers.length; index < this._MarkerSprites.length; ++index) {
-				this.disposeMarkerSprite(this._MarkerSprites[index]);
+			// Se libera toda figura anterior que no se ha reutilizado
+			const kept: Set<THREE.Sprite> = new Set<THREE.Sprite>(sprites);
+
+			for (const sprite of this._MarkerSprites) {
+				if (kept.has(sprite)) {
+					// Se sigue usando
+				} else {
+					this.disposeMarkerSprite(sprite);
+				}
 			}
 
+			this._MarkerSignaturesById = signaturesById;
 			this._MarkerSprites = sprites;
-			this._MarkerSignatures = signatures;
+			this._MarkerSpritesById = spritesById;
 			this.refreshMarkerOpacity();
 			// Las posiciones pueden haber cambiado: los grupos se recalculan aunque los forme el mismo conjunto de marcadores
 			// (con `null` se repintan aunque ya no quede ningún grupo, para quitar los sprites de grupo antiguos)
@@ -453,10 +575,6 @@ export class BimViewerMarkerLayer {
 			const rect: DOMRect = this._Canvas.getBoundingClientRect();
 			const camera: THREE.Camera = this._World.camera.three;
 			const screenPoints: (THREE.Vector2 | null)[] = [];
-			const isAssigned: boolean[] = [];
-			// Se compara con el cuadrado de la distancia para no calcular raíces en cada pareja
-			const maxDistanceSquared: number =
-				BimViewerMarkerLayer._MARKER_GROUP_DISTANCE_PX * BimViewerMarkerLayer._MARKER_GROUP_DISTANCE_PX;
 			const projected: THREE.Vector3 = new THREE.Vector3();
 
 			for (let index: number = 0; index < this._Markers.length; ++index) {
@@ -473,37 +591,9 @@ export class BimViewerMarkerLayer {
 						? new THREE.Vector2((projected.x * 0.5 + 0.5) * rect.width, (-projected.y * 0.5 + 0.5) * rect.height)
 						: null
 				);
-				isAssigned.push(false);
 			}
 
-			for (let index: number = 0; index < screenPoints.length; ++index) {
-				const seed: THREE.Vector2 | null = screenPoints[index];
-
-				if (!isAssigned[index] && !CheckUtils.IsNull(seed)) {
-					const members: number[] = [index];
-
-					isAssigned[index] = true;
-
-					for (let other: number = index + 1; other < screenPoints.length; ++other) {
-						const point: THREE.Vector2 | null = screenPoints[other];
-
-						if (!isAssigned[other] && !CheckUtils.IsNull(point) && seed.distanceToSquared(point) <= maxDistanceSquared) {
-							members.push(other);
-							isAssigned[other] = true;
-						} else {
-							// Ya está en un grupo, no se agrupa o queda lejos
-						}
-					}
-
-					if (members.length >= BimViewerMarkerLayer._MARKER_GROUP_MIN_MEMBERS) {
-						result.push(members);
-					} else {
-						// Un marcador solo no forma grupo
-					}
-				} else {
-					// Ya está en un grupo o no se agrupa
-				}
-			}
+			result.push(...BimViewerMarkerLayer.ComputeGroups(screenPoints, BimViewerMarkerLayer._MARKER_GROUP_DISTANCE_PX));
 		} else {
 			// No hay escena, o no hay marcadores suficientes para formar un grupo
 		}
@@ -619,24 +709,26 @@ export class BimViewerMarkerLayer {
 
 		if (!CheckUtils.IsNull(this._World) && !CheckUtils.IsNull(this._Canvas) && sprites.length > 0) {
 			const rect: DOMRect = this._Canvas.getBoundingClientRect();
-			const pointer: THREE.Vector2 = new THREE.Vector2(
-				((clientX - rect.left) / rect.width) * 2 - 1,
-				-((clientY - rect.top) / rect.height) * 2 + 1
-			);
-			const raycaster: THREE.Raycaster = new THREE.Raycaster();
 			const maxDistance: number = BimViewerMarkerLayer._MARKER_HIT_RADIUS / BimViewerMarkerPainter.TEXTURE_SIZE;
 
-			raycaster.setFromCamera(pointer, this._World.camera.three);
+			// Se reutilizan el rayo y el puntero para no crear objetos nuevos con cada movimiento del puntero
+			this._Pointer.set(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
+			this._Raycaster.setFromCamera(this._Pointer, this._World.camera.three);
 
-			for (const intersection of raycaster.intersectObjects(sprites)) {
+			for (const intersection of this._Raycaster.intersectObjects(sprites)) {
 				const sprite: THREE.Sprite = intersection.object as THREE.Sprite;
 
 				if (result < 0 && sprite.visible && !CheckUtils.IsUndefined(intersection.uv)) {
-					// El círculo está en el punto de anclaje de la figura; con la figura más ancha que alta, la distancia horizontal se escala
-					const dx: number = (intersection.uv.x - sprite.center.x) * (sprite.scale.x / sprite.scale.y);
-					const dy: number = intersection.uv.y - sprite.center.y;
-
-					if (Math.hypot(dx, dy) <= maxDistance) {
+					if (
+						BimViewerMarkerLayer.IsInsideMarkerCircle(
+							intersection.uv.x,
+							intersection.uv.y,
+							sprite.center.x,
+							sprite.center.y,
+							sprite.scale.x / sprite.scale.y,
+							maxDistance
+						)
+					) {
 						result = sprites.indexOf(sprite);
 					} else {
 						// El puntero cae fuera del círculo
@@ -707,24 +799,6 @@ export class BimViewerMarkerLayer {
 		const isDimmed: boolean = marker.DimWhenIdle && marker.Id !== this._HoveredMarkerId && marker.Id !== this._SelectedMarkerId;
 
 		return isDimmed ? marker.Opacity * BimViewerMarkerLayer._MARKER_DIM_FACTOR : marker.Opacity;
-	}
-
-	/**
-	 * Resume en un texto lo que determina la imagen y el material de la figura de un marcador: si no cambia, la figura se
-	 * reutiliza. La posición, el tamaño y la opacidad no cuentan, porque se cambian sin volver a crearla.
-	 * @param marker Marcador.
-	 */
-	private getMarkerSignature(marker: BimViewerMarker): string {
-		return JSON.stringify([
-			marker.Id,
-			marker.Color,
-			marker.Icon,
-			marker.Label,
-			marker.LabelPosition,
-			marker.TextColor,
-			marker.VisibleThroughModel,
-			marker.Id === this._SelectedMarkerId
-		]);
 	}
 
 	/**
@@ -817,7 +891,7 @@ export class BimViewerMarkerLayer {
 			// La capa ya no existe o aún no hay escena
 		} else {
 			const groups: number[][] = this.computeMarkerGroups();
-			const signature: string = groups.map((members: number[]): string => members.join(',')).join('|');
+			const signature: string = BimViewerMarkerLayer.GetGroupSignature(groups);
 
 			if (signature === this._GroupSignature) {
 				// Los grupos son los mismos: no hay nada que repintar

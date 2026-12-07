@@ -65,6 +65,9 @@ class MySQLAdapter(DatabaseAdapterBase):
 	def exists(self) -> bool:
 		"""Indica si el servidor tiene una base de datos con el nombre configurado.
 
+		Returns:
+			True si la base de datos existe.
+
 		Raises:
 			DatabaseOperationError: Si no se puede conectar al servidor.
 		"""

@@ -53,7 +53,7 @@ export class BimModelVisualizationMarkerPieceMapper {
 
 	/**
 	 * Convierte la pieza que envía el API a la del front. Un icono, posición del título o destino del enlace desconocidos
-	 * toman el valor por defecto.
+	 * toman el valor por defecto, con un aviso por consola (criterio común a los mappers: nunca se rompe la carga).
 	 * @param dto Pieza del API.
 	 * @returns La pieza del front.
 	 */

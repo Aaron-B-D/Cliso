@@ -92,6 +92,9 @@ export class BimViewerEngine {
 	/** Marcadores pintados, para saber qué anclaje resaltar del seleccionado. */
 	private _Markers: BimViewerMarker[] = [];
 
+	/** Escuchador del cambio de la cámara. Es `null` hasta que se crea el mundo. */
+	private _OnCameraUpdate: (() => void) | null = null;
+
 	/** Cancela el seguimiento de la pulsación en curso. */
 	private readonly _OnContainerPointerCancel: () => void = (): void => {
 		this._PointerDownPosition = null;
@@ -126,6 +129,9 @@ export class BimViewerEngine {
 			// No es un clic con el botón principal sobre el lienzo
 		}
 	};
+
+	/** Escuchador de la llegada de un modelo al gestor de fragmentos. Es `null` hasta que se crea el mundo. */
+	private _OnModelSet: ((data: { key: string; value: FragmentsModel }) => void) | null = null;
 
 	/** Posición en la que se pulsó el puntero. Es `null` si no hay una pulsación en curso. */
 	private _PointerDownPosition: { x: number; y: number } | null = null;
@@ -173,6 +179,7 @@ export class BimViewerEngine {
 		this._Container?.removeEventListener('pointercancel', this._OnContainerPointerCancel);
 		this._Container?.removeEventListener('pointerdown', this._OnContainerPointerDown);
 		this._Container?.removeEventListener('pointerup', this._OnContainerPointerUp);
+		this.removeEngineListeners();
 		this.disposeComponents();
 	}
 
@@ -583,7 +590,8 @@ export class BimViewerEngine {
 		const fragments: OBC.FragmentsManager = this._Components.get(OBC.FragmentsManager);
 
 		fragments.init(assets.WorkerUrl);
-		world.camera.controls.addEventListener('update', (): void => {
+		// Se guardan las referencias para poder quitar los escuchadores al liberar el visor
+		this._OnCameraUpdate = (): void => {
 			if (this._Destroyed) {
 				// El visor ya se ha liberado: no hay nada que repintar
 			} else {
@@ -591,12 +599,14 @@ export class BimViewerEngine {
 				this._MarkerLayer.RequestGroupsUpdate();
 				this.notifyViewChanged();
 			}
-		});
-		fragments.list.onItemSet.add(({ value: model }): void => {
-			model.useCamera(world.camera.three);
-			world.scene.three.add(model.object);
+		};
+		this._OnModelSet = (data: { key: string; value: FragmentsModel }): void => {
+			data.value.useCamera(world.camera.three);
+			world.scene.three.add(data.value.object);
 			fragments.core.update(true);
-		});
+		};
+		world.camera.controls.addEventListener('update', this._OnCameraUpdate);
+		fragments.list.onItemSet.add(this._OnModelSet);
 
 		await this._Components.get(OBC.IfcLoader).setup({
 			autoSetWasm: false,
@@ -807,6 +817,24 @@ export class BimViewerEngine {
 		this._HighlightQueue = currentRefresh.catch((): void => undefined);
 
 		return currentRefresh;
+	}
+
+	/** Quita los escuchadores que se pusieron en la cámara y en el gestor de fragmentos. */
+	private removeEngineListeners(): void {
+		if (!CheckUtils.IsNull(this._World) && !CheckUtils.IsNull(this._OnCameraUpdate)) {
+			this._World.camera.controls.removeEventListener('update', this._OnCameraUpdate);
+		} else {
+			// La cámara no se creó: no hay escuchador que quitar
+		}
+
+		if (!CheckUtils.IsNull(this._OnModelSet) && !this._IsComponentsDisposed) {
+			this._Components.get(OBC.FragmentsManager).list.onItemSet.remove(this._OnModelSet);
+		} else {
+			// No se creó el escuchador, o los componentes ya se liberaron con él
+		}
+
+		this._OnCameraUpdate = null;
+		this._OnModelSet = null;
 	}
 
 	/** Pide que se actualice el resaltado sin esperar a que termine; si falla, lo avisa por consola. */

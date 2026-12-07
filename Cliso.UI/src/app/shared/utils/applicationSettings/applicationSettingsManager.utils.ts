@@ -1,5 +1,6 @@
 import { ApplicationSettingsParameterBase } from 'src/app/shared/models/applicationSettings/applicationSettingsParameterBase.models';
 import { BimModelsDirectorySettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelsDirectorySettingsParameter.models';
+import { BimModelMaxFileSizeSettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelMaxFileSizeSettingsParameter.models';
 import { BimModelsRefreshIntervalSettingsParameter } from 'src/app/shared/models/applicationSettings/bimModelsRefreshIntervalSettingsParameter.models';
 import { LanguageSettingsParameter } from 'src/app/shared/models/applicationSettings/languageSettingsParameter.models';
 import { SessionTimeoutSettingsParameter } from 'src/app/shared/models/applicationSettings/sessionTimeoutSettingsParameter.models';
@@ -24,6 +25,9 @@ export class ApplicationSettingsManager {
 	/** Intervalo (en milisegundos) de comprobación de modelos BIM nuevos que se usa si no se encuentra el parámetro. */
 	private static readonly _DEFAULT_BIM_MODELS_REFRESH_INTERVAL: number = 30000;
 
+	/** Tamaño máximo (en megabytes) del fichero de un modelo BIM que se usa si no se encuentra el parámetro. */
+	private static readonly _DEFAULT_BIM_MODEL_MAX_FILE_SIZE_MEGABYTES: number = 10240;
+
 	//#endregion PRIVATE CONSTANTS
 
 	//#region PRIVATE STATIC PROPERTIES
@@ -34,6 +38,25 @@ export class ApplicationSettingsManager {
 	//#endregion PRIVATE STATIC PROPERTIES
 
 	//#region PUBLIC STATIC METHODS
+
+	/**
+	 * Devuelve el tamaño máximo, en megabytes, del fichero IFC de un modelo BIM.
+	 * @returns El tamaño en megabytes; el de por defecto si no se encuentra el parámetro.
+	 */
+	public static GetBimModelMaxFileSizeMegabytes(): number {
+		let result: number = ApplicationSettingsManager._DEFAULT_BIM_MODEL_MAX_FILE_SIZE_MEGABYTES;
+		const parameter: ApplicationSettingsParameterBase | null = ApplicationSettingsManager.GetParameter(
+			ApplicationSettingsParameter.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES
+		);
+
+		if (parameter instanceof BimModelMaxFileSizeSettingsParameter) {
+			result = parameter.GetValue();
+		} else {
+			console.warn('ApplicationSettingsManager.GetBimModelMaxFileSizeMegabytes() => no se encuentra el parámetro');
+		}
+
+		return result;
+	}
 
 	/**
 	 * Devuelve la carpeta donde el API guarda los ficheros IFC de los modelos BIM.
@@ -190,6 +213,9 @@ export class ApplicationSettingsManager {
 				break;
 			case ApplicationSettingsParameter.BIM_MODELS_REFRESH_INTERVAL:
 				result = new BimModelsRefreshIntervalSettingsParameter(item.Value, item.Value);
+				break;
+			case ApplicationSettingsParameter.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES:
+				result = new BimModelMaxFileSizeSettingsParameter(item.Value, item.Value);
 				break;
 			case ApplicationSettingsParameter.LANGUAGE:
 				result = new LanguageSettingsParameter(item.Value, item.Value);

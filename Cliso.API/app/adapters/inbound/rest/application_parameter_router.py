@@ -2,11 +2,11 @@ from typing import Annotated;
 
 from fastapi import APIRouter, Depends;
 
-from app.adapters.inbound.rest import SessionDependency;
-from app.adapters.inbound.rest.dtos import (
+from app.adapters.inbound.rest import (
 	ApplicationParameterDto,
 	ApplicationParameterModificationDto,
 	ApplicationParametersDto,
+	SessionDependency,
 );
 from app.adapters.inbound.rest.mappers import ApplicationParameterMapper;
 from app.application.ports.inbound import ApplicationParameterServiceBase, AuthServiceBase;

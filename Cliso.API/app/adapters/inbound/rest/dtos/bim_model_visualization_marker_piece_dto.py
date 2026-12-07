@@ -62,7 +62,7 @@ class BIMModelVisualizationMarkerPieceDto(BaseModel):
 	z: float;
 	"""Coordenada Z del marcador en el modelo BIM."""
 
-	color: str = "#FF0000";
+	color: Annotated[str, StringConstraints(pattern="^#[0-9A-Fa-f]{6}$")] = "#FF0000";
 	"""Color del icono, en hexadecimal (`#RRGGBB`)."""
 
 	# endregion PUBLIC PROPERTIES

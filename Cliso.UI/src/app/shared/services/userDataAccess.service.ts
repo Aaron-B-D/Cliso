@@ -1,8 +1,10 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams, HttpStatusCode } from '@angular/common/http';
 import { map, Observable } from 'rxjs';
 
 import { UserDto } from 'src/app/shared/definitions/dtos.definitions';
+import { PasswordRequirements } from 'src/app/shared/models/user/passwordRequirements.models';
 import { User } from 'src/app/shared/models/user/user.models';
+import { PasswordRequirementsMapper } from 'src/app/shared/utils/mappers/passwordRequirementsMapper.utils';
 import { UserMapper } from 'src/app/shared/utils/mappers/userMapper.utils';
 
 /**
@@ -67,6 +69,23 @@ export class UserDataAccessService {
 		return this._Http
 			.get<UserDto[]>(this._BaseUrl)
 			.pipe(map((dtos: UserDto[]): User[] => dtos.map((dto: UserDto): User => UserMapper.ToModel(dto))));
+	}
+
+	/**
+	 * Saca los requisitos de la contraseña que el API ha rechazado, a partir del fallo de `Add` o `Update`.
+	 * @param error Fallo de la petición.
+	 * @returns Los requisitos incumplidos; vacío si el fallo no es un rechazo (400) por la contraseña.
+	 */
+	public GetPasswordRequirements(error: unknown): PasswordRequirements {
+		let result: PasswordRequirements = new PasswordRequirements([]);
+
+		if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadRequest) {
+			result = PasswordRequirementsMapper.ToModel(error.error);
+		} else {
+			// No es un rechazo de los datos
+		}
+
+		return result;
 	}
 
 	/**

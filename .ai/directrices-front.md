@@ -444,9 +444,17 @@ Angular**:
 
 ## Tests
 
-- **Por defecto no se crean tests (`*.spec.ts`)**: ni al escribir código nuevo ni al generar con `ng generate` (se
-  usa `--skip-tests`). Solo se prueban comportamientos delicados (por ejemplo, los managers).
-- Cuando un comportamiento lo merezca, **se sugiere al usuario** y solo se escribe el test si lo confirma.
+- **Herramienta:** Karma + Jasmine (ya instalados, sin dependencias nuevas). Los `*.spec.ts` van junto al fichero que
+  prueban. Se ejecutan con `npx ng test --watch=false --browsers=ChromeHeadless` (`npm test` se queda en modo watch y
+  abre Chrome).
+- **Qué está cubierto:** la lógica pura de `shared/models`, `shared/utils` y los mappers, y los managers (sesión,
+  idioma, almacenamiento local). Se prueban reglas y casos límite, no la implementación. Sin red ni DOM real.
+- **Por defecto no se crean más tests**: ni al escribir código nuevo ni al generar con `ng generate` (se usa
+  `--skip-tests`). Los componentes siguen sin tests. Excepción: los specs de contrato con la API (servicios HTTP,
+  interceptor, guard, catálogo de piezas) que ya existen se mantienen al día cuando cambia ese código, y un servicio o
+  mapper nuevo de la capa de datos lleva el suyo. Cuando un comportamiento nuevo lo merezca, **se sugiere al
+  usuario** y solo se escribe el test si lo confirma.
+- Los specs cumplen las mismas normas que el resto del código (Prettier, tipado explícito, `npm run lint` sin avisos).
 
 ## Diseño de la interfaz (decidido)
 

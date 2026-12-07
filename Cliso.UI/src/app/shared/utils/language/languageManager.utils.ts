@@ -97,11 +97,19 @@ export class LanguageManager {
 				LanguageManager._Texts = LanguageEs.TEXTS;
 				break;
 		}
+
+		LanguageManager.applyToDocument();
 	}
 
 	//#endregion PUBLIC STATIC METHODS
 
 	//#region PRIVATE STATIC METHODS
+
+	/** Pone el idioma actual en el atributo `lang` de la página y su título en el idioma actual. */
+	private static applyToDocument(): void {
+		document.documentElement.lang = LanguageManager._Code;
+		document.title = LanguageManager._Texts.WEB_APP_TITLE;
+	}
 
 	/**
 	 * Traduce un idioma del navegador (por ejemplo, `es-MX`) al idioma admitido de la misma lengua.

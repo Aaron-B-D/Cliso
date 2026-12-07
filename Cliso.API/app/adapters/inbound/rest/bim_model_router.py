@@ -127,7 +127,8 @@ class BIMModelRouter:
 			"""Sube el fichero IFC de un modelo BIM, enviado como cuerpo binario de la petición y recibido por trozos.
 
 			Si el modelo ya tenía fichero, lo sustituye. Responde 404 si el modelo no existe y 400 si el nombre del
-			fichero no es válido.
+			fichero no es válido. Responde 413 si el fichero supera el tamaño máximo (parámetro
+			BIM_MODEL_MAX_FILE_SIZE_MEGABYTES, 10 GB por defecto).
 
 			Args:
 				session: Sesión del usuario que sube el fichero.

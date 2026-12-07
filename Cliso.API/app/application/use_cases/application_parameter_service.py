@@ -33,6 +33,9 @@ class ApplicationParameterService(ApplicationParameterServiceBase):
 	_MAX_BIM_MODELS_REFRESH_INTERVAL_MILLISECONDS: ClassVar[int] = 86_400_000;
 	"""Intervalo máximo de refresco de los modelos BIM: 1 día, en milisegundos (el navegador no admite más de unos 24 días)."""
 
+	_MAX_BIM_MODEL_MAX_FILE_SIZE_MEGABYTES: ClassVar[int] = 102_400;
+	"""Tamaño máximo del fichero de un modelo BIM que se puede configurar: 100 GB (100 * 1024 megabytes), diez veces el valor por defecto y muy por encima de cualquier IFC real."""
+
 	# endregion PRIVATE CONSTANTS
 
 	# region CONSTRUCTOR
@@ -141,12 +144,17 @@ class ApplicationParameterService(ApplicationParameterServiceBase):
 				ApplicationParameterService._validate_bim_models_refresh_interval(value);
 			case ApplicationParameterType.SESSION_TIMEOUT_MILLISECONDS:
 				ApplicationParameterService._validate_session_timeout_milliseconds(value);
+			case ApplicationParameterType.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES:
+				ApplicationParameterService._validate_bim_model_max_file_size_megabytes(value);
 			case _:
 				raise NotImplementedError(f"El parámetro '{parameter_type}' no tiene regla de validación");
 
 	@staticmethod
 	def _validate_language(value: str) -> None:
 		"""Comprueba el valor del idioma de la aplicación: un código como es-ES.
+
+		Args:
+			value: Valor a comprobar.
 
 		Raises:
 			ApplicationParameterValidationError: Si no es un código de idioma.
@@ -160,6 +168,9 @@ class ApplicationParameterService(ApplicationParameterServiceBase):
 
 		No se comprueba que exista y los mensajes no repiten el valor, para que quien pueda modificarla no use la API
 		para averiguar la estructura de carpetas del servidor: si está mal escrita, no se verán modelos.
+
+		Args:
+			value: Valor a comprobar.
 
 		Raises:
 			ApplicationParameterValidationError: Si está vacío, en blanco o tiene espacios al principio o al final.
@@ -175,6 +186,9 @@ class ApplicationParameterService(ApplicationParameterServiceBase):
 	@staticmethod
 	def _validate_bim_models_refresh_interval(value: str) -> None:
 		"""Comprueba el valor del intervalo de refresco de los modelos BIM: un entero entre 5 segundos y 1 día.
+
+		Args:
+			value: Valor a comprobar.
 
 		Raises:
 			ApplicationParameterValidationError: Si no es un entero mayor que cero o está fuera de los límites.
@@ -198,6 +212,9 @@ class ApplicationParameterService(ApplicationParameterServiceBase):
 	def _validate_session_timeout_milliseconds(value: str) -> None:
 		"""Comprueba el valor del tiempo de caducidad de la sesión: un entero mayor que cero y de 1 año como máximo.
 
+		Args:
+			value: Valor a comprobar.
+
 		Raises:
 			ApplicationParameterValidationError: Si no es un entero mayor que cero o supera el máximo.
 		"""
@@ -209,6 +226,26 @@ class ApplicationParameterService(ApplicationParameterServiceBase):
 		if int(value) > ApplicationParameterService.MAX_SESSION_TIMEOUT_MILLISECONDS:
 			raise ApplicationParameterValidationError(
 				f"El tiempo de caducidad de la sesión no puede superar {ApplicationParameterService.MAX_SESSION_TIMEOUT_MILLISECONDS} milisegundos (1 año): '{value}'"
+			);
+
+	@staticmethod
+	def _validate_bim_model_max_file_size_megabytes(value: str) -> None:
+		"""Comprueba el valor del tamaño máximo del fichero de un modelo BIM: un entero de 1 a 100 GB, en megabytes.
+
+		Args:
+			value: Valor a comprobar.
+
+		Raises:
+			ApplicationParameterValidationError: Si no es un entero mayor que cero o está fuera de los límites.
+		"""
+		if not ApplicationParameterUtils.is_positive_integer(value):
+			raise ApplicationParameterValidationError(
+				f"El tamaño máximo del fichero de un modelo BIM debe ser un número entero de megabytes mayor que cero: '{value}'"
+			);
+
+		if int(value) > ApplicationParameterService._MAX_BIM_MODEL_MAX_FILE_SIZE_MEGABYTES:
+			raise ApplicationParameterValidationError(
+				f"El tamaño máximo del fichero de un modelo BIM no puede superar {ApplicationParameterService._MAX_BIM_MODEL_MAX_FILE_SIZE_MEGABYTES} megabytes (100 GB): '{value}'"
 			);
 
 	# endregion PRIVATE STATIC METHODS

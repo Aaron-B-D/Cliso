@@ -61,6 +61,9 @@ class MySQLUserRepository(UserRepositoryBase):
 	def get_all(self) -> list[User]:
 		"""Recupera todos los usuarios activos, ordenados por nick.
 
+		Returns:
+			Los usuarios activos (la lista queda vacía si no hay ninguno).
+
 		Raises:
 			PersistenceError: Si no se puede abrir la base de datos o falla la consulta.
 		"""
@@ -87,6 +90,13 @@ class MySQLUserRepository(UserRepositoryBase):
 
 	def get_by_id(self, user_id: int, include_inactive: bool = False) -> User:
 		"""Recupera el usuario con ese identificador.
+
+		Args:
+			user_id: Identificador del usuario.
+			include_inactive: Si es True, también encuentra los usuarios borrados lógicamente.
+
+		Returns:
+			El usuario encontrado.
 
 		Raises:
 			UserNotFoundError: Si no existe el usuario (activo, salvo que `include_inactive` sea True).
@@ -126,6 +136,12 @@ class MySQLUserRepository(UserRepositoryBase):
 	def get_by_nick(self, nick: str) -> User:
 		"""Recupera el usuario activo con ese nick.
 
+		Args:
+			nick: Nick del usuario, tal como se guarda (en minúsculas).
+
+		Returns:
+			El usuario encontrado.
+
 		Raises:
 			UserNotFoundError: Si no hay ningún usuario activo con ese nick.
 			PersistenceError: Si no se puede abrir la base de datos o falla la consulta.
@@ -161,6 +177,12 @@ class MySQLUserRepository(UserRepositoryBase):
 
 	def add(self, user: User) -> User:
 		"""Guarda un usuario nuevo y le asigna el `id` que da la base de datos.
+
+		Args:
+			user: Usuario a guardar (sin `id`, con la contraseña ya hasheada).
+
+		Returns:
+			El usuario guardado, con el `id` asignado.
 
 		Raises:
 			UserAlreadyExistsError: Si ya hay otro usuario con ese nick.
@@ -200,6 +222,9 @@ class MySQLUserRepository(UserRepositoryBase):
 	def update(self, user: User) -> None:
 		"""Guarda los cambios de nombre, apellidos, contraseña y rol de un usuario activo. El nick no se cambia nunca.
 
+		Args:
+			user: Usuario con los datos nuevos (con `id` y la contraseña ya hasheada).
+
 		Raises:
 			UserNotFoundError: Si no hay ningún usuario activo con ese `id`.
 			PersistenceError: Si no se puede abrir la base de datos o falla la modificación.
@@ -236,6 +261,9 @@ class MySQLUserRepository(UserRepositoryBase):
 	def deactivate(self, user_id: int) -> None:
 		"""Borra lógicamente un usuario: lo deja inactivo y conserva todos sus datos.
 
+		Args:
+			user_id: Identificador del usuario.
+
 		Raises:
 			UserNotFoundError: Si no hay ningún usuario activo con ese identificador.
 			PersistenceError: Si no se puede abrir la base de datos o falla la modificación.
@@ -267,6 +295,9 @@ class MySQLUserRepository(UserRepositoryBase):
 
 	def delete(self, user_id: int) -> None:
 		"""Borra de verdad un usuario, activo o no, junto con sus visualizaciones.
+
+		Args:
+			user_id: Identificador del usuario.
 
 		Raises:
 			UserNotFoundError: Si no existe el usuario.

@@ -544,7 +544,7 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 			}
 		} catch (error) {
 			this._Notification.Send(this._DELETE_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`UserEditor.deleteUser() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`UserEditorComponent.deleteUser() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			this.setBusy(false);
 		}
@@ -558,25 +558,14 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 	private getPasswordRequirementTexts(error: unknown): string[] {
 		const result: string[] = [];
 
-		if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.BadRequest) {
-			// El cuerpo de la respuesta es JSON: se comprueba su forma antes de leerlo
-			const body: unknown = error.error;
+		for (const requirement of this._DataAccess.Users.GetPasswordRequirements(error).Unmet) {
+			const text: string = this.getRequirementText(requirement);
 
-			if (typeof body === 'object' && !CheckUtils.IsNull(body) && 'requirements' in body && Array.isArray(body.requirements)) {
-				for (const code of body.requirements as string[]) {
-					const text: string | null = this.getRequirementText(code);
-
-					if (!CheckUtils.IsNull(text)) {
-						result.push(text);
-					} else {
-						console.warn('UserEditor.getPasswordRequirementTexts() => requisito no admitido: ' + code);
-					}
-				}
+			if (text !== STRING_UNDEFINED) {
+				result.push(text);
 			} else {
-				// Es un 400 por otro motivo: no trae requisitos
+				// Requisito sin texto: ya se ha avisado, no se pinta una línea vacía
 			}
-		} else {
-			// No es un rechazo de los datos
 		}
 
 		return result;
@@ -584,13 +573,13 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 
 	/**
 	 * Devuelve el texto de un requisito de la contraseña.
-	 * @param code Código del requisito que envía el API.
-	 * @returns El texto, o `null` si el código no es de un requisito conocido.
+	 * @param requirement Requisito.
+	 * @returns El texto del requisito.
 	 */
-	private getRequirementText(code: string): string | null {
-		let result: string | null = null;
+	private getRequirementText(requirement: PasswordRequirement): string {
+		let result: string = STRING_UNDEFINED;
 
-		switch (code) {
+		switch (requirement) {
 			case PasswordRequirement.DIGIT:
 				result = this._PASSWORD_DIGIT_TEXT;
 				break;
@@ -607,7 +596,7 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 				result = this._PASSWORD_UPPERCASE_TEXT;
 				break;
 			default:
-				// Quien llama avisa del código desconocido
+				console.warn('UserEditorComponent.getRequirementText() => requisito sin texto: ' + String(requirement));
 				break;
 		}
 
@@ -624,11 +613,13 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 		if (requirementTexts.length > 0) {
 			this.PasswordRequirementTexts = requirementTexts;
 			this.HasPasswordRequirements = true;
+			console.warn(`UserEditorComponent.handleSaveError() => ${ErrorUtils.GetMessage(error)}`);
 		} else if (error instanceof HttpErrorResponse && error.status === HttpStatusCode.Conflict) {
 			this._Notification.Send(this._NICK_EXISTS_TEXT, NotificationLevel.WARNING);
+			console.warn(`UserEditorComponent.handleSaveError() => ${ErrorUtils.GetMessage(error)}`);
 		} else {
 			this._Notification.Send(this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`UserEditor.saveUser() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`UserEditorComponent.handleSaveError() => ${ErrorUtils.GetMessage(error)}`);
 		}
 	}
 
@@ -645,7 +636,7 @@ export class UserEditorComponent implements OnDestroy, OnInit {
 			}
 		} catch (error) {
 			this._Notification.Send(this._LOAD_ERROR_TEXT, NotificationLevel.DANGER);
-			console.warn(`UserEditor.loadUsers() => ${ErrorUtils.GetMessage(error)}`);
+			console.warn(`UserEditorComponent.loadUsers() => ${ErrorUtils.GetMessage(error)}`);
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
 			this.IsLoadingList = false;

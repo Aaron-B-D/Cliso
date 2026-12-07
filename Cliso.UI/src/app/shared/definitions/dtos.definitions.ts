@@ -93,6 +93,11 @@ type UserModificationDto = {
 	password: string | null;
 };
 
+/** Cuerpo del rechazo (400) del API cuando la contraseña no cumple los requisitos: sus códigos. */
+type PasswordRequirementsDto = {
+	requirements: string[];
+};
+
 /** Visualización tal y como la envía y la recibe el API. `pieces` es `null` si no se han pedido sus piezas. */
 type VisualizationDto = {
 	id: number | null;
@@ -120,6 +125,7 @@ export {
 	type BimModelDto,
 	type BimModelVisualizationMarkerPieceDto,
 	type LoginDto,
+	type PasswordRequirementsDto,
 	type SessionDto,
 	type UserCreationDto,
 	type UserDto,

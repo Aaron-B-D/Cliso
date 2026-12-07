@@ -2,10 +2,14 @@ from collections.abc import AsyncIterator;
 from pathlib import Path;
 from typing import ClassVar;
 
-from app.application.exceptions import BIMModelContentNotFoundError, BIMModelValidationError;
-from app.application.ports.inbound import BIMModelServiceBase, PermissionServiceBase;
+from app.application.exceptions import (
+	ApplicationParameterError,
+	BIMModelContentNotFoundError,
+	BIMModelValidationError,
+);
+from app.application.ports.inbound import ApplicationParameterServiceBase, BIMModelServiceBase, PermissionServiceBase;
 from app.application.ports.outbound import BIMModelFileStorageBase, BIMModelRepositoryBase;
-from app.domain.models import BIMModel, Permission, Session;
+from app.domain.models import ApplicationParameterType, BIMModel, Permission, Session;
 from app.domain.wrappers import BIMModelWrapper;
 from app.logger import Logger;
 
@@ -29,6 +33,9 @@ class BIMModelService(BIMModelServiceBase):
 	_FILE_EXTENSION: ClassVar[str] = ".ifc";
 	"""Extensión que deben tener los ficheros de los modelos."""
 
+	_BYTES_PER_MEGABYTE: ClassVar[int] = 1024 * 1024;
+	"""Bytes que tiene un megabyte (1 MB = 1024 * 1024 bytes), para pasar el límite de subida de megabytes a bytes."""
+
 	# endregion PRIVATE CONSTANTS
 
 	# region CONSTRUCTOR
@@ -38,6 +45,7 @@ class BIMModelService(BIMModelServiceBase):
 		repository: BIMModelRepositoryBase,
 		file_storage: BIMModelFileStorageBase,
 		permission_service: PermissionServiceBase,
+		application_parameter_service: ApplicationParameterServiceBase,
 	) -> None:
 		"""Crea el servicio.
 
@@ -45,6 +53,8 @@ class BIMModelService(BIMModelServiceBase):
 			repository: Acceso a los datos de los modelos guardados.
 			file_storage: Almacenamiento de los ficheros IFC.
 			permission_service: Servicio de permisos, para comprobar lo que puede hacer el usuario de la sesión.
+			application_parameter_service: Servicio de parámetros de la aplicación, del que se lee en cada subida el
+				tamaño máximo permitido del fichero.
 		"""
 		self._repository = repository;
 		"""Acceso a los datos de los modelos guardados."""
@@ -54,6 +64,9 @@ class BIMModelService(BIMModelServiceBase):
 
 		self._permission_service = permission_service;
 		"""Servicio de permisos, para comprobar lo que puede hacer el usuario de la sesión."""
+
+		self._application_parameter_service = application_parameter_service;
+		"""Servicio de parámetros de la aplicación, del que se lee en cada subida el tamaño máximo permitido del fichero."""
 
 	# endregion CONSTRUCTOR
 
@@ -163,6 +176,9 @@ class BIMModelService(BIMModelServiceBase):
 			PermissionDeniedError: Si el rol del usuario no permite modificar modelos.
 			BIMModelValidationError: Si el nombre del fichero no es válido.
 			BIMModelNotFoundError: Si no hay ningún modelo activo con ese identificador.
+			BIMModelContentTooLargeError: Si el fichero supera el tamaño máximo permitido, que es el valor vigente del
+				parámetro `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES` (se lee en cada subida).
+			ApplicationParameterError: Si el parámetro del tamaño máximo no existe o su valor guardado no es un entero.
 			FileStorageError: Si no se puede guardar el fichero.
 			PersistenceError: Si falla el acceso al almacenamiento.
 		"""
@@ -170,9 +186,10 @@ class BIMModelService(BIMModelServiceBase):
 		self._permission_service.check(session, Permission.BIM_MODELS_EDIT);
 		clean_file_name = self._validate_file_name(file_name);
 		stored = self._repository.get_by_id(model_id);
+		max_size_bytes = self._get_max_file_size_bytes();
 
 		# 2. Guardamos el fichero y, solo si ha ido bien, anotamos su nombre en el modelo.
-		await self._file_storage.save(stored.stored_file_name, content);
+		await self._file_storage.save(stored.stored_file_name, content, max_size_bytes);
 		stored.file_name = clean_file_name;
 		self._repository.update(stored);
 		Logger.info(f"Fichero '{clean_file_name}' subido al modelo BIM '{stored.name}' (id {model_id}) por '{session.nick}'.");
@@ -224,12 +241,36 @@ class BIMModelService(BIMModelServiceBase):
 			self._file_storage.delete(stored.stored_file_name);
 			Logger.info(f"Modelo BIM '{stored.name}' (id {model_id}) borrado definitivamente por '{session.nick}'.");
 		else:
+			# Se lee antes de desactivar para poder anotar el nombre en el log (falla igual si no existe o ya está inactivo).
+			stored = self._repository.get_by_id(model_id);
 			self._repository.deactivate(model_id);
-			Logger.info(f"Modelo BIM {model_id} desactivado por '{session.nick}'.");
+			Logger.info(f"Modelo BIM '{stored.name}' (id {model_id}) desactivado por '{session.nick}'.");
 
 	# endregion PUBLIC METHODS
 
 	# region PRIVATE METHODS
+
+	def _get_max_file_size_bytes(self) -> int:
+		"""Lee el valor vigente del parámetro del tamaño máximo del fichero y lo pasa de megabytes a bytes.
+
+		Returns:
+			El tamaño máximo permitido, en bytes (1 MB = 1024 * 1024 bytes).
+
+		Raises:
+			ApplicationParameterError: Si el parámetro no existe o su valor guardado no es un entero (la base de datos se
+				puede haber editado a mano).
+			PersistenceError: Si falla el acceso al almacenamiento.
+		"""
+		value = self._application_parameter_service.get_parameter(
+			ApplicationParameterType.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES
+		).value;
+		try:
+			megabytes = int(value);
+		except ValueError as error:
+			raise ApplicationParameterError(
+				f"El parámetro {ApplicationParameterType.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES} no es un número entero: '{value}'"
+			) from error;
+		return megabytes * self._BYTES_PER_MEGABYTE;
 
 	def _wrap(self, model: BIMModel) -> BIMModelWrapper:
 		"""Envuelve un modelo con el tamaño de su fichero.

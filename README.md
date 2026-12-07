@@ -97,6 +97,7 @@ Proyecto/
 ├── .claude-plugin/  # marketplace.json: registra el plugin cliso-tracker
 ├── Cliso.API/     # API REST (FastAPI)
 │   ├── app/       # Código de la aplicación (ver "Arquitectura hexagonal del back")
+│   ├── tests/     # Tests (`unittest`), con la misma estructura que `app/`, y sus dobles (fakes), constructores y ayudas
 │   └── settings.json  # Parámetros de arranque (ver "Configuración y modo demo")
 ├── Cliso.UI/      # Front web (Angular)
 │   └── src/
@@ -117,8 +118,24 @@ Proyecto/
 └── README.md
 ```
 
-El back todavía no tiene tests. El front tiene los suyos como ficheros `*.spec.ts` junto al código (conversión de
-fechas, modelo BIM y validadores de formularios, además del test que genera Angular); por defecto no se escriben, solo para comportamientos delicados.
+Los dos proyectos tienen tests. El back, en `Cliso.API/tests/` con `unittest` (la librería estándar, sin dependencias
+nuevas): casos de uso con dobles en memoria de los puertos de salida, DTO, mappers y manejadores de excepciones, SQLite
+contra una base de datos temporal real, y MySQL con conexiones simuladas y comprobación de que su esquema y sus datos
+básicos coinciden con los de SQLite (no hay servidor MySQL en los tests, así que el SQL real de MySQL se valida a mano).
+El front, como ficheros `*.spec.ts` junto al código (Karma y Jasmine): modelos, mappers, utilidades, validadores, el
+catálogo de tipos de pieza, los servicios de acceso a datos (con `HttpTestingController`), el interceptor y el guard de
+sesión y las partes puras del visor; los componentes no tienen tests.
+
+Decisiones de los tests del back:
+
+- **Dentro de `Cliso.API/tests/`, no en un proyecto aparte:** comparten entorno virtual e imports `app.*`, y no hace falta
+  nada más que la biblioteca estándar.
+- **Primera versión sin base de datos:** la lógica de negocio (casos de uso) se prueba con dobles en memoria de los
+  puertos de salida, así que no depende de ninguna base de datos.
+- **Cómo probar la base de datos:** SQLite se prueba contra una base de datos temporal real, que es barata y fiel. Un
+  servidor MySQL en los tests costaría una instalación, datos y limpieza por prueba; por eso MySQL se prueba con
+  conexiones simuladas y con una comprobación de paridad de esquema y datos básicos respecto a SQLite. Lo que no queda
+  cubierto (el SQL real de MySQL) se valida a mano contra un servidor.
 
 La memoria del proyecto (formato `.odt`) se encuentra en la carpeta `Documentation`.
 
@@ -224,8 +241,8 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   inactividad), cierra los diálogos abiertos, lleva a `/login` y la pantalla de login lo explica. Un 401 sin sesión
   (un login fallido) no hace nada.
 - **Parámetros de la aplicación** (`ApplicationSettingsManager`): guarda un parámetro por cada valor de
-  `ApplicationSettingsParameter` (`LANGUAGE`, `BIM_MODELS_DIRECTORY`, `BIM_MODELS_REFRESH_INTERVAL` y
-  `SESSION_TIMEOUT_MILLISECONDS`), cada uno con su clase en `shared/models/applicationSettings`. Arranca con valores
+  `ApplicationSettingsParameter` (`LANGUAGE`, `BIM_MODELS_DIRECTORY`, `BIM_MODELS_REFRESH_INTERVAL`,
+  `SESSION_TIMEOUT_MILLISECONDS` y `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES`), cada uno con su clase en `shared/models/applicationSettings`. Arranca con valores
   por defecto y `SetParameters` los sustituye por los recuperados del API (`DataAccessService.ApplicationSettings`, con
   `ApplicationSettingsMapper`, que descarta los tipos que el front no conoce). Sus nombres, descripciones y
   observaciones están en los textos multidioma (`AS_*`).
@@ -233,9 +250,10 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   bundle principal, porque es ligero): usa `EditorShell` sin añadir ni borrar (los parámetros son fijos) y con un alto inicial menor (26 rem).
   La lista muestra una ficha por parámetro (nombre y valor actual) con buscador; el detalle, su descripción,
   observaciones y valor por defecto, y un panel según el tipo: texto libre (carpeta de los modelos), número (intervalo
-  de refresco y caducidad de la sesión) o lista de idiomas. Junto al campo, un botón restaura el valor por defecto.
+  de refresco, caducidad de la sesión y tamaño máximo del fichero de un modelo, este en megabytes) o lista de idiomas. Junto al campo, un botón restaura el valor por defecto.
   Antes de guardar se comprueba lo básico (número entero mayor que cero, carpeta no vacía, el intervalo de refresco
-  entre 5 segundos y 1 día y la caducidad de la sesión de 1 año como máximo, con los límites `MIN_VALUE` y `MAX_VALUE`
+  entre 5 segundos y 1 día, la caducidad de la sesión de 1 año como máximo y el tamaño máximo del fichero de al
+  menos 1 megabyte, con los límites `MIN_VALUE` y `MAX_VALUE`
   de cada clase de parámetro) y el resto lo valida el API.
   El campo numérico recibe esos límites (`Min`, `Max`): las flechas no los superan y, al salir del campo, un número
   fuera de ellos se lleva al más cercano
@@ -281,7 +299,7 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     descarta; si es el mismo (por ejemplo, tras caducar la sesión), sí. Aún no hay portadas de los modelos.
 - **Editor de modelos BIM** (`modules/bimModelEditor`, se abre desde *Edición → Modelos*): lista de modelos con
   buscador (con una barra de carga mientras llegan, y vacía si no se pueden recuperar), detalle con las pestañas
-  *General* (nombre, descripción, observaciones y carga del fichero IFC, que se sube al guardar con su porcentaje) y
+  *General* (nombre, descripción, observaciones y carga del fichero IFC, que se sube al guardar con su porcentaje; si supera el tamaño máximo del parámetro, se avisa al elegirlo, sin llamar a la API, y un 413 del API muestra el mismo aviso) y
   *Previsualización* (visor 3D, que ocupa casi todo el alto de la pestaña y muestra también el fichero elegido
   aunque aún no se haya subido, por ejemplo al añadir un modelo). Añadir (que abre la pestaña *General*), editar y
   borrar (borrado lógico, con confirmación), con un aviso de éxito en cada caso. Mientras se guarda o se borra, el
@@ -431,8 +449,9 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   eso se usa su polyfill, que se retirará sin tocar el resto del código.
 - **Avisos con `MatSnackBar`** en lugar de una librería de toasts (Notyf, que se usó en otro proyecto): Material ya
   está instalado y las directrices piden pocas dependencias.
-- **Tests solo donde hay lógica delicada:** la conversión de fechas y el model BIM. El resto del comportamiento de
-  la interfaz se comprobó a mano, en escritorio y a 360 px.
+- **Tests de la lógica y del contrato con la API, no de los componentes:** modelos, mappers, utilidades, validadores,
+  servicios HTTP, interceptor y guard. Así, un cambio en la forma de los datos que manda el API o en una regla de
+  negocio del front rompe un test. El comportamiento de los componentes se comprobó a mano, en escritorio y a 360 px.
 - **Sesión con un interceptor de clase:** enviar la cookie y reaccionar a un 401 son cosas que valen para todas las
   llamadas al API, así que van en un solo sitio (`SessionInterceptor`) y los servicios de acceso a datos siguen usando
   `HttpClient` sin saber nada de la sesión. Es una clase (`HttpInterceptor`) y no una función para respetar la norma de
@@ -789,6 +808,14 @@ Documentación interactiva de la API: <http://127.0.0.1:8000/docs>
 
 > `requirements-dev.txt` instala lo mismo que `requirements.txt` y además `pyright`, para comprobar el tipado estricto.
 
+Tests del back (con el entorno virtual activado y desde `Cliso.API`; tarda unos segundos, casi todo el tiempo es el
+hash de las contraseñas):
+
+```bash
+python -m unittest discover -s tests -t .
+python -m pyright tests
+```
+
 > Al crear la base de datos se crea el usuario `admin` (contraseña inicial `admin`); en modo demo, además, `operator`, `operator2` y
 > `viewer`; la base de datos demo se rehace en cada arranque. Una base de datos **real** creada con una versión anterior
 > del esquema no se migra: se borra y se vuelve a crear.
@@ -962,15 +989,16 @@ Los parámetros de la tabla `application_parameter` los sirve `ApplicationParame
 `ApplicationParameterDto` en la API) con su tipo (enumerado `ApplicationParameterType`) y sus valores por defecto y
 actual. La API no envía nombres ni descripciones: los pone el front en cada idioma. Al arrancar, `main.py` lee de aquí
 el idioma, la carpeta de los modelos BIM y el tiempo de caducidad de la sesión; el intervalo de refresco de los
-modelos (`BIM_MODELS_REFRESH_INTERVAL`, en milisegundos) es para el front. Los endpoints exigen sesión; consultarlos
+modelos (`BIM_MODELS_REFRESH_INTERVAL`, en milisegundos) es para el front, y el tamaño máximo del fichero de un modelo
+(`BIM_MODEL_MAX_FILE_SIZE_MEGABYTES`, en megabytes) lo lee `BIMModelService` en cada subida. Los endpoints exigen sesión; consultarlos
 no exige ningún permiso (los lee el arranque, sin sesión, y los ve cualquier usuario con sesión) y modificarlos exige el
 permiso `APPLICATION_PARAMETERS_EDIT`, que solo tiene `ADMIN`.
 
 | Endpoint | Qué hace | Respuestas |
 |---|---|---|
 | `GET /application-parameters` | Lista todos los parámetros (`ApplicationParametersDto`). | 200 |
-| `GET /application-parameters/{parameter_type}` | Devuelve un parámetro por su tipo (`LANGUAGE`, `BIM_MODELS_DIRECTORY`, `SESSION_TIMEOUT_MILLISECONDS`, `BIM_MODELS_REFRESH_INTERVAL`). | 200, 404 si no existe, 422 si el tipo no es válido |
-| `PUT /application-parameters/{parameter_type}` | Modifica el valor actual de un parámetro (`ApplicationParameterModificationDto`, solo `value`; el tipo va en la ruta) y devuelve el parámetro ya modificado. El valor por defecto no cambia nunca. | 200, 400 si el valor no es válido para ese parámetro, 401, 403 si el rol no puede modificarlos, 404 si no existe, 422 si el tipo o el cuerpo no son válidos |
+| `GET /application-parameters/{parameter_type}` | Devuelve un parámetro por su tipo (`LANGUAGE`, `BIM_MODELS_DIRECTORY`, `SESSION_TIMEOUT_MILLISECONDS`, `BIM_MODELS_REFRESH_INTERVAL`, `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES`). | 200, 400 si el tipo no es válido, 404 si no existe |
+| `PUT /application-parameters/{parameter_type}` | Modifica el valor actual de un parámetro (`ApplicationParameterModificationDto`, solo `value`; el tipo va en la ruta) y devuelve el parámetro ya modificado. El valor por defecto no cambia nunca. | 200, 400 si el valor no es válido para ese parámetro o el tipo o el cuerpo no son válidos, 401, 403 si el rol no puede modificarlos, 404 si no existe |
 
 ```json
 {
@@ -992,12 +1020,16 @@ Cada respuesta lleva `default_value`, así que el front puede restaurar un pará
 | `BIM_MODELS_DIRECTORY` | Un texto que no esté vacío ni en blanco y no empiece ni acabe con espacios. No se comprueba que la carpeta exista y el mensaje de error no repite el valor, para no usar la API para averiguar las carpetas del servidor. |
 | `BIM_MODELS_REFRESH_INTERVAL` | Un número entero escrito solo con dígitos, entre `5000` (5 segundos, para no saturar la API) y `86400000` (1 día; el navegador no admite temporizadores de más de unos 24 días). |
 | `SESSION_TIMEOUT_MILLISECONDS` | Un número entero mayor que cero, escrito solo con dígitos, de `31536000000` (1 año) como máximo. |
+| `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES` | Un número entero escrito solo con dígitos, entre `1` y `102400` (100 GB, diez veces el valor por defecto de `10240`, es decir, 10 GB). Es el tamaño máximo del fichero IFC de un modelo, en megabytes (1 MB = 1024 × 1024 bytes). |
 
 Para añadir un parámetro nuevo: un valor en `ApplicationParameterType`, una fila en los dos ficheros de datos básicos
 (`sqlite_basic_data.sql` y `mysql_basic_data.sql`) y su regla de validación en el servicio.
 
 Límite conocido: `main.py` lee el idioma, la carpeta de los modelos BIM y el tiempo de caducidad solo al arrancar, así
-que un cambio hecho con el `PUT` queda guardado, pero la API no lo aplica hasta que se reinicia.
+que un cambio hecho con el `PUT` queda guardado, pero la API no lo aplica hasta que se reinicia. El tamaño máximo del
+fichero de un modelo no tiene este límite: se lee en cada subida, así que un cambio vale desde la siguiente. Como los
+datos básicos solo se cargan al crear la base de datos, una base de datos real creada antes de añadir un parámetro no lo
+tiene (ver la nota de «Puesta en marcha»).
 
 ### Servicios y errores
 
@@ -1012,7 +1044,9 @@ tecnología. Los routers no capturan errores: las excepciones se escapan y las t
 `AppStartupConfigurator.register_exception_handlers()`: las de «no encontrado» (`BIMModelNotFoundError`, `BIMModelContentNotFoundError`,
 `UserNotFoundError`, `VisualizationNotFoundError`, `ApplicationParameterNotFoundError`) → 404; los datos no válidos
 (`ApplicationParameterValidationError`, `BIMModelValidationError`, `UserValidationError`, `VisualizationValidationError`) → 400, y `UserPasswordValidationError` → 400
-también, con los códigos de los requisitos que falla; `AuthInvalidCredentialsError` y `AuthSessionNotValidError` → 401;
+también, con los códigos de los requisitos que falla; los errores de validación de FastAPI y Pydantic
+(`RequestValidationError`: cuerpo, ruta o parámetros no válidos) → 400 con el mismo formato `{"detail": "..."}`, en
+español, que nombra los campos sin repetir los valores recibidos (la API no responde 422); `BIMModelContentTooLargeError` → 413; `AuthInvalidCredentialsError` y `AuthSessionNotValidError` → 401;
 `PermissionDeniedError`, `UserProtectedError` y `UserSelfDeletionError` → 403; `UserAlreadyExistsError` → 409; `AuthTooManyAttemptsError` → 429; y `PersistenceError` y `FileStorageError` → 500 (se
 registra en el log y al cliente no se le da el detalle). Cualquier otra excepción no prevista también responde 500 y
 se registra en el log.
@@ -1160,13 +1194,17 @@ modificarlos y subir ficheros, `BIM_MODELS_EDIT`; y borrarlos, `BIM_MODELS_DELET
 | `GET /bim-models/{id}` | Devuelve un modelo activo. | 200, 403, 404 |
 | `POST /bim-models` | Añade un modelo con sus datos básicos (`name`, `description`, `observations`). `id`, `file_name` y `creation_date` los asigna el sistema. | 201, 400 si el nombre está vacío o supera 200 caracteres, 403 |
 | `PUT /bim-models/{id}` | Modifica `name`, `description` y `observations`; no toca el fichero. | 200, 400, 403, 404 |
-| `PUT /bim-models/{id}/content?file_name=x.ifc` | Sube el fichero IFC como cuerpo binario (`application/octet-stream`), recibido por trozos. Si ya había fichero, lo sustituye. | 200, 400 si el nombre no acaba en `.ifc` o lleva ruta, 403, 404 |
+| `PUT /bim-models/{id}/content?file_name=x.ifc` | Sube el fichero IFC como cuerpo binario (`application/octet-stream`), recibido por trozos. Si ya había fichero, lo sustituye. El tamaño no puede superar el parámetro `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES` (10 GB por defecto). | 200, 400 si el nombre no acaba en `.ifc` o lleva ruta, 403, 404, 413 si el fichero supera el tamaño máximo |
 | `GET /bim-models/{id}/content` | Descarga el fichero IFC por trozos, con su nombre original. | 200, 403, 404 si no existe el modelo o no tiene fichero |
 | `DELETE /bim-models/{id}?force=false` | Borrado lógico (`active = 0`): se conservan datos, visualizaciones y fichero. Con `force=true` se borran de verdad el modelo, sus visualizaciones y su fichero. | 204, 403, 404 |
 
 Notas de diseño:
 
-- Los `id` de la URL deben estar entre 1 y 2^63-1 (el rango de un `BIGINT`); fuera de ese rango la API responde 422.
+- Los `id` de la URL deben estar entre 1 y 2^63-1 (el rango de un `BIGINT`); fuera de ese rango la API responde 400.
+- **Tamaño máximo del fichero:** `BIMModelService` lee el parámetro `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES` en cada subida,
+  lo pasa a bytes y se lo da al almacenamiento, que no conoce los parámetros. Si el fichero lo supera, se aborta la
+  subida, se borra el temporal (el fichero anterior se conserva) y la API responde 413. Una subida cortada también
+  limpia su fichero parcial.
 - El fichero se guarda con el nombre aleatorio único del modelo (`stored_file_name`, del tipo `<uuid>.ifc`): el nombre
   que envía el cliente solo se anota en `file_name`, así que nunca decide dónde se escribe en disco. El almacenamiento
   (`BIMModelFileStorageBase`) identifica cada fichero por ese nombre, no por el `id` del modelo. Se escribe primero en un `.tmp` y solo cuando está completo sustituye al anterior, de modo
@@ -1189,7 +1227,7 @@ objetos de dominio `Visualization`; `VisualizationMapper` y `VisualizationPieceM
 
 | Endpoint | Qué hace | Respuestas |
 |---|---|---|
-| `GET /visualizations?bim_model_id=N&depth=0` | Lista las visualizaciones activas que puede ver el usuario, todas o solo las del modelo `N`. | 200, 401, 422 si `depth` o `bim_model_id` no son válidos |
+| `GET /visualizations?bim_model_id=N&depth=0` | Lista las visualizaciones activas que puede ver el usuario, todas o solo las del modelo `N`. | 200, 400 si `depth` o `bim_model_id` no son válidos, 401 |
 | `GET /visualizations/{id}?depth=0` | Devuelve una visualización activa que el usuario pueda ver. | 200, 401, 404 (también si no puede verla) |
 | `POST /visualizations` | Crea una visualización (`bim_model_id`, `name`, `description`, `observations`, `is_public` y, opcionalmente, `pieces`). `id`, `user_id` y el `id` de cada pieza los asigna el sistema; el propietario es el usuario de la sesión. | 201, 400 si el nombre no es válido o una coordenada no es finita, 401, 403 si es `VIEWER`, 404 si no existe el modelo |
 | `PUT /visualizations/{id}` | Modifica `name`, `description`, `observations`, `is_public` y `pieces`. El propietario no cambia y `bim_model_id` debe ser el que ya tiene. | 200, 400 si el nombre no es válido, una coordenada no es finita o `bim_model_id` es otro, 401, 403 si no es suya y su rol no puede modificar las de otros, o es `VIEWER`, 404 |
@@ -1199,7 +1237,7 @@ Notas de diseño:
 
 - **`depth`:** con `0` (por defecto) la visualización se recupera sin piezas y `pieces` vale `null`, para recuperaciones
   ligeras (por ejemplo, el listado del editor); con `1` incluye todas sus piezas, por orden de añadido. Otros valores
-  responden 422. `pieces: null` significa «no cargadas», distinto de `[]` (sin ninguna pieza). Con `depth=1`, el
+  responden 400. `pieces: null` significa «no cargadas», distinto de `[]` (sin ninguna pieza). Con `depth=1`, el
   listado lee las piezas de todas las visualizaciones con **una sola consulta adicional** (un `JOIN` con el mismo
   filtro), no una por visualización, para que el coste no crezca con su número.
 - **Modelo BIM:** una visualización no puede cambiar de modelo. Por eso el `PUT` exige `bim_model_id` (como el de los
@@ -1209,14 +1247,14 @@ Notas de diseño:
   Las piezas se guardan en una sola transacción junto con la visualización, así que un fallo a medias no deja la
   visualización sin piezas. Como se reinsertan, sus `id` cambian en cada guardado de la lista.
 - **Tipo de pieza:** de momento solo `MARKER` (`BIMModelVisualizationMarkerPieceDto`, con los campos de la tabla de
-  `BIMModelVisualizationMarkerPiece`). Un tipo desconocido en la entrada responde 422. El DTO valida cada campo de
+  `BIMModelVisualizationMarkerPiece`). Un tipo desconocido en la entrada responde 400. El DTO valida cada campo de
   entrada: listas cerradas (`icon`, `link_target` y `title_position`), rangos (`opacity` de 0 a 1, `size` mayor que 0
-  y hasta 10, `anchor_id` mayor o igual que 0), longitudes máximas, el color del título (`#RRGGBB`) y el enlace (solo
-  `http://` o `https://` con algo detrás, o vacío); lo que no cumple responde 422. Las coordenadas deben ser números
+  y hasta 10, `anchor_id` mayor o igual que 0), longitudes máximas, los colores del marcador y de su título
+  (`color` y `text_color`, ambos `#RRGGBB`) y el enlace (solo `http://` o `https://` con algo detrás, o vacío); lo que
+  no cumple responde 400. Las coordenadas deben ser números
   finitos: un `NaN` o un infinito responde 400, y se comprueba en el servicio y no en el DTO porque el error de
   validación de Pydantic repetiría el valor recibido y un `NaN` no se puede escribir en la respuesta JSON (daría un
-  500). El `color` del marcador es un texto libre, a propósito: admite cualquier forma de expresar un color. El
-  servidor no abre el IFC, así que no comprueba que `anchor_id` sea un elemento que exista en el modelo. Cuando haya
+  500). El servidor no abre el IFC, así que no comprueba que `anchor_id` sea un elemento que exista en el modelo. Cuando haya
   más tipos, `pieces` pasará a ser una unión discriminada por `type`.
 - **Permisos según la sesión y el rol** (los aplica `VisualizationService` con los permisos `VISUALIZATIONS_*`; el
   servicio solo decide si la visualización es propia o ajena, y qué roles tienen cada permiso lo dice la matriz de
@@ -1233,7 +1271,7 @@ Notas de diseño:
   modificar responde 403. El filtro de visibilidad se aplica en la consulta SQL (también el de las piezas con
   `depth=1`), no en memoria, para que el coste no dependa de cuántas visualizaciones ajenas haya. Un administrador
   puede modificar y borrar también las de otros usuarios.
-- Los `id` de la URL deben estar entre 1 y 2^63-1; fuera de ese rango la API responde 422.
+- Los `id` de la URL deben estar entre 1 y 2^63-1; fuera de ese rango la API responde 400.
 
 ### Log
 
@@ -1287,7 +1325,8 @@ se versiona.
 
 Estado actual: la API ya ofrece inicio de sesión, los parámetros de la aplicación, los usuarios, los modelos BIM (con su
 fichero IFC) y las visualizaciones con sus piezas, sobre SQLite o MySQL, con autoinstalación y modo demo; el front tiene el esqueleto de
-navegación, el arranque y los textos multidioma, pero aún ninguna pantalla funcional (ver «Estado del front»).
+navegación, el arranque, los textos multidioma y las pantallas de inicio de sesión, Home con el visor 3D, modelos,
+parámetros, usuarios y visualizaciones (ver «Estado del front»). Los dos proyectos tienen tests.
 
 - [x] Entidades de dominio `BIMModel`, `User` y `Visualization` (y `VisualizationPiece`).
 - [x] Base de datos: SQLite y MySQL con SQL escrito a mano (sin ORM), repositorios en `adapters`, autoinstalación y modo demo.
@@ -1298,10 +1337,10 @@ navegación, el arranque y los textos multidioma, pero aún ninguna pantalla fun
 - [x] Diagrama de base de datos para la memoria.
 - [x] Entorno local con Docker Compose.
 - [x] Autenticación por credenciales y sesión en cookie; en las visualizaciones, ya con propietario y permisos por rol.
-- [ ] Permisos por rol en usuarios, modelos BIM y parámetros de la aplicación.
-- [ ] Más tipos de pieza de visualización (colores, etiquetas, paneles, cámaras...).
-- [ ] Front: login, gestión de modelos, visor 3D y editor de visualizaciones.
-- [ ] Tests (`Cliso.API/test/`).
+- [x] Permisos por rol en usuarios, modelos BIM, visualizaciones y parámetros de la aplicación.
+- [x] Front: login, Home con visor 3D, gestión de modelos, parámetros, usuarios y editor de visualizaciones.
+- [x] Tests del back (`Cliso.API/tests/`) y del front (`*.spec.ts`).
+- [ ] Más tipos de pieza de visualización (etiquetas, paneles, cámaras...); el visor solo pinta marcadores.
 
 ## Convenciones
 

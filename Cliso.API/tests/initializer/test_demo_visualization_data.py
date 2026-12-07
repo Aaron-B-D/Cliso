@@ -1,0 +1,242 @@
+import re;
+import unittest;
+from math import isfinite;
+
+from app.application.use_cases import UserService;
+from app.domain.models import BIMModelVisualizationMarkerPiece, Visualization, VisualizationPieceType;
+from app.initializer import DemoData, DemoVisualizationData;
+
+
+class TestDemoVisualizationData(unittest.TestCase):
+	"""Pruebas de `DemoVisualizationData`: visualizaciones de demostración como objetos de dominio, sin guardar y sin tocar disco."""
+
+	# region SETUP
+
+	def setUp(self) -> None:
+		"""Prepara los identificadores ficticios de usuarios y modelos, y las visualizaciones demo."""
+		self._user_ids: dict[str, int] = {
+			UserService.PROTECTED_NICK: 1,
+			DemoData.OPERATOR_NICK: 2,
+			DemoData.OPERATOR2_NICK: 3,
+		};
+		self._model_ids: dict[str, int] = {
+			DemoData.HOUSE_FILE: 10,
+			DemoData.DUPLEX_FILE: 20,
+			DemoData.HUB_FILE: 30,
+			DemoData.WELLNESS_FILE: 40,
+		};
+		self._visualizations = DemoVisualizationData.get_visualizations(self._user_ids, self._model_ids);
+
+	# endregion SETUP
+
+	# region TESTS: VISUALIZATIONS
+
+	def test_get_visualizations_has_at_least_three_per_model(self) -> None:
+		"""Cada modelo demo tiene al menos tres visualizaciones."""
+		for model_id in self._model_ids.values():
+			count = len([item for item in self._visualizations if item.bim_model_id == model_id]);
+
+			self.assertGreaterEqual(count, 3);
+
+	def test_get_visualizations_have_no_id(self) -> None:
+		"""Ninguna visualización ni pieza lleva `id` (sin guardar)."""
+		for visualization in self._visualizations:
+			self.assertIsNone(visualization.id);
+			for piece in self._get_pieces(visualization):
+				self.assertIsNone(piece.id);
+
+	def test_get_visualizations_use_only_the_received_users_and_models(self) -> None:
+		"""Cada `user_id` y cada `bim_model_id` pertenecen a los diccionarios recibidos."""
+		for visualization in self._visualizations:
+			self.assertIn(visualization.user_id, self._user_ids.values());
+			self.assertIn(visualization.bim_model_id, self._model_ids.values());
+
+	def test_get_visualizations_uses_every_received_model_and_user(self) -> None:
+		"""Todos los modelos y todos los usuarios recibidos aparecen en alguna visualización."""
+		used_models = {item.bim_model_id for item in self._visualizations};
+		used_users = {item.user_id for item in self._visualizations};
+
+		self.assertEqual(set(self._model_ids.values()), used_models);
+		self.assertEqual(set(self._user_ids.values()), used_users);
+
+	def test_get_visualizations_maps_each_user_and_model_by_its_key(self) -> None:
+		"""Con identificadores distintos de los de siempre, se reparten por la clave correcta."""
+		user_ids = {UserService.PROTECTED_NICK: 101, DemoData.OPERATOR_NICK: 102, DemoData.OPERATOR2_NICK: 103};
+		model_ids = {
+			DemoData.HOUSE_FILE: 201,
+			DemoData.DUPLEX_FILE: 202,
+			DemoData.HUB_FILE: 203,
+			DemoData.WELLNESS_FILE: 204,
+		};
+
+		visualizations = DemoVisualizationData.get_visualizations(user_ids, model_ids);
+
+		self.assertEqual(len(self._visualizations), len(visualizations));
+		for visualization in visualizations:
+			self.assertIn(visualization.user_id, user_ids.values());
+			self.assertIn(visualization.bim_model_id, model_ids.values());
+
+	def test_get_visualizations_has_non_empty_names_not_repeated_per_model(self) -> None:
+		"""Los nombres no están vacíos, no pasan de 200 caracteres y no se repiten dentro de un modelo."""
+		for model_id in self._model_ids.values():
+			names = [item.name for item in self._visualizations if item.bim_model_id == model_id];
+
+			self.assertEqual(len(names), len(set(names)));
+			for name in names:
+				self.assertEqual(name.strip(), name);
+				self.assertNotEqual("", name);
+				self.assertLessEqual(len(name), 200);
+
+	def test_get_visualizations_mixes_public_and_private(self) -> None:
+		"""Hay visualizaciones públicas y privadas, en general y en cada modelo."""
+		self.assertTrue(any(item.is_public for item in self._visualizations));
+		self.assertTrue(any(not item.is_public for item in self._visualizations));
+		for model_id in self._model_ids.values():
+			of_model = [item for item in self._visualizations if item.bim_model_id == model_id];
+
+			self.assertTrue(any(item.is_public for item in of_model));
+			self.assertTrue(any(not item.is_public for item in of_model));
+
+	def test_get_visualizations_are_active_and_never_modified(self) -> None:
+		"""Todas están activas y sin fecha de modificación."""
+		for visualization in self._visualizations:
+			self.assertTrue(visualization.active);
+			self.assertIsNone(visualization.update_date);
+
+	def test_get_visualizations_is_deterministic(self) -> None:
+		"""Dos llamadas con los mismos datos devuelven las mismas visualizaciones (nombre, dueño, modelo y piezas)."""
+		again = DemoVisualizationData.get_visualizations(self._user_ids, self._model_ids);
+
+		self.assertEqual(len(self._visualizations), len(again));
+		for first, second in zip(self._visualizations, again):
+			self.assertEqual(first.name, second.name);
+			self.assertEqual(first.user_id, second.user_id);
+			self.assertEqual(first.bim_model_id, second.bim_model_id);
+			self.assertEqual(len(self._get_pieces(first)), len(self._get_pieces(second)));
+
+	# endregion TESTS: VISUALIZATIONS
+
+	# region TESTS: PIECES
+
+	def test_get_visualizations_pieces_exist_and_are_markers(self) -> None:
+		"""Hay piezas, todas son marcadores, y como mucho una visualización por modelo se deja vacía a propósito."""
+		total = 0;
+		for model_id in self._model_ids.values():
+			of_model = [item for item in self._visualizations if item.bim_model_id == model_id];
+			with_pieces = [item for item in of_model if len(self._get_pieces(item)) > 0];
+
+			self.assertGreaterEqual(len(with_pieces), len(of_model) - 1);
+			self.assertGreater(len(with_pieces), 0);
+		for visualization in self._visualizations:
+			for piece in self._get_pieces(visualization):
+				total += 1;
+				self.assertIsInstance(piece, BIMModelVisualizationMarkerPiece);
+				self.assertEqual(VisualizationPieceType.MARKER, piece.type);
+		self.assertGreater(total, 0);
+
+	def test_get_visualizations_piece_coordinates_are_finite(self) -> None:
+		"""Ninguna coordenada ni valor numérico de una pieza es NaN ni infinito."""
+		for piece in self._get_all_pieces():
+			for value in [piece.x, piece.y, piece.z, piece.opacity, piece.size]:
+				self.assertTrue(isfinite(value));
+
+	def test_get_visualizations_piece_colors_are_valid_hexadecimal(self) -> None:
+		"""El color del icono y el del título cumplen `#RRGGBB`."""
+		for piece in self._get_all_pieces():
+			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", piece.color));
+			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", piece.text_color));
+
+	def test_get_visualizations_piece_choices_are_valid(self) -> None:
+		"""El icono, el destino del enlace y la posición del título son de los valores permitidos."""
+		for piece in self._get_all_pieces():
+			self.assertIn(piece.icon, ["PIN", "INFO", "WARNING", "CHECK", "FLAG"]);
+			self.assertIn(piece.link_target, ["CURRENT_TAB", "NEW_WINDOW"]);
+			self.assertIn(piece.title_position, ["ABOVE", "BELOW", "RIGHT", "HIDDEN"]);
+
+	def test_get_visualizations_piece_ranges_are_valid(self) -> None:
+		"""La opacidad está entre 0 y 1, el tamaño entre 0 (sin incluir) y 10, y el ancla no es negativa."""
+		for piece in self._get_all_pieces():
+			self.assertGreaterEqual(piece.opacity, 0);
+			self.assertLessEqual(piece.opacity, 1);
+			self.assertGreater(piece.size, 0);
+			self.assertLessEqual(piece.size, 10);
+			if piece.anchor_id is not None:
+				self.assertGreaterEqual(piece.anchor_id, 0);
+			else:
+				# Marcador libre: no tiene ancla que comprobar.
+				pass;
+
+	def test_get_visualizations_piece_texts_are_valid(self) -> None:
+		"""Cada marcador tiene título (máx. 100), la descripción cabe (máx. 1000) y el enlace está vacío o es http(s)."""
+		for piece in self._get_all_pieces():
+			self.assertNotEqual("", piece.title.strip());
+			self.assertLessEqual(len(piece.title), 100);
+			self.assertLessEqual(len(piece.description), 1000);
+			self.assertIsNotNone(re.fullmatch(r"(https?://\S+)?", piece.link));
+
+	def test_get_visualizations_has_free_and_anchored_markers(self) -> None:
+		"""Hay marcadores libres y anclados."""
+		pieces = self._get_all_pieces();
+
+		self.assertTrue(any(piece.anchor_id is None for piece in pieces));
+		self.assertTrue(any(piece.anchor_id is not None for piece in pieces));
+
+	# endregion TESTS: PIECES
+
+	# region TESTS: MISSING DATA
+
+	def test_get_visualizations_fails_with_key_error_if_a_user_is_missing(self) -> None:
+		"""Si falta un usuario en el diccionario, falla con `KeyError` (no inventa identificadores)."""
+		for nick in [UserService.PROTECTED_NICK, DemoData.OPERATOR_NICK, DemoData.OPERATOR2_NICK]:
+			user_ids = dict(self._user_ids);
+			del user_ids[nick];
+
+			with self.assertRaises(KeyError):
+				DemoVisualizationData.get_visualizations(user_ids, self._model_ids);
+
+	def test_get_visualizations_fails_with_key_error_if_a_model_is_missing(self) -> None:
+		"""Si falta un modelo en el diccionario, falla con `KeyError` (no inventa identificadores)."""
+		for file_name in self._model_ids:
+			model_ids = dict(self._model_ids);
+			del model_ids[file_name];
+
+			with self.assertRaises(KeyError):
+				DemoVisualizationData.get_visualizations(self._user_ids, model_ids);
+
+	def test_get_visualizations_fails_with_empty_dictionaries(self) -> None:
+		"""Con los diccionarios vacíos falla con `KeyError`."""
+		with self.assertRaises(KeyError):
+			DemoVisualizationData.get_visualizations({}, {});
+
+	# endregion TESTS: MISSING DATA
+
+	# region PRIVATE METHODS
+
+	def _get_pieces(self, visualization: Visualization) -> list[BIMModelVisualizationMarkerPiece]:
+		"""Devuelve las piezas de una visualización como marcadores (lista vacía si no tiene).
+
+		Args:
+			visualization: Visualización de la que se leen las piezas.
+		"""
+		result: list[BIMModelVisualizationMarkerPiece] = [];
+		if visualization.pieces is not None:
+			for piece in visualization.pieces:
+				self.assertIsInstance(piece, BIMModelVisualizationMarkerPiece);
+				if isinstance(piece, BIMModelVisualizationMarkerPiece):
+					result.append(piece);
+				else:
+					# Ya se ha avisado con la aserción de arriba.
+					pass;
+		else:
+			# Sin piezas cargadas: no hay nada que añadir.
+			pass;
+		return result;
+
+	def _get_all_pieces(self) -> list[BIMModelVisualizationMarkerPiece]:
+		"""Devuelve las piezas de todas las visualizaciones demo."""
+		result: list[BIMModelVisualizationMarkerPiece] = [];
+		for visualization in self._visualizations:
+			result.extend(self._get_pieces(visualization));
+		return result;
+
+	# endregion PRIVATE METHODS

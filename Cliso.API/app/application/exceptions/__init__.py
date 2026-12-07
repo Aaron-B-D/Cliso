@@ -13,6 +13,7 @@ from app.application.exceptions.auth import (
 );
 from app.application.exceptions.bim_model import (
 	BIMModelContentNotFoundError,
+	BIMModelContentTooLargeError,
 	BIMModelError,
 	BIMModelNotFoundError,
 	BIMModelValidationError,
@@ -44,6 +45,7 @@ __all__ = [
 	"AuthSessionNotValidError",
 	"AuthTooManyAttemptsError",
 	"BIMModelContentNotFoundError",
+	"BIMModelContentTooLargeError",
 	"BIMModelError",
 	"BIMModelNotFoundError",
 	"BIMModelValidationError",

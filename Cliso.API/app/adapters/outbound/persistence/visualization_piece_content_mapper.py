@@ -94,7 +94,7 @@ class VisualizationPieceContentMapper:
 			x=VisualizationPieceContentMapper._read_number(piece_id, data, "x"),
 			y=VisualizationPieceContentMapper._read_number(piece_id, data, "y"),
 			z=VisualizationPieceContentMapper._read_number(piece_id, data, "z"),
-			color=VisualizationPieceContentMapper._read_text(piece_id, data, "color"),
+			color=VisualizationPieceContentMapper._read_color(piece_id, data, "color"),
 			anchor_id=VisualizationPieceContentMapper._read_optional_int(piece_id, data, "anchor_id"),
 			description=VisualizationPieceContentMapper._read_text(piece_id, data, "description", ""),
 			dim_when_idle=VisualizationPieceContentMapper._read_bool(piece_id, data, "dim_when_idle", False),
@@ -171,20 +171,20 @@ class VisualizationPieceContentMapper:
 		return result;
 
 	@staticmethod
-	def _read_color(piece_id: int, data: dict[str, object], key: str, default: str) -> str:
+	def _read_color(piece_id: int, data: dict[str, object], key: str, default: str | None = None) -> str:
 		"""Lee un color en hexadecimal (`#RRGGBB`) del JSON de una pieza.
 
 		Args:
 			piece_id: Identificador de la pieza, para el mensaje de error.
 			data: JSON de la pieza ya convertido en diccionario.
 			key: Nombre del dato.
-			default: Valor si el dato falta.
+			default: Valor si el dato falta. Sin él, el dato es obligatorio.
 
 		Returns:
 			El color.
 
 		Raises:
-			ValueError: Si el dato no es un texto o no tiene el formato `#RRGGBB`.
+			ValueError: Si el dato falta (y no hay valor por defecto), no es un texto o no tiene el formato `#RRGGBB`.
 		"""
 		value = VisualizationPieceContentMapper._read_text(piece_id, data, key, default);
 		# Siete caracteres: la almohadilla y seis dígitos hexadecimales (al quitar estos de lo que sigue, no queda nada)

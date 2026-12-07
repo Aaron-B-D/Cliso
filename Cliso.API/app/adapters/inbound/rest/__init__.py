@@ -2,6 +2,7 @@
 
 from app.adapters.inbound.rest.dtos import (
 	ApplicationParameterDto,
+	ApplicationParameterModificationDto,
 	ApplicationParametersDto,
 	BIMModelDto,
 	BIMModelVisualizationMarkerPieceDto,
@@ -32,6 +33,7 @@ from app.adapters.inbound.rest.visualization_router import VisualizationRouter;
 __all__ = [
 	"ApplicationParameterDto",
 	"ApplicationParameterMapper",
+	"ApplicationParameterModificationDto",
 	"ApplicationParameterRouter",
 	"ApplicationParametersDto",
 	"AuthRouter",

@@ -11,6 +11,7 @@ export class ApplicationSettingsUtils {
 	public static readonly DEFAULTS: ApplicationSettingsDefault[] = [
 		{ Parameter: ApplicationSettingsParameter.BIM_MODELS_DIRECTORY, Value: 'data/models' },
 		{ Parameter: ApplicationSettingsParameter.BIM_MODELS_REFRESH_INTERVAL, Value: '30000' },
+		{ Parameter: ApplicationSettingsParameter.BIM_MODEL_MAX_FILE_SIZE_MEGABYTES, Value: '10240' },
 		{ Parameter: ApplicationSettingsParameter.LANGUAGE, Value: 'es-ES' },
 		{ Parameter: ApplicationSettingsParameter.SESSION_TIMEOUT_MILLISECONDS, Value: '1800000' }
 	];

@@ -81,6 +81,14 @@ class SQLiteVisualizationRepository(VisualizationRepositoryBase):
 		Con `visible_to_user_id`, solo las públicas y las de ese usuario. Con `depth` 1 o más, cada una lleva también sus
 		piezas.
 
+		Args:
+			bim_model_id: Identificador del modelo BIM, o None para las de todos los modelos.
+			visible_to_user_id: Identificador del usuario que las ve, o None para no filtrar por visibilidad.
+			depth: 0 para devolverlas sin piezas; 1 o más para incluirlas.
+
+		Returns:
+			Las visualizaciones activas (la lista queda vacía si no hay ninguna).
+
 		Raises:
 			PersistenceError: Si no se puede abrir la base de datos o falla la consulta.
 		"""
@@ -124,6 +132,14 @@ class SQLiteVisualizationRepository(VisualizationRepositoryBase):
 	def get_by_id(self, visualization_id: int, depth: int, include_inactive: bool = False) -> Visualization:
 		"""Recupera la visualización con ese identificador. Con `depth` 1 o más, lleva también sus piezas.
 
+		Args:
+			visualization_id: Identificador de la visualización.
+			depth: 0 para devolverla sin piezas; 1 o más para incluirlas.
+			include_inactive: Si es True, también encuentra las visualizaciones borradas lógicamente.
+
+		Returns:
+			La visualización encontrada.
+
 		Raises:
 			VisualizationNotFoundError: Si no existe la visualización (activa, salvo que `include_inactive` sea True).
 			PersistenceError: Si no se puede abrir la base de datos o falla la consulta.
@@ -165,6 +181,12 @@ class SQLiteVisualizationRepository(VisualizationRepositoryBase):
 		"""Guarda una visualización nueva y le asigna el `id` que da la base de datos, igual que a cada una de sus piezas.
 
 		La visualización y sus piezas se guardan en una sola transacción.
+
+		Args:
+			visualization: Visualización a guardar (sin `id`).
+
+		Returns:
+			La visualización guardada, con los `id` asignados.
 
 		Raises:
 			PersistenceError: Si no se puede abrir la base de datos o falla la inserción.
@@ -215,6 +237,9 @@ class SQLiteVisualizationRepository(VisualizationRepositoryBase):
 
 		Si `pieces` no es None, sustituye todas sus piezas por esas, en la misma transacción.
 
+		Args:
+			visualization: Visualización con los datos nuevos (con `id`).
+
 		Raises:
 			VisualizationNotFoundError: Si no hay ninguna visualización activa con ese `id`.
 			PersistenceError: Si no se puede abrir la base de datos o falla la modificación.
@@ -263,6 +288,9 @@ class SQLiteVisualizationRepository(VisualizationRepositoryBase):
 	def deactivate(self, visualization_id: int) -> None:
 		"""Borra lógicamente una visualización: la deja inactiva y conserva todos sus datos.
 
+		Args:
+			visualization_id: Identificador de la visualización.
+
 		Raises:
 			VisualizationNotFoundError: Si no hay ninguna visualización activa con ese identificador.
 			PersistenceError: Si no se puede abrir la base de datos o falla la modificación.
@@ -296,6 +324,9 @@ class SQLiteVisualizationRepository(VisualizationRepositoryBase):
 
 	def delete(self, visualization_id: int) -> None:
 		"""Borra de verdad una visualización, activa o no, junto con sus piezas (que se borran en cascada).
+
+		Args:
+			visualization_id: Identificador de la visualización.
 
 		Raises:
 			VisualizationNotFoundError: Si no existe la visualización.
