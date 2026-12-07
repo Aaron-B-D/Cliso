@@ -12,4 +12,4 @@ RUN npx ng build
 
 FROM nginx:${NGINX_VERSION}-alpine
 COPY --from=build /src/dist/Cliso.UI/browser /usr/share/nginx/html
-# nginx.conf queda fuera del contexto de construcción: docker-compose.yml lo monta en /etc/nginx/conf.d/default.conf.
+# nginx.conf.template queda fuera del contexto de construcción: docker-compose.yml lo monta en /etc/nginx/templates/.

@@ -28,10 +28,10 @@ const shown = atom({ plugin: 'cliso-tracker', key: 'shown' } as const, true, { s
 // Estado del README: cuándo se actualizó por última vez y los cambios pendientes de pasarle (calculados con git).
 const readme = atom({ plugin: 'cliso-tracker', key: 'readme' } as const, null, { shape: 'readme-2' })
 
-// Si las imágenes de Docker necesitan reconstruirse: lo calcula el botón del panel, no se guarda por usuario.
-const docker = atom({ plugin: 'cliso-tracker', key: 'docker' } as const, null, { shape: 'docker-2' })
+// Si el Release (las imágenes y lo que se entrega) necesita regenerarse: lo calcula el botón del panel, no se guarda por usuario.
+const docker = atom({ plugin: 'cliso-tracker', key: 'docker' } as const, null, { shape: 'docker-3' })
 
-// Servicios de Docker en marcha, IP local y operación en curso: se consultan con el script Cliso.Docker/cliso-docker.bat.
+// Servicios de Docker en marcha, IP local y operación en curso: se consultan con el script Cliso.Installer/run-release.bat.
 const EMPTY_CONTAINERS: ContainersState = {
   checkedAt: 0,
   ip: '',
@@ -54,7 +54,7 @@ type Entry = { name: string; kind: string; mtimeMs: number }
 
 // '.claude' es de las herramientas de Claude, no del proyecto: sus cambios no afectan al README.
 const SKIP_DIRS = new Set([
-  'node_modules', '.venv', '__pycache__', '.git', '.idea', '.angular', '.claude', 'dist', 'data', 'logs', '.pytest_cache',
+  'node_modules', '.venv', '__pycache__', '.git', '.idea', '.angular', '.claude', 'dist', 'data', 'logs', '.pytest_cache', 'Release',
 ])
 // Máximo de ficheros que se listan por categoría en la petición a Claude.
 const MAX_LISTED = 40
@@ -410,24 +410,32 @@ async function requestReadme($: any): Promise<void> {
   }
 }
 
-// Lo que entra en cada imagen o en la configuración de Docker: al cambiar, hay que reconstruir o revisar.
-const DOCKER_API = /^Cliso\.API\/(app\/.*|requirements\.txt)$/
-const DOCKER_UI = /^Cliso\.UI\/(src\/.*|public\/.*|package(-lock)?\.json|angular\.json|tsconfig[^/]*\.json)$/
-// Parámetros de arranque: si cambian, puede que haya que reflejarlos en los settings.docker*.json.
+// Lo que entra en cada imagen, en el Release o en la configuración: al cambiar, hay que regenerar el Release o revisar.
+const DOCKER_API = /^(Cliso\.API\/(app\/.*|requirements\.txt)|Cliso\.Docker\/api\/Dockerfile)$/
+const DOCKER_UI = /^(Cliso\.UI\/(src\/.*|public\/.*|package(-lock)?\.json|angular\.json|tsconfig[^/]*\.json)|Cliso\.Docker\/ui\/Dockerfile)$/
+// Lo que el Release copia tal cual (no entra en las imágenes): la plantilla de nginx, el compose de entrega y los instaladores.
+const DOCKER_RELEASE = /^Cliso\.(Docker\/ui\/nginx\.conf\.template|Installer\/(templates\/.*|build-release\.bat))$/
+// Parámetros de arranque: si cambian, puede que haya que reflejarlos en los settings.docker*.json y en el compose del Release.
 const DOCKER_CONFIG = /^Cliso\.API\/(settings\.json|app\/config\/.*)$/
 // Máximo de ficheros que se nombran por categoría en el panel.
 const MAX_SHOWN = 5
+// Los manejadores de pulsación (`onPress`) tienen un plazo de 10 s: pasado, el motor los corta y lo que esperaban no
+// termina nunca (el panel se quedaba «ocupado» para siempre). Por eso lo que puede tardar más (las acciones de Docker,
+// las comprobaciones) se lanza con `void` y el manejador vuelve al instante; la operación sigue por su cuenta.
 
 /** Si un cambio puede afectar a Docker: no dependencias ni cachés, ni tests ni documentación (no entran en las imágenes). */
 const isDockerTracked = (path: string): boolean =>
   !path.split('/').slice(0, -1).some(dir => SKIP_DIRS.has(dir)) && !/\.(spec\.ts|md)$/i.test(path)
 
-// Script que lanza docker compose con los argumentos de cada acción (se puede usar también a mano).
-const DOCKER_SCRIPT = 'Cliso.Docker\\cliso-docker.bat'
+// Script que lanza docker compose sobre el Release con los argumentos de cada acción (se puede usar también a mano).
+// El Release lo genera Cliso.Installer a partir de las imágenes que construye Cliso.Docker.
+const DOCKER_SCRIPT = 'Cliso.Installer\\run-release.bat'
+// Manifiesto que deja build-release.bat en el Release: versión, commit y fecha de la última construcción.
+const RELEASE_MANIFEST = 'Cliso.Installer/Release/manifest.json'
 // Plazo de las acciones largas (arrancar, detener, reconstruir): es el máximo que admite $.process.run.
 const DOCKER_TIMEOUT = 10 * 60 * 1000
 // Las consultas son instantáneas: si Docker no responde, se cortan pronto para que el panel no se quede esperando.
-const QUERY_ACTIONS = new Set(['ps', 'images', 'ip'])
+const QUERY_ACTIONS = new Set(['ps', 'api-settings', 'ip'])
 const QUERY_TIMEOUT = 60 * 1000
 // Margen tras el plazo de una operación a partir del cual se da por perdida si no ha terminado ni ha fallado.
 const OPERATION_GRACE = 60 * 1000
@@ -437,9 +445,10 @@ const DOCKER_REFRESH = 20 * 1000
 const WAIT_TICK = 1000
 const WAIT_BAR_WIDTH = 24
 const WAIT_BAR_BLOCK = 6
-const SETTINGS_DOCKER = /^Cliso\.Docker\/api\/settings\.docker[^/]*\.json$/
+// Dónde se reflejan los parámetros de arranque: los settings de Cliso.Docker y el compose de entrega de Cliso.Installer.
+const SETTINGS_DOCKER = /^(Cliso\.Docker\/api\/settings\.docker[^/]*\.json|Cliso\.Installer\/templates\/docker-compose\.yml)$/
 
-/** Ejecuta una acción de `cliso-docker.bat`; lanza el error si el script no se puede ejecutar. */
+/** Ejecuta una acción de `run-release.bat`; lanza el error si el script no se puede ejecutar. */
 async function dockerScript($: any, action: string): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const script = `${String(base).replace(/\//g, '\\')}\\${DOCKER_SCRIPT}`
   const result = await $.process.run(['cmd.exe', '/c', script, action], {
@@ -449,39 +458,36 @@ async function dockerScript($: any, action: string): Promise<{ exitCode: number;
   return { exitCode: result.exitCode, stdout: String(result.stdout), stderr: String(result.stderr) }
 }
 
-/** Fecha (ms) de la última construcción de las imágenes de la API y la web; 0 si la imagen no existe. */
-async function imageDates($: any): Promise<{ api: number; ui: number }> {
-  const dates = { api: 0, ui: 0 }
-  const { stdout } = await dockerScript($, 'images')
-  for (const line of lines(stdout)) {
-    const match = /\[([^\]]*)\]\s+(\S+)/.exec(line)
-    const name = match?.[1] ?? ''
-    const time = Number(match?.[2]) * 1000
-    if (!Number.isNaN(time)) {
-      if (/-api:/.test(name)) {
-        dates.api = time
-      } else if (/-ui:/.test(name)) {
-        dates.ui = time
-      }
+/** Versión, commit y fecha (ms) de la última construcción del Release, según su manifiesto; `builtAt` es 0 si no existe. */
+async function releaseInfo($: any, base: string): Promise<{ builtAt: number; version: string; commit: string }> {
+  const info = { builtAt: 0, version: '', commit: '' }
+  if (await $.fs.exists(`${base}/${RELEASE_MANIFEST}`)) {
+    try {
+      const manifest = JSON.parse(await $.fs.read(`${base}/${RELEASE_MANIFEST}`)) as { version?: string; commit?: string; built_at_unix?: number }
+      info.builtAt = (manifest.built_at_unix ?? 0) * 1000
+      info.version = manifest.version ?? ''
+      info.commit = manifest.commit ?? ''
+    } catch {
+      // Manifiesto ilegible: se trata como si el Release no existiera y se pide regenerarlo.
     }
   }
 
-  return dates
+  return info
 }
 
 /**
- * Comprueba si las imágenes de la API y la web necesitan reconstruirse: los ficheros que entran en cada una y se han
- * modificado después de crearla. La configuración de arranque cuenta si cambió después de editar los
- * `settings.docker*.json`.
+ * Comprueba si el Release necesita regenerarse: los ficheros que entran en cada imagen o que el Release copia y se han
+ * modificado después de construirlo (el manifiesto da la fecha). La configuración de arranque cuenta si cambió después
+ * de editar los `settings.docker*.json` o el compose de entrega.
  */
 async function scanDocker($: any, base: string, now: number): Promise<void> {
-  const empty: DockerState = { hasDocker: true, checkedAt: now, apiBuiltAt: 0, uiBuiltAt: 0, api: [], ui: [], config: [] }
-  if (!(await $.fs.exists(`${base}/Cliso.Docker`))) {
+  const empty: DockerState = { hasDocker: true, checkedAt: now, builtAt: 0, version: '', commit: '', api: [], ui: [], release: [], config: [] }
+  if (!(await $.fs.exists(`${base}/Cliso.Docker`)) || !(await $.fs.exists(`${base}/Cliso.Installer`))) {
     await update($, docker, () => ({ ...empty, hasDocker: false }))
 
     return
   }
-  const built = await imageDates($)
+  const built = await releaseInfo($, base)
   const modified = new Map<string, number>()
   await walk($, base, '', modified, 0)
   let settingsAt = 0
@@ -497,10 +503,12 @@ async function scanDocker($: any, base: string, now: number): Promise<void> {
       .sort()
   const state: DockerState = {
     ...empty,
-    apiBuiltAt: built.api,
-    uiBuiltAt: built.ui,
-    api: built.api === 0 ? [] : pick(DOCKER_API, built.api),
-    ui: built.ui === 0 ? [] : pick(DOCKER_UI, built.ui),
+    builtAt: built.builtAt,
+    version: built.version,
+    commit: built.commit,
+    api: built.builtAt === 0 ? [] : pick(DOCKER_API, built.builtAt),
+    ui: built.builtAt === 0 ? [] : pick(DOCKER_UI, built.builtAt),
+    release: built.builtAt === 0 ? [] : pick(DOCKER_RELEASE, built.builtAt),
     config: pick(DOCKER_CONFIG, settingsAt),
   }
   await update($, docker, () => state)
@@ -510,17 +518,17 @@ async function scanDocker($: any, base: string, now: number): Promise<void> {
 const shownFiles = (paths: string[]): string =>
   paths.slice(0, MAX_SHOWN).join(', ') + (paths.length > MAX_SHOWN ? ` (y ${paths.length - MAX_SHOWN} más)` : '')
 
-/** Si hay que reconstruir alguna imagen, construir las que faltan o revisar la configuración de Docker. */
+/** Si hay que generar el Release (no existe), regenerarlo porque cambió algo que entra en él o revisar la configuración. */
 const needsDocker = (s: DockerState): boolean =>
-  s.hasDocker && (s.apiBuiltAt === 0 || s.uiBuiltAt === 0 || s.api.length + s.ui.length + s.config.length > 0)
+  s.hasDocker && (s.builtAt === 0 || s.api.length + s.ui.length + s.release.length + s.config.length > 0)
 
-/** Calcula al momento si las imágenes necesitan reconstruirse. */
+/** Calcula al momento si el Release necesita regenerarse. */
 async function checkDocker($: any): Promise<void> {
   if (base !== null) {
     try {
       await scanDocker($, base, await $.clock.now())
     } catch (error) {
-      await setContainers($, { message: `No se pudo comprobar las imágenes: ${String(error)}`, isMessageError: true })
+      await setContainers($, { message: `No se pudo comprobar el Release: ${String(error)}`, isMessageError: true })
     }
   }
 }
@@ -532,7 +540,7 @@ const SERVICES = [
   { id: 'db', name: 'MySQL' },
 ]
 
-type PsRow = { Service?: string; Image?: string; State?: string; Health?: string; Labels?: string; Publishers?: { PublishedPort?: number }[] }
+type PsRow = { Service?: string; Image?: string; State?: string; Health?: string; Publishers?: { PublishedPort?: number }[] }
 
 /** Servicios que devuelve `docker compose ps --format json` (un JSON por línea, o una lista según la versión). */
 function parseServices(output: string): ServiceInfo[] {
@@ -555,7 +563,6 @@ function parseServices(output: string): ServiceInfo[] {
   }
 
   return rows.map(row => {
-    const labels = row.Labels ?? ''
     const ports = (row.Publishers ?? []).map(p => p.PublishedPort ?? 0).filter(port => port > 0)
 
     return {
@@ -563,8 +570,8 @@ function parseServices(output: string): ServiceInfo[] {
       state: row.State ?? '',
       health: row.Health ?? '',
       ports: [...new Set(ports)],
-      // Docker Desktop anota en las etiquetas el fichero de configuración montado: dice la base de datos de la API.
-      database: labels.includes('settings.docker.mysql.json') ? 'mysql' : labels.includes('settings.docker.json') ? 'sqlite' : '',
+      // La base de datos de la API no sale de `ps`: la lee refreshContainers de su settings.json.
+      database: '',
       // Si la etiqueta de la imagen ya apunta a otra más nueva, Docker muestra el identificador (sha256:...) en vez del nombre.
       isOutdated: (row.Image ?? '').startsWith('sha256:'),
     }
@@ -606,7 +613,20 @@ async function refreshContainers($: any): Promise<void> {
       return
     }
     const ip = (await dockerScript($, 'ip')).stdout.trim()
-    await setContainers($, { error: '', ip, services: parseServices(ps.stdout), checkedAt: await $.clock.now() })
+    const services = parseServices(ps.stdout)
+    // El compose del Release genera el settings.json de la API: si está en marcha, de ahí sale su base de datos.
+    const api = services.find(s => s.service === 'api')
+    if (api !== undefined && api.state === 'running') {
+      const settings = await dockerScript($, 'api-settings')
+      if (settings.exitCode === 0) {
+        try {
+          api.database = (JSON.parse(settings.stdout) as { database_provider?: string }).database_provider ?? ''
+        } catch {
+          // Salida que no es JSON: no se muestra la base de datos.
+        }
+      }
+    }
+    await setContainers($, { error: '', ip, services, checkedAt: await $.clock.now() })
   } catch (error) {
     await setContainers($, { error: `No se pudo ejecutar el script de Docker: ${String(error)}`, services: [] })
   } finally {
@@ -625,8 +645,7 @@ async function recoverBusy($: any): Promise<void> {
   }
   const now = await $.clock.now()
   if (operation === null || now - operation.startedAt > DOCKER_TIMEOUT + OPERATION_GRACE) {
-    operation?.stopClock()
-    operation = null
+    stopOperationClock()
     await setContainers($, {
       busy: '',
       busySince: 0,
@@ -636,7 +655,31 @@ async function recoverBusy($: any): Promise<void> {
   }
 }
 
-/** Lanza una acción de `cliso-docker.bat` (arrancar, detener, reconstruir) y refresca el estado al terminar. */
+/**
+ * Detiene el reloj de la barra de espera y olvida la operación. Cancelar un reloj creado dentro de un manejador que el
+ * motor ya cortó puede fallar: eso no debe impedir liberar el panel, que era lo que lo dejaba «ocupado» para siempre.
+ */
+function stopOperationClock(): void {
+  try {
+    operation?.stopClock()
+  } catch {
+    // El reloj ya no existe: no hay nada que detener.
+  }
+  operation = null
+}
+
+/** Libera a la fuerza el panel de una operación que figura en curso (botón «Liberar»), por si no se recupera sola. */
+async function releaseBusy($: any): Promise<void> {
+  stopOperationClock()
+  await setContainers($, {
+    busy: '',
+    busySince: 0,
+    message: '✗ Operación liberada a mano. Comprueba el estado de los servicios y vuelve a intentarlo.',
+    isMessageError: true,
+  })
+}
+
+/** Lanza una acción de `run-release.bat` (arrancar, detener, regenerar el Release) y refresca el estado al terminar. */
 async function runDockerAction($: any, action: string, label: string): Promise<void> {
   if (base === null) {
     return
@@ -662,13 +705,17 @@ async function runDockerAction($: any, action: string, label: string): Promise<v
     message = isError
       ? `✗ ${label}: ${detail}`
       : action === 'build'
-        ? `✓ ${label}. Los servicios en marcha siguen con la imagen antigua: arráncalos de nuevo para usar la nueva.`
+        ? `✓ ${label}. Los servicios en marcha siguen con la imagen antigua: arráncalos de nuevo para usar las nuevas.`
         : `✓ ${label}`
   } catch (error) {
     isError = true
     message = `✗ ${label}: ${String(error)}`
   }
-  stopClock()
+  try {
+    stopClock()
+  } catch {
+    // El reloj ya no existe (lo creó un manejador cortado): no impide dar por terminada la operación.
+  }
   // Si mientras tanto se dio por perdida (y quizá empezó otra), este resultado ya no cuenta.
   if (operation !== null && operation.startedAt === startedAt) {
     operation = null
@@ -952,7 +999,7 @@ function servicesPanel($: any, el: Elements, isBusy: boolean) {
       item.action,
       item.tip,
       NAME_WIDTH + index * BUTTON_WIDTH,
-      <Button key={item.action} label={item.label} variant={variant} dimColor={isBusy} onPress={() => runDockerAction($, item.action, item.what)} />
+      <Button key={item.action} label={item.label} variant={variant} dimColor={isBusy} onPress={() => { void runDockerAction($, item.action, item.what) }} />
     )
 
   return (
@@ -970,16 +1017,12 @@ function servicesPanel($: any, el: Elements, isBusy: boolean) {
   )
 }
 
-/** Subpanel de imágenes: si hay que reconstruirlas y el botón para hacerlo (atenuado y sin efecto mientras hay una operación en curso). */
+/** Subpanel del Release: si hay que regenerarlo y el botón para hacerlo (atenuado y sin efecto mientras hay una operación en curso). */
 function imagesPanel($: any, el: Elements, state: DockerState | null, isBusy: boolean) {
   const { Box, Text, Button } = el
-  const imageLine = (name: string, builtAt: number, files: string[]) => (
-    <Text color={builtAt === 0 || files.length > 0 ? 'yellow' : 'green'}>
-      {builtAt === 0
-        ? `Imagen de ${name}: sin construir (se construye al arrancarla)`
-        : files.length === 0
-          ? `Imagen de ${name}: al día (construida ${stamp(builtAt)})`
-          : `Imagen de ${name}: reconstruir (${files.length}): ${shownFiles(files)}`}
+  const changesLine = (name: string, files: string[]) => (
+    <Text color={files.length === 0 ? 'green' : 'yellow'}>
+      {files.length === 0 ? `${name}: sin cambios desde el Release` : `${name}: regenerar (${files.length}): ${shownFiles(files)}`}
     </Text>
   )
 
@@ -988,19 +1031,25 @@ function imagesPanel($: any, el: Elements, state: DockerState | null, isBusy: bo
       {state === null ? (
         <Text dimColor>Sin comprobar todavía.</Text>
       ) : !state.hasDocker ? (
-        <Text color="yellow">No existe la carpeta Cliso.Docker.</Text>
+        <Text color="yellow">Falta la carpeta Cliso.Docker o Cliso.Installer.</Text>
       ) : (
         <Box flexDirection="column">
           <Text dimColor>Comprobado: {stamp(state.checkedAt)}</Text>
-          {imageLine('la API', state.apiBuiltAt, state.api)}
-          {imageLine('la web', state.uiBuiltAt, state.ui)}
+          <Text color={state.builtAt === 0 ? 'yellow' : 'green'}>
+            {state.builtAt === 0
+              ? 'Release: sin generar (se genera al reconstruir)'
+              : `Release ${state.version} (commit ${state.commit}): construido ${stamp(state.builtAt)}`}
+          </Text>
+          {state.builtAt !== 0 && changesLine('Imagen de la API', state.api)}
+          {state.builtAt !== 0 && changesLine('Imagen de la web', state.ui)}
+          {state.builtAt !== 0 && changesLine('Ficheros del Release', state.release)}
           <Text color={state.config.length === 0 ? 'green' : 'yellow'}>
             {state.config.length === 0
               ? 'Configuración de arranque: sin cambios'
-              : `Configuración de arranque: revisa los settings.docker*.json (${state.config.length}): ${shownFiles(state.config)}`}
+              : `Configuración de arranque: revisa los settings.docker*.json y el compose de Cliso.Installer (${state.config.length}): ${shownFiles(state.config)}`}
           </Text>
           <Text color={needsDocker(state) ? 'yellow' : 'green'}>
-            {needsDocker(state) ? 'Las imágenes necesitan actualizarse: reconstruye y arranca de nuevo.' : 'Las imágenes están al día.'}
+            {needsDocker(state) ? 'El Release necesita regenerarse: reconstruye y arranca de nuevo.' : 'El Release está al día.'}
           </Text>
         </Box>
       )}
@@ -1008,23 +1057,23 @@ function imagesPanel($: any, el: Elements, state: DockerState | null, isBusy: bo
         {withTip(
           el,
           'check-docker',
-          'Mira si hay ficheros modificados después de construir cada imagen.',
+          'Mira si hay ficheros modificados después de generar el Release.',
           0,
-          <Button key="check-docker" label="Comprobar" variant="primary" onPress={() => checkDocker($)} />
+          <Button key="check-docker" label="Comprobar" variant="primary" onPress={() => { void checkDocker($) }} />
         )}
         {withTip(
           el,
           'build-docker',
-          'Reconstruye las imágenes de la API y la web. Después, arranca de nuevo los servicios para usarlas.',
+          'Construye las imágenes (Cliso.Docker) y regenera el Release (Cliso.Installer), versión dev. Después, arranca de nuevo los servicios para usarlas.',
           14,
-          <Button key="build-docker" label="Reconstruir imágenes" variant="secondary" dimColor={isBusy} onPress={() => runDockerAction($, 'build', 'Reconstruir las imágenes')} />
+          <Button key="build-docker" label="Reconstruir Release" variant="secondary" dimColor={isBusy} onPress={() => { void runDockerAction($, 'build', 'Reconstruir el Release') }} />
         )}
       </Box>
     </Box>
   )
 }
 
-/** Pestaña de Docker: estado de los servicios arriba y, debajo, las subpestañas Servicios e Imágenes. */
+/** Pestaña de Docker: estado de los servicios arriba y, debajo, las subpestañas Servicios y Release. */
 function dockerPane($: any, el: Elements, c: ContainersState, state: DockerState | null, sub: string) {
   const { Box, Text, Button } = el
   const checked = c.checkedAt === 0 ? 'sin comprobar' : new Date(c.checkedAt).toTimeString().slice(0, 8)
@@ -1042,7 +1091,7 @@ function dockerPane($: any, el: Elements, c: ContainersState, state: DockerState
             <Text dimColor>· {checked}</Text>
           </Box>
         </Box>
-        <Button key="refresh-docker" label="Actualizar" variant="secondary" onPress={() => refreshContainers($)} />
+        <Button key="refresh-docker" label="Actualizar" variant="secondary" onPress={() => { void refreshContainers($) }} />
       </Box>
       {c.error !== '' && <Text color="red">{c.error}</Text>}
       {SERVICES.map(service => serviceLine($, el, service, c))}
@@ -1052,6 +1101,9 @@ function dockerPane($: any, el: Elements, c: ContainersState, state: DockerState
           <Text color="yellow">
             {waitBar(waitSeconds)} {elapsedText(waitSeconds)}
           </Text>
+          <Box>
+            <Button key="release-busy" label="Liberar" variant="secondary" onPress={() => { void releaseBusy($) }} />
+          </Box>
         </Box>
       )}
       {c.message !== '' && <Text color={c.isMessageError ? 'red' : 'green'}>{c.message}</Text>}
@@ -1061,7 +1113,7 @@ function dockerPane($: any, el: Elements, c: ContainersState, state: DockerState
           'docker-tab',
           [
             { id: 'services', label: 'Servicios' },
-            { id: 'images', label: 'Imágenes' },
+            { id: 'images', label: 'Release' },
           ],
           sub,
           id => update($, dockerTab, () => id)
@@ -1173,7 +1225,7 @@ export const register: Register = on => {
         <Text dimColor>
           Última comprobación: {stamp(current.checkedAt)} · siguiente antes de {stamp(current.checkedAt + 24 * HOUR)}
         </Text>
-        <Button key="refresh" label="Comprobar ahora" onPress={() => runIfStale($, true)} />
+        <Button key="refresh" label="Comprobar ahora" onPress={() => { void runIfStale($, true) }} />
         <Box flexDirection="column" marginTop={1}>
           <Text bold>README</Text>
           {readmeState === null ? (
@@ -1196,7 +1248,7 @@ export const register: Register = on => {
               </Text>
             </Box>
           )}
-          <Button key="update-readme" label="Pedir a Claude que actualice el README" onPress={() => requestReadme($)} />
+          <Button key="update-readme" label="Pedir a Claude que actualice el README" onPress={() => { void requestReadme($) }} />
         </Box>
         {current.blocks.map(block => {
           const pct = percent(block)

@@ -1,0 +1,94 @@
+# Compose de entrega de Cliso: no construye nada, solo usa las imágenes ya construidas (Release/).
+# Cada servicio es un rol (ui, api, db) y cada equipo arranca los que indique COMPOSE_PROFILES en cliso.env.
+# Toda la configuración sale de cliso.env: ver cliso.env.example.
+
+name: cliso
+
+services:
+  api:
+    profiles: [api]
+    image: cliso-api:${CLISO_VERSION:?Falta CLISO_VERSION (version.env del Release)}
+    environment:
+      CLISO_SETTINGS: /config/settings.json
+      # uvicorn solo se fía de X-Forwarded-For si viene de estas redes. Por defecto, las de Docker (la web en este equipo);
+      # si la web está en otro equipo, hay que poner aquí su IP.
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-172.16.0.0/12}
+      # Compose no mira el contenido de cliso_settings para decidir si recrea el contenedor: sin esta variable, que cambia
+      # con los mismos valores que usa su contenido, editar cliso.env y volver a instalar no se aplicaría a una API en marcha.
+      CLISO_SETTINGS_REVISION: ${CLISO_DEMO:-true}|${DATABASE_PROVIDER:-sqlite}|${MYSQL_HOST:-db}|${MYSQL_PORT:-3306}|${MYSQL_USER:-root}|${MYSQL_PASSWORD:-}|${MYSQL_DATABASE:-cliso}
+    configs:
+      - source: cliso_settings
+        target: /config/settings.json
+    # Por defecto solo accesible desde este equipo. Si la web está en otro, API_BIND es la IP de este equipo en esa red.
+    ports:
+      - "${API_BIND:-127.0.0.1}:${API_PORT:-8000}:8000"
+    volumes:
+      - cliso-data:/app/data
+      - cliso-logs:/app/logs
+    # Si MySQL va en este mismo equipo la API espera a que esté sano; si no (SQLite o MySQL remoto), la dependencia se ignora.
+    depends_on:
+      db:
+        condition: service_healthy
+        required: false
+    restart: unless-stopped
+
+  ui:
+    profiles: [ui]
+    image: cliso-ui:${CLISO_VERSION:?Falta CLISO_VERSION (version.env del Release)}
+    environment:
+      # host:puerto de la API a la que reenvía nginx: el servicio api de este compose o la IP de la otra máquina.
+      API_UPSTREAM: ${API_UPSTREAM:-api:8000}
+    configs:
+      # La imagen de nginx convierte las plantillas de /etc/nginx/templates en su configuración, sustituyendo las variables.
+      - source: nginx_template
+        target: /etc/nginx/templates/default.conf.template
+    ports:
+      - "${UI_PORT:-8080}:80"
+    restart: unless-stopped
+
+  db:
+    profiles: [db]
+    image: mysql:${MYSQL_VERSION:-8.0}
+    # Autenticación clásica: el conector de la API no lleva el paquete que exige caching_sha2_password (solo en MySQL 8.0).
+    command: --default-authentication-plugin=mysql_native_password
+    environment:
+      # Sin contraseña el contenedor no arranca (y lo dice en su log). No se exige con :? porque Compose lo evaluaría
+      # también en los equipos que no ejecutan este rol.
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-}
+    # Por defecto solo accesible desde este equipo. Si la API está en otro, MYSQL_BIND es la IP de este equipo en esa red.
+    # El puerto publicado es MYSQL_PUBLISHED_PORT; si no se indica, el mismo MYSQL_PORT al que se conecta la API.
+    ports:
+      - "${MYSQL_BIND:-127.0.0.1}:${MYSQL_PUBLISHED_PORT:-${MYSQL_PORT:-3306}}:3306"
+    volumes:
+      - cliso-mysql:/var/lib/mysql
+    healthcheck:
+      # Por TCP: el servidor temporal de la inicialización no escucha en red y por socket daría «sano» antes de tiempo.
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    restart: unless-stopped
+
+configs:
+  # settings.json de la API, generado por Compose con las variables de cliso.env (sin plantillas ni scripts).
+  # Ojo: la contraseña no puede llevar comillas dobles, barras invertidas ni «$», que romperían el JSON.
+  cliso_settings:
+    content: |
+      {
+      	"is_demo": ${CLISO_DEMO:-true},
+      	"database_provider": "${DATABASE_PROVIDER:-sqlite}",
+      	"sqlite_directory": "data",
+      	"log_file_path": "logs/cliso.log",
+      	"mysql_host": "${MYSQL_HOST:-db}",
+      	"mysql_port": ${MYSQL_PORT:-3306},
+      	"mysql_user": "${MYSQL_USER:-root}",
+      	"mysql_password": "${MYSQL_PASSWORD:-}",
+      	"mysql_database": "${MYSQL_DATABASE:-cliso}"
+      }
+  nginx_template:
+    file: ./nginx.conf.template
+
+volumes:
+  cliso-data:
+  cliso-logs:
+  cliso-mysql:
