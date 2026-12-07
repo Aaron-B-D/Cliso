@@ -39,3 +39,26 @@ el front se rige por su `.editorconfig`.
 - **Entorno ligero:** pocas dependencias, y sus ficheros de dependencias al día. No se sube nada a git.
 - **Tras probar, limpia:** borra los ficheros temporales y de caché que hayas generado (cada proyecto detalla cuáles).
 - No dejes servidores de prueba en marcha.
+
+## Tests (norma común a back y front)
+
+El objetivo es que el proyecto sea sólido: si alguien modifica algo y se rompe algo, **un test debe fallar**. Cada
+proyecto detalla en su fichero las herramientas, las rutas y lo que cubre; estas reglas valen para los dos.
+
+1. **Código nuevo:** se escribe con sus tests en el mismo cambio, en la medida de lo posible. Lo que no se pueda
+   probar (por ejemplo, componentes o routers) se dice, no se calla.
+2. **Código modificado:** no debe romper nada. Se mantienen al día los tests existentes (si cambia el comportamiento,
+   se cambia el test a propósito, nunca para "que pase") y todos siguen en verde.
+3. **Un test que falla es una alarma, no un estorbo.** Nunca se borra, se silencia (`skip`, `xit`, `@unittest.skip`) ni
+   se afloja para que pase sin decírselo al autor. Si un test descubre un fallo en el código, se informa; no se corrige
+   en el mismo cambio salvo que se pida.
+4. **Autonomía:** cada test se basta a sí mismo, para que dé OK aunque no haya nada más disponible. No depende de un
+   servidor (API, MySQL), de la red, de datos del autor (`data/`, `settings.json`), del reloj real, del orden de
+   ejecución ni de otro test. Lo que necesita (dobles en memoria, base temporal, carpetas temporales) lo crea y lo borra
+   él. Probar contra algo externo real, si hace falta, es un complemento manual: **un test no se da por bueno porque lo
+   haya pasado contra un recurso externo**, y esa comprobación manual se anota como "no verificado en automático".
+5. **Cuándo se ejecutan:** durante el trabajo, solo los tests de lo que se toca. La **batería completa** (más tipos y
+   lint) la pasa la revisión de la tarea (`/cliso-revisar-tarea`), no cada cambio. Ninguna tarea se da por cerrada sin
+   esa revisión en OK.
+6. **Informar con claridad:** al terminar se dice qué se ha ejecutado y con qué resultado, y qué **no** se ha podido
+   probar (y por qué). Nunca se da por verificado lo que no se ha ejecutado.

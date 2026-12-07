@@ -93,14 +93,19 @@ Cuando tengas los tres campos, continúa con normalidad.
    que **no** hayas podido ejecutar para decirlo en el veredicto:
    - **Back — tipos:** `python -m pyright` desde `Cliso.API`, con el intérprete de `Cliso.API/.venv` (modo `strict`; debe
      dar 0 errores). Si no existe `.venv`, **no lo crees ni instales nada**: dilo como «no verificado».
+   - **Back — tests:** `python -m pyright tests` (0 errores) y `python -m unittest discover -s tests -t .` (todos en
+     verde) desde `Cliso.API`, con el mismo intérprete. Si el diff toca `app/` o `tests/`. Si algún test falla, es un
+     «Problema crítico»; si el código nuevo de `app/` no tiene su test, una mejora recomendada. No toques `data/` ni
+     `settings.json`: los tests usan carpetas temporales.
    - **Back — arranque:** si el diff toca rutas, servicios, repositorios, el inicializador o `main.py`, y existe `.venv`,
      arranca la API en un puerto libre en segundo plano (`uvicorn app.main:app --port <puerto>` con ese intérprete),
      espera a «Application startup complete» en su salida y prueba con `curl` los endpoints afectados (y al menos
      `GET /openapi.json`). **Solo si `Cliso.API/data/` no existía antes**: si existe, es una base de datos del autor, no
      la uses (di que no se probó). Cuando termines, **para el servidor** (no dejes ninguno en marcha) y borra
      `Cliso.API/data/` y `Cliso.API/logs/`, que creó el arranque.
-   - **Front:** `npm run lint` y `npm run build` desde `Cliso.UI` (0 errores y 0 avisos). Si no existe `node_modules`, no
-     instales nada: «no verificado». Borra `Cliso.UI/dist/` al terminar.
+   - **Front:** `npm run lint` y `npm run build` desde `Cliso.UI` (0 errores y 0 avisos), y
+     `npx ng test --watch=false --browsers=ChromeHeadless` (todos los specs en verde; un fallo es un «Problema
+     crítico»). Si no existe `node_modules`, no instales nada: «no verificado». Borra `Cliso.UI/dist/` al terminar.
    - **Limpieza:** borra todo lo que hayas generado (`__pycache__`, `data/`, `logs/`, `dist/`, ficheros temporales).
      Compara `git status --short` con el que anotaste en el paso 2: la revisión no debe haber cambiado nada.
 
@@ -149,7 +154,7 @@ Cuando tengas los tres campos, continúa con normalidad.
    - **Aspectos positivos** — buenas decisiones de diseño o implementación.
    - **Veredicto** — uno de estos tres estados, sin ambigüedad: ✅ Aprobada / ⚠️ Aprobada con mejoras recomendadas /
      ❌ No debería subirse hasta corregir los problemas detectados. Debajo, la lista de lo **comprobado** (comprobador
-     automático, pyright, arranque, lint, build) y de lo **no verificado** y por qué (falta `.venv`, falta
+     automático, pyright, tests del back y del front, arranque, lint, build) y de lo **no verificado** y por qué (falta `.venv`, falta
      `node_modules`, `data/` del autor, MySQL sin servidor...), y el resumen de la checklist (n de n cubiertos).
 
    Para cada problema o mejora explica por qué lo es y, cuando se pueda, propón una solución concreta con

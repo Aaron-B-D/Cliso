@@ -217,11 +217,15 @@ esquemas y el diagrama. El README se actualiza aparte, según lo que dice `direc
 - **Aislamiento:** los tests nunca tocan `Cliso.API/data/` ni `settings.json`; todo va a carpetas temporales
   (`tempfile`). Si un test usa el `Logger`, lo configura en `setUp` con una carpeta temporal, silencia `sys.stderr` y lo
   cierra en `tearDown`. El reloj se controla con `unittest.mock`, nunca con `sleep`.
-- **Un test que descubre un fallo en `app/` lo informa, no lo corrige en el mismo cambio**, salvo que se pida.
+- **Reglas comunes** (código nuevo con tests, modificado sin romper nada, tests autónomos, un test que falla es una
+  alarma): en `.ai/directrices.md`, sección "Tests". En el back llevan tests los servicios, repositorios, mappers y
+  utilidades; si cambia el esquema, el test de paridad de esquemas avisa de lo que falta en el otro motor.
 
 ## Comprobaciones antes de dar algo por hecho
 
 1. `python -m pyright` desde `Cliso.API` (con el entorno virtual `.venv`) → 0 errores.
-2. `python -m unittest discover -s tests -t .` → todos en verde.
-3. Arranca la API (o su `lifespan`) y comprueba el comportamiento nuevo.
+2. Los tests de lo que se ha tocado en verde (`python -m unittest tests.<módulo>`); la batería completa y
+   `python -m pyright tests` los pasa la revisión de la tarea.
+3. Arranca la API (o su `lifespan`) y comprueba el comportamiento nuevo. Es un complemento manual: no sustituye a los
+   tests.
 4. Di con claridad lo que **no** has podido probar (por ejemplo, MySQL sin servidor).

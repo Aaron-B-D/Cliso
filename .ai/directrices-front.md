@@ -449,12 +449,15 @@ Angular**:
   abre Chrome).
 - **Qué está cubierto:** la lógica pura de `shared/models`, `shared/utils` y los mappers, y los managers (sesión,
   idioma, almacenamiento local). Se prueban reglas y casos límite, no la implementación. Sin red ni DOM real.
-- **Por defecto no se crean más tests**: ni al escribir código nuevo ni al generar con `ng generate` (se usa
-  `--skip-tests`). Los componentes siguen sin tests. Excepción: los specs de contrato con la API (servicios HTTP,
-  interceptor, guard, catálogo de piezas) que ya existen se mantienen al día cuando cambia ese código, y un servicio o
-  mapper nuevo de la capa de datos lleva el suyo. Cuando un comportamiento nuevo lo merezca, **se sugiere al
-  usuario** y solo se escribe el test si lo confirma.
+- **Reglas comunes** (código nuevo con tests, modificado sin romper nada, tests autónomos, un test que falla es una
+  alarma): en `.ai/directrices.md`, sección "Tests". En el front llevan spec la lógica pura (modelos, utilidades,
+  mappers, managers) y la capa de datos (servicios HTTP con `HttpTestingController`, interceptor, guard, catálogo de
+  piezas). Al generar con `ng generate` se usa `--skip-tests` y los componentes siguen sin tests: se prueba su lógica
+  extraída, no la plantilla.
 - Los specs cumplen las mismas normas que el resto del código (Prettier, tipado explícito, `npm run lint` sin avisos).
+- **Cuándo se ejecutan:** durante el trabajo no hace falta pasar toda la batería en cada cambio. `npm run lint` (0
+  errores y 0 avisos) y `npx ng test --watch=false --browsers=ChromeHeadless` (todos los specs en verde) los pasa la
+  revisión de la tarea (`/cliso-revisar-tarea`).
 
 ## Diseño de la interfaz (decidido)
 
