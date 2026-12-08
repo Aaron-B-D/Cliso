@@ -175,6 +175,43 @@ class TestDemoVisualizationData(unittest.TestCase):
 			self.assertLessEqual(polyline.width, 10);
 			self.assertLessEqual(len(polyline.title), 100);
 
+	def test_get_visualizations_polylines_have_no_repeated_consecutive_points(self) -> None:
+		"""Ninguna multilínea demo tiene dos puntos seguidos en el mismo sitio (un tramo de longitud cero no se vería)."""
+		for polyline in self._get_all_polylines():
+			for index in range(len(polyline.points) - 1):
+				first = polyline.points[index];
+				second = polyline.points[index + 1];
+
+				self.assertNotEqual(
+					(first.x, first.y, first.z), (second.x, second.y, second.z),
+					f"La multilínea '{polyline.title}' repite el punto {index}",
+				);
+
+	def test_get_visualizations_closed_polylines_are_flat_rectangles(self) -> None:
+		"""Las multilíneas cerradas (primer y último punto iguales) son rectángulos: cinco puntos, cuatro vértices distintos y ángulos rectos."""
+		closed = 0;
+		for polyline in self._get_all_polylines():
+			first = polyline.points[0];
+			last = polyline.points[-1];
+			if (first.x, first.y, first.z) == (last.x, last.y, last.z):
+				closed += 1;
+				vertices = {(point.x, point.y, point.z) for point in polyline.points};
+
+				self.assertEqual(5, len(polyline.points), f"La multilínea cerrada '{polyline.title}' no tiene cinco puntos");
+				self.assertEqual(4, len(vertices), f"La multilínea cerrada '{polyline.title}' no tiene cuatro vértices distintos");
+				for index in range(3):
+					a = polyline.points[index];
+					b = polyline.points[index + 1];
+					c = polyline.points[index + 2];
+					# Producto escalar de dos lados seguidos: es 0 si forman un ángulo recto (tolerancia de redondeo al milímetro).
+					dot = (b.x - a.x) * (c.x - b.x) + (b.y - a.y) * (c.y - b.y) + (b.z - a.z) * (c.z - b.z);
+
+					self.assertAlmostEqual(0.0, dot, delta=0.01, msg=f"La multilínea cerrada '{polyline.title}' no tiene ángulos rectos");
+			else:
+				# Multilínea abierta: no tiene que ser un rectángulo.
+				pass;
+		self.assertGreater(closed, 0);
+
 	def test_get_visualizations_piece_coordinates_are_finite(self) -> None:
 		"""Ninguna coordenada ni valor numérico de una pieza es NaN ni infinito."""
 		for piece in self._get_all_pieces():
