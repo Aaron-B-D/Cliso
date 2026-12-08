@@ -512,14 +512,14 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   teclas que lo abrirían; las casillas y los interruptores siguen el mismo patrón.
 - **Piezas polimórficas, con un catálogo de tipos:** una visualización lleva piezas de distintos tipos (hoy, el marcador y la multilínea;
   al cargar una visualización salta las piezas de un tipo que no está en
-  el catálogo y avisa por consola, sin impedir ver las demás).
+  el catálogo y avisa por consola y al usuario («Piezas sin cargar: N»), sin impedir ver y operar las demás).
   La clase base (`VisualizationPiece`) fija lo común (`Clone`, `GetFocusPoint`, `GetLabel`, `GetTooltip` y `Move`) y cada
   tipo lo implementa, así que ni la lista, ni el visor, ni el editor usan `instanceof` ni un `switch`
   por tipo: solo el panel de detalle conoce el tipo para elegir su subpanel. El catálogo (`VisualizationPieceTypes`)
   declara cada tipo con su nombre, descripción, icono, cómo se crea, si se coloca con un clic (`IsPlacedByClick`), su capa
   (`CreateLayer`, que se carga bajo demanda con `import()` para que three.js no entre en el bundle inicial) y el mapper que la convierte con el API (`Mapper`,
   con la forma `IVisualizationPieceMapper`): el DTO lo gestiona solo el mapper, nunca la clase de la pieza ni el catálogo, y el mapper de piezas tampoco
-  distingue tipos, porque todas comparten un DTO base (`id` y `type`). Para consultarlo hay dos métodos con el mismo
+  distingue tipos, porque todas comparten un DTO base (`id`, `layer_order`, `title` y `type`). Para consultarlo hay dos métodos con el mismo
   comportamiento: `Get`, que lanza un error si el tipo no está (lo usa el mapper), y `TryGet`, que devuelve un `TryGetResult`
   para comprobar `Success` antes (lo usan la lista y el detalle). Los subpaneles de cada tipo
   reciben un `Access` (`IVisualizationPieceEditorAccess`) con lo que pueden hacer con el modelo, en vez de una cadena de
@@ -628,17 +628,32 @@ Se describen a continuación los objetos de dominio.
 | `active` | `bool` | `True` activa, `False` borrada (borrado lógico). |
 | `creation_date` | `datetime` | Fecha y hora de creación. |
 | `update_date` | `datetime \| None` | Fecha y hora de la última modificación (`None` si nunca se ha modificado). |
-| `pieces` | `list[VisualizationPiece] \| None` | Piezas, por orden de añadido. `None` si no se han cargado (o, al modificar, si no se quieren tocar). |
+| `pieces` | `list[VisualizationPiece] \| None` | Piezas, por orden de capa. `None` si no se han cargado (o, al modificar, si no se quieren tocar). |
 
 ### `VisualizationPiece` (implementado: `Cliso.API/app/domain/models/visualization_piece.py`)
 
-Cada una de las piezas que el usuario ha añadido a una visualización, por orden de añadido (el de su `id`). Es una
+Cada una de las piezas que el usuario ha añadido a una visualización, por orden de capa (`layer_order`). Es una
 clase base: cada tipo de pieza la especializa con los datos que necesita para mostrarse.
 
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `id` | `int` | Identificador único. Lo asigna la base de datos al guardar; cada guardado de la lista de piezas lo regenera. |
 | `type` | `VisualizationPieceType` | Tipo de la pieza. |
+| `layer_order` | `int` | Posición de la pieza entre las de su visualización, como las capas de un editor (0 es la primera). La asigna el servidor al guardar, según el orden de la lista, y descarta el que envíe el cliente. Se guarda en el JSON del contenido; si falta, vale 0. |
+| `title` | `str` | Título, con el que se distingue de las demás (hasta 100 caracteres). Vacío por defecto. |
+
+La base lleva solo lo que tendrá **cualquier** pieza, también las que aún no existen. Lo que varios tipos comparten no se
+sube a la base: es una clase propia que cada tipo incluye como propiedad si la necesita (composición, no herencia):
+`VisualizationPieceAppearance` (`appearance`: `color`, `opacity` y `visible_through_model`) y `BIMModelPoint`
+(`position`: `x`, `y` y `z`, `float`). La herencia queda para las relaciones «es un» (`BIMModelNamedPoint` es un
+`BIMModelPoint`). Los límites de cada valor (rangos, formatos) se definen una sola vez, en la clase compartida, y la
+jerarquía es la misma en el DTO y en el front.
+
+| Campo de `VisualizationPieceAppearance` | Tipo | Descripción |
+|---|---|---|
+| `color` | `str` | Color, en hexadecimal `#RRGGBB`. Por defecto `#FF0000`. |
+| `opacity` | `float` | Opacidad, de 0 a 1. Por defecto `1`. |
+| `visible_through_model` | `bool` | Si se ve a través del modelo cuando hay elementos delante. Por defecto `True`. |
 
 Hay dos tipos: `BIMModelVisualizationMarkerPiece` (`type = MARKER`) y `BIMModelVisualizationPolylinePiece`
 (`type = POLYLINE`, más abajo). El marcador pinta un icono de un color, con título, en una coordenada del modelo BIM,
@@ -646,10 +661,9 @@ libre o anclado a un elemento del modelo:
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `x`, `y`, `z` | `float` | Coordenada del marcador en el modelo BIM. |
-| `color` | `str` | Color del icono (el front lo espera en hexadecimal, `#RRGGBB`; el servidor lo admite como texto libre). Por defecto `#FF0000`. |
+| `position` | `BIMModelPoint` | Coordenada del marcador en el modelo BIM (`x`, `y` y `z`). |
+| `appearance` | `VisualizationPieceAppearance` | Color del icono, opacidad y si se ve a través del modelo. |
 | `anchor_id` | `int \| None` | Identificador local, dentro del modelo BIM, del elemento al que está anclado (≥ 0); `None` si está libre. |
-| `title` | `str` | Título (hasta 100 caracteres). |
 | `title_position` | `str` | Dónde se escribe el título: `ABOVE`, `BELOW` (por defecto), `RIGHT` o `HIDDEN` (sin título). |
 | `text_color` | `str` | Color del título, `#RRGGBB`. Por defecto `#FFFFFF`. |
 | `description` | `str` | Descripción (hasta 1000 caracteres), que se muestra en la información emergente. |
@@ -657,10 +671,8 @@ libre o anclado a un elemento del modelo:
 | `link_target` | `str` | Dónde se abre el enlace: `CURRENT_TAB` o `NEW_WINDOW` (por defecto). |
 | `icon` | `str` | Icono: `PIN` (por defecto), `INFO`, `WARNING`, `CHECK` o `FLAG`. |
 | `size` | `float` | Tamaño como factor del normal (mayor que 0 y hasta 10). Por defecto `1`. |
-| `opacity` | `float` | Opacidad, de 0 a 1. Por defecto `1`. |
 | `dim_when_idle` | `bool` | Si se atenúa mientras el ratón no está encima. Por defecto `False`. |
 | `highlight_on_select` | `bool` | Si al pulsarlo se resalta el elemento anclado. Por defecto `False`. |
-| `visible_through_model` | `bool` | Si se ve a través del modelo cuando hay elementos delante. Por defecto `True`. |
 
 La multilínea (`BIMModelVisualizationPolylinePiece`, `type = POLYLINE`) une con una línea, en el orden en que se
 guardaron, una serie de puntos del modelo BIM (un recorrido, una ruta...):
@@ -668,12 +680,9 @@ guardaron, una serie de puntos del modelo BIM (un recorrido, una ruta...):
 | Campo | Tipo | Descripción |
 |---|---|---|
 | `points` | `list[BIMModelNamedPoint]` | Puntos de la línea, en orden. Un `BIMModelNamedPoint` es un `BIMModelPoint` (`x`, `y` y `z`, `float`) con un `name` (hasta 100 caracteres) y una `description` (hasta 1000), ambos vacíos por defecto. La API exige de 2 a 500. |
-| `color` | `str` | Color de la línea, `#RRGGBB`. Por defecto `#FF0000`. |
-| `title` | `str` | Título (hasta 100 caracteres). Por defecto vacío. |
+| `appearance` | `VisualizationPieceAppearance` | Color de la línea, opacidad y si se ve a través del modelo. |
 | `description` | `str` | Descripción (hasta 1000 caracteres). Por defecto vacía. |
 | `width` | `float` | Grosor de la línea, en píxeles (mayor que 0 y hasta 10). Por defecto `1`. |
-| `opacity` | `float` | Opacidad, de 0 a 1. Por defecto `1`. |
-| `visible_through_model` | `bool` | Si se ve a través del modelo cuando hay elementos delante. Por defecto `True`. |
 
 El front ya la pinta y la edita (ver «Estado del front»).
 
@@ -708,7 +717,7 @@ Son enumerados de texto (`StrEnum`), cada uno en su fichero de `Cliso.API/app/do
 | `UserRole` | `ADMIN`, `OPERATOR`, `VIEWER` | Rol de un usuario; se guarda como texto en `user.role`. Hay solo tres, para que los permisos sean sencillos. `ADMIN` ve y gestiona todo (modelos, usuarios, parámetros de la aplicación...); `OPERATOR` consulta, crea y modifica los modelos BIM (no los borra) y gestiona sus propias visualizaciones, pero no gestiona usuarios ni parámetros; `VIEWER` solo consulta los modelos BIM y ve las visualizaciones públicas y las suyas. Los permisos de cada rol los aplica la API (ver «Servicio de permisos»). |
 | `Permission` | `USERS_MANAGE`, `APPLICATION_PARAMETERS_EDIT`, `BIM_MODELS_READ`, `BIM_MODELS_EDIT`, `BIM_MODELS_DELETE`, `VISUALIZATIONS_VIEW_ANY`, `VISUALIZATIONS_CREATE`, `VISUALIZATIONS_EDIT_OWN`, `VISUALIZATIONS_EDIT_ANY`, `VISUALIZATIONS_DELETE_OWN`, `VISUALIZATIONS_DELETE_ANY` | Permiso para hacer una operación en la aplicación. No se guarda en la base de datos: qué permisos tiene cada rol lo dice la matriz de `PermissionService`. Los que acaban en `_OWN` valen para lo propio y los que acaban en `_ANY`, para lo de otros usuarios. |
 | `PasswordRequirement` | `MIN_LENGTH`, `UPPERCASE`, `LOWERCASE`, `DIGIT`, `SYMBOL` | Requisito mínimo que debe cumplir una contraseña. Su valor es el código que recibe el cliente cuando la contraseña se rechaza, para que el front ponga el texto en cada idioma. |
-| `VisualizationPieceType` | `MARKER`, `POLYLINE` | Tipo de una pieza de visualización. Decide a qué clase de pieza se deserializa su JSON. Se guarda dentro del propio JSON de la pieza, no en una columna. |
+| `VisualizationPieceType` | `MARKER`, `POLYLINE` | Tipo de una pieza de visualización. Decide a qué clase de pieza se deserializa su JSON. Se guarda en la columna `type` de `visualization_piece`, con clave ajena a `visualization_piece_type`, y no dentro del JSON. Cada clase de pieza lo fija a su valor: no se indica al crearla. |
 
 > Los `id` son `int` en Python (sin límite de tamaño); el tipo `long` (64 bits, `BIGINT`) se aplica en la
 > base de datos. La unicidad de `nick` la garantiza un `UNIQUE` en la base de datos (`UserAlreadyExistsError`).
@@ -729,8 +738,7 @@ El diagrama UML está en [`Documentation/Database/[Diseño] Cliso.API - Base de 
 (se abre con drawio). Distingue las tablas obligatorias de las opcionales (en esta versión todas son obligatorias) y
 marca en cursiva gris las columnas que admiten `NULL`.
 
-> Los esquemas SQL (`sqlite_schema.sql` y `mysql_schema.sql`) reflejan por completo este diseño: mismas tablas y
-> columnas. Los repositorios y servicios ya existen para `application_parameter`, `user`, `bim_model` y
+> Los esquemas SQL (`sqlite_schema.sql` y `mysql_schema.sql`) y el diagrama `.drawio` se mantienen a la vez. Los repositorios y servicios ya existen para `application_parameter`, `user`, `bim_model` y
 > `visualization` (el repositorio de visualizaciones guarda también `visualization_piece`). Los
 > esquemas solo se aplican al **crear** la base de datos: una base de datos creada con un esquema anterior no se
 > migra, hay que borrarla y dejar que se cree de nuevo.
@@ -740,12 +748,15 @@ marca en cursiva gris las columnas que admiten `NULL`.
 | `user` | Usuarios, con su rol (`role`: `ADMIN`, `OPERATOR` o `VIEWER`). |
 | `bim_model` | Modelos BIM y el fichero asociado. |
 | `visualization` | Visualización de un usuario (`user_id`) sobre un modelo (`bim_model_id`). |
-| `visualization_piece` | Piezas de una visualización (hoy, marcadores y multilíneas; después colores, cámaras...), en JSON. |
+| `visualization_piece_type` | Tipos de pieza que admite una visualización (`MARKER` y `POLYLINE`), cargados con los datos básicos. Su `id` es el valor del enumerado `VisualizationPieceType`. |
+| `visualization_piece` | Piezas de una visualización (hoy, marcadores y multilíneas; después colores, cámaras...): su tipo, la versión del formato de su contenido y el contenido en JSON. |
 | `application_parameter` | Parámetros propios de la aplicación, editables en caliente. |
 
 Decisiones de diseño (para la memoria):
 
-- Nombres en `snake_case` y singular. Todos los `id` son `long` (`BIGINT`) autoincrementales. Las fechas son ISO en
+- Nombres en `snake_case` y singular. Los `id` son `long` (`BIGINT`) autoincrementales, salvo el de
+  `visualization_piece_type`, una tabla de catálogo cuyo `id` es el propio valor del enumerado (texto, clave primaria
+  sin autoincremento), para no duplicar el identificador con un número sin significado. Las fechas son ISO en
   texto en SQLite y `DATETIME` en MySQL; `update_date` es opcional (`NULL` hasta la primera modificación).
 - **Borrado lógico** con `active` en `user`, `bim_model` y `visualization`. Las piezas se borran
   físicamente, en cascada, al borrar su visualización. Un usuario borrado lógicamente no se puede recuperar desde
@@ -763,15 +774,19 @@ Decisiones de diseño (para la memoria):
 - `bim_model.file_name` es el nombre original del fichero (el que verá el usuario) y `stored_file_name` el nombre
   aleatorio único (`<uuid>.ifc`) con el que se guarda en disco, para evitar colisiones y rutas adivinables. Se genera
   al crear el modelo, aunque todavía no tenga fichero.
-- `visualization_piece.content` es un JSON con la estructura de la pieza (por ejemplo, un marcador:
-  `{"type": "MARKER", "x": 0.0, "y": 0.0, "z": 0.0, "color": "#FF0000", "title": "Entrada", "icon": "PIN", ...}`, con
-  los campos de la tabla de `BIMModelVisualizationMarkerPiece`; una multilínea guarda `"type": "POLYLINE"` y su lista
-  `points`, de objetos `{"x", "y", "z", "name", "description"}`); el tipo va dentro del JSON y no es una columna. Como los
-  campos viven en el JSON, añadir uno nuevo no cambia el esquema: al leer, lo que falta en una pieza guardada antes toma su
-  valor por defecto (solo `x`, `y`, `z` y `color` son obligatorios) y lo que sí está se valida (listas permitidas,
-  rangos y color), con un error claro si no es válido. Al leer, el JSON se deserializa en la clase de dominio que indica su tipo antes de llegar al front; el
-  `id` de la pieza es el de su fila. El orden de las piezas es el de su `id`, sin columna de posición: reordenar es
-  guardar la lista en el orden nuevo.
+- **Cada pieza guarda tres datos:** `type` (columna con clave ajena a `visualization_piece_type.id`, que dice a qué
+  clase se convierte), `content_version` (la versión del formato del JSON de ese tipo, hoy la `1`) y `content`, un JSON
+  con la estructura de la pieza, sin el `id` ni el tipo. Por ejemplo, un marcador:
+  `{"title": "Entrada", "position": {"x": 0.0, "y": 0.0, "z": 0.0}, "appearance": {"color": "#FF0000", "opacity": 1.0,
+  "visible_through_model": true}, "icon": "PIN", ...}`, con los campos de la tabla de `BIMModelVisualizationMarkerPiece`;
+  una multilínea guarda su lista `points`, de objetos `{"x", "y", "z", "name", "description"}`, y también `appearance`.
+  Como los campos viven en el JSON, añadir uno nuevo no cambia el esquema: al leer, lo que falta en una pieza guardada
+  antes toma su valor por defecto (solo `position` y `appearance` son obligatorios) y lo que sí está se valida (listas
+  permitidas, rangos y color), con un error claro si no es válido. **Todavía no hay conversiones entre versiones:** una
+  pieza guardada con una versión del contenido distinta de la actual de su tipo no se puede leer, y se informa del error;
+  cuando cambie el formato, se subirá la versión y se añadirá la conversión. Al leer, el JSON se deserializa en la clase
+  de dominio que indica su tipo antes de llegar al front; el `id` de la pieza es el de su fila. El orden de las piezas
+  es el de su `id`, sin columna de posición: reordenar es guardar la lista en el orden nuevo.
 - `application_parameter` guarda `type` (único), `default_value` y `current_value` como texto, sin tipo: la
   aplicación los parsea según el parámetro. No guarda nombres ni descripciones: los pone el front, en cada idioma
   (textos `AS_*`). Los parámetros de arranque (`is_demo`, `database_provider`, MySQL...) siguen en `settings.json`
@@ -810,7 +825,7 @@ Cliso.API/app/
 ├── initializer/                  # DatabaseInitializer (prepara la base de datos al arrancar), DemoData (usuarios y modelos demo) y DemoVisualizationData (visualizaciones demo), como objetos de dominio
 │
 ├── domain/                       # NÚCLEO: conceptos del negocio, sin dependencias externas
-│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, BIMModelPoint, BIMModelNamedPoint, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement, VisualizationPieceType y ServerHealthCode
+│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, VisualizationPieceAppearance, BIMModelPoint, BIMModelNamedPoint, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement, VisualizationPieceType y ServerHealthCode
 │   └── wrappers/                 #   Objetos de dominio con datos calculados (BIMModelWrapper)
 │
 ├── application/                  # NÚCLEO: casos de uso y puertos
@@ -827,7 +842,7 @@ Cliso.API/app/
         ├── local_server_health_probe.py  #  LocalServerHealthProbe: mide la base de datos (un `SELECT 1`) y el espacio libre del disco de la carpeta de modelos
         └── persistence/          #     Base de datos
             ├── database_*_base.py    #       Contratos: DatabaseAdapterBase (raíz), DatabaseConnectionProviderBase, DatabaseConnectionBase, DatabaseCursorBase y DatabaseRowBase
-            ├── visualization_piece_content_mapper.py  #  VisualizationPieceContentMapper: convierte una pieza de dominio en el JSON de `content` y al revés (lo comparten SQLite y MySQL)
+            ├── piece_content/        #       Contenido guardado de las piezas (lo comparten SQLite y MySQL): VisualizationPieceContentMapper elige el mapper de cada tipo, hay un mapper por clase (marcador, multilínea, punto, punto con nombre y apariencia) y VisualizationPieceContentReader lee y valida cada dato del JSON
             ├── sqlite/               #       SQLite: SQLiteAdapter, repositorios, sqlite_schema.sql y sqlite_basic_data.sql
             ├── mysql/                #       MySQL: MySQLAdapter, repositorios, mysql_schema.sql y mysql_basic_data.sql
             └── exceptions/           #       Errores de base de datos (DatabaseError y derivadas)
@@ -1361,7 +1376,7 @@ objetos de dominio `Visualization`; `VisualizationMapper` y `VisualizationPieceM
 Notas de diseño:
 
 - **`depth`:** con `0` (por defecto) la visualización se recupera sin piezas y `pieces` vale `null`, para recuperaciones
-  ligeras (por ejemplo, el listado del editor); con `1` incluye todas sus piezas, por orden de añadido. Otros valores
+  ligeras (por ejemplo, el listado del editor); con `1` incluye todas sus piezas, por orden de capa. Otros valores
   responden 400. `pieces: null` significa «no cargadas», distinto de `[]` (sin ninguna pieza). Con `depth=1`, el
   listado lee las piezas de todas las visualizaciones con **una sola consulta adicional** (un `JOIN` con el mismo
   filtro), no una por visualización, para que el coste no crezca con su número.
@@ -1374,18 +1389,22 @@ Notas de diseño:
 - **Tipo de pieza:** `MARKER` (`BIMModelVisualizationMarkerPieceDto`, con los campos de la tabla de
   `BIMModelVisualizationMarkerPiece`) y `POLYLINE` (`BIMModelVisualizationPolylinePieceDto`). El campo `type` es
   **obligatorio** en cada pieza y decide qué DTO la valida (unión discriminada de Pydantic, que OpenAPI publica como
-  `oneOf`). Un tipo desconocido o ausente en la entrada responde 400. La multilínea exige de 2 a 500 `points` con
-  coordenadas finitas, `color` `#RRGGBB`, `opacity` de 0 a 1, `width` mayor que 0 y hasta 10, `title` de hasta 100
-  caracteres, `description` de hasta 1000 y, en cada punto (`BIMModelNamedPointDto`), `name` de hasta 100 y `description`
-  de hasta 1000. El DTO del marcador valida cada campo de
-  entrada: listas cerradas (`icon`, `link_target` y `title_position`), rangos (`opacity` de 0 a 1, `size` mayor que 0
-  y hasta 10, `anchor_id` mayor o igual que 0), longitudes máximas, los colores del marcador y de su título
-  (`color` y `text_color`, ambos `#RRGGBB`) y el enlace (solo `http://` o `https://` con algo detrás, o vacío); lo que
+  `oneOf`; la unión está en `SupportedVisualizationPieceDto`, el único sitio donde se enumeran los tipos de DTO). Todos
+  los DTO de pieza heredan de `VisualizationPieceDto` (`id`, `layer_order` y `title`, de hasta 100 caracteres; el
+  servidor reasigna `layer_order` al guardar, según el orden de la lista) y comparten
+  `VisualizationPieceAppearanceDto` (`appearance`: `color` `#RRGGBB`, `opacity` de 0 a 1 y `visible_through_model`) y
+  `BIMModelPointDto` (`position`). Un tipo desconocido o ausente en la entrada responde 400. La multilínea exige de 2 a 500
+  `points` con coordenadas finitas, `width` mayor que 0 y hasta 10, `description` de hasta 1000 y, en cada punto
+  (`BIMModelNamedPointDto`), `name` de hasta 100 y `description` de hasta 1000. El DTO del marcador valida cada campo de
+  entrada: listas cerradas (`icon`, `link_target` y `title_position`), rangos (`size` mayor que 0
+  y hasta 10, `anchor_id` mayor o igual que 0), longitudes máximas, el color de su título
+  (`text_color`, `#RRGGBB`) y el enlace (solo `http://` o `https://` con algo detrás, o vacío); lo que
   no cumple responde 400. Las coordenadas deben ser números
   finitos: un `NaN` o un infinito responde 400, y se comprueba en el servicio y no en el DTO porque el error de
   validación de Pydantic repetiría el valor recibido y un `NaN` no se puede escribir en la respuesta JSON (daría un
-  500). El servidor no abre el IFC, así que no comprueba que `anchor_id` sea un elemento que exista en el modelo. Cuando haya
-  más tipos, `pieces` pasará a ser una unión discriminada por `type`.
+  500). El servidor no abre el IFC, así que no comprueba que `anchor_id` sea un elemento que exista en el modelo.
+  Un tipo de pieza nuevo toca solo lo suyo: su clase de dominio, su DTO, su mapper REST, su mapper de contenido y su línea
+  en los despachadores.
 - **Permisos según la sesión y el rol** (los aplica `VisualizationService` con los permisos `VISUALIZATIONS_*`; el
   servicio solo decide si la visualización es propia o ajena, y qué roles tienen cada permiso lo dice la matriz de
   «Servicio de permisos»):

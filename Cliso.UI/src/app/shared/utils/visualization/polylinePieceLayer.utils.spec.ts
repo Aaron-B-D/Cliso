@@ -1,14 +1,14 @@
 import { BimViewerLine } from 'src/app/shared/components/bimViewer/models/bimViewerLine.models';
 import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
-import { BimModelVisualizationPolylinePoint } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePoint.models';
+import { BimModelNamedPoint } from 'src/app/shared/models/visualization/bimModelNamedPoint.models';
 import { PolylinePieceLayer } from 'src/app/shared/utils/visualization/polylinePieceLayer.utils';
 
 function createPiece(): BimModelVisualizationPolylinePiece {
 	const piece: BimModelVisualizationPolylinePiece = BimModelVisualizationPolylinePiece.CreateEmpty('Ruta');
 
-	piece.Points.push(new BimModelVisualizationPolylinePoint(1, 2, 3), new BimModelVisualizationPolylinePoint(4, 5, 6));
-	piece.Opacity = 0.4;
-	piece.VisibleThroughModel = false;
+	piece.Points.push(new BimModelNamedPoint(1, 2, 3), new BimModelNamedPoint(4, 5, 6));
+	piece.Appearance.Opacity = 0.4;
+	piece.Appearance.VisibleThroughModel = false;
 	piece.Width = 5;
 
 	return piece;

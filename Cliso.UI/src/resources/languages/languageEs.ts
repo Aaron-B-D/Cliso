@@ -275,6 +275,7 @@ export class LanguageEs {
 		WEB_PIECE_POLYLINE_NAME: 'Multilínea',
 		WEB_PIECES: 'Piezas',
 		WEB_PIECES_LOAD_ERROR: 'No se han podido cargar las piezas',
+		WEB_PIECES_SKIPPED_WARNING: 'Piezas sin cargar: {0}',
 		WEB_POINTS: 'Puntos',
 		WEB_PREVIEW: 'Previsualización',
 		WEB_SERVER_DISCONNECTED_ALERT: 'No se puede contactar con el servidor. Inténtalo de nuevo en unos instantes.',

@@ -136,6 +136,9 @@ export class HomeComponent implements OnDestroy, OnInit {
 	/** Aviso de que no se han podido cargar las piezas de la visualización elegida. */
 	private readonly _PIECES_LOAD_ERROR_TEXT: string = LanguageManager.GetText('WEB_PIECES_LOAD_ERROR');
 
+	/** Aviso de que algunas piezas de la visualización no se han cargado por ser de un tipo desconocido, con su número en `{0}`. */
+	private readonly _PIECES_SKIPPED_TEXT: string = LanguageManager.GetText('WEB_PIECES_SKIPPED_WARNING');
+
 	/** Pregunta de si se recupera la sesión anterior (modelo abierto, visualización elegida y aspecto del visor). */
 	private readonly _RESTORE_CONFIRM_TEXT: string = LanguageManager.GetText('HOME_RESTORE_CONFIRM');
 
@@ -656,7 +659,18 @@ export class HomeComponent implements OnDestroy, OnInit {
 
 			if (result.Success) {
 				// Las piezas quedan guardadas en la visualización de la lista, para no pedirlas otra vez si se vuelve a elegir
-				visualization.Pieces = (result.Result as Visualization).Pieces;
+				const loaded: Visualization = result.Result as Visualization;
+
+				visualization.Pieces = loaded.Pieces;
+
+				if (loaded.SkippedPiecesCount > 0) {
+					this._Notification.Send(
+						StringUtils.Format(this._PIECES_SKIPPED_TEXT, [loaded.SkippedPiecesCount.toString()]),
+						NotificationLevel.WARNING
+					);
+				} else {
+					// Todas las piezas se han cargado
+				}
 
 				if (this._SelectedVisualization?.Id === visualization.Id) {
 					this.setPieces(visualization.Pieces);

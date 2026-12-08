@@ -1,4 +1,4 @@
-from app.domain.models import BIMModelVisualizationMarkerPiece;
+from app.domain.models import BIMModelPoint, BIMModelVisualizationMarkerPiece, VisualizationPieceAppearance;
 
 
 class MarkerPieceBuilder:
@@ -25,7 +25,9 @@ class MarkerPieceBuilder:
 		Returns:
 			La pieza marcador.
 		"""
-		return BIMModelVisualizationMarkerPiece(id=id, x=x, y=y, z=z, color=color);
+		return BIMModelVisualizationMarkerPiece(
+			id=id, position=BIMModelPoint(x=x, y=y, z=z), appearance=VisualizationPieceAppearance(color=color)
+		);
 
 	@staticmethod
 	def build_full() -> BIMModelVisualizationMarkerPiece:
@@ -38,10 +40,10 @@ class MarkerPieceBuilder:
 			La pieza marcador, sin `id`.
 		"""
 		return BIMModelVisualizationMarkerPiece(
-			x=1.5,
-			y=-2.5,
-			z=3.5,
-			color="#123456",
+			layer_order=3,
+			title="Título",
+			position=BIMModelPoint(x=1.5, y=-2.5, z=3.5),
+			appearance=VisualizationPieceAppearance(color="#123456", opacity=0.5, visible_through_model=False),
 			anchor_id=42,
 			description="Descripción",
 			dim_when_idle=True,
@@ -49,12 +51,9 @@ class MarkerPieceBuilder:
 			icon="FLAG",
 			link="https://ejemplo.org",
 			link_target="CURRENT_TAB",
-			opacity=0.5,
 			size=2.0,
 			text_color="#000000",
-			title="Título",
 			title_position="ABOVE",
-			visible_through_model=False,
 		);
 
 	# endregion PUBLIC STATIC METHODS

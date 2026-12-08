@@ -22,11 +22,11 @@ class TestBIMModelVisualizationPolylinePieceDto(unittest.TestCase):
 		dto = BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS});
 
 		self.assertEqual("POLYLINE", dto.type);
-		self.assertEqual("#FF0000", dto.color);
-		self.assertEqual(1.0, dto.opacity);
+		self.assertEqual("#FF0000", dto.appearance.color);
+		self.assertEqual(1.0, dto.appearance.opacity);
 		self.assertEqual(1.0, dto.width);
 		self.assertEqual("", dto.title);
-		self.assertTrue(dto.visible_through_model);
+		self.assertTrue(dto.appearance.visible_through_model);
 		self.assertIsNone(dto.id);
 		self.assertEqual(2, len(dto.points));
 		self.assertEqual(3.0, dto.points[1].z);
@@ -67,20 +67,24 @@ class TestBIMModelVisualizationPolylinePieceDto(unittest.TestCase):
 		"""Un color que no es `#RRGGBB` se rechaza."""
 		for color in ["rojo", "#FFF", "#GGGGGG", "FF0000", ""]:
 			with self.assertRaises(ValidationError):
-				BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "color": color});
+				BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "appearance": {"color": color}});
 
 	def test_opacity_and_width_ranges(self) -> None:
-		"""La opacidad va de 0 a 1 (ambos incluidos) y el grosor de 0 (excluido) a 10."""
+		"""La opacidad (dentro de `appearance`) va de 0 a 1 (ambos incluidos) y el grosor de 0 (excluido) a 10."""
 		for opacity in [-0.1, 1.1]:
 			with self.assertRaises(ValidationError):
-				BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "opacity": opacity});
+				BIMModelVisualizationPolylinePieceDto.model_validate(
+					{"points": self._TWO_POINTS, "appearance": {"opacity": opacity}}
+				);
 		for width in [0, -1, 10.5]:
 			with self.assertRaises(ValidationError):
 				BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "width": width});
 
-		limits = BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "opacity": 0, "width": 10});
+		limits = BIMModelVisualizationPolylinePieceDto.model_validate(
+			{"points": self._TWO_POINTS, "appearance": {"opacity": 0}, "width": 10}
+		);
 
-		self.assertEqual(0.0, limits.opacity);
+		self.assertEqual(0.0, limits.appearance.opacity);
 		self.assertEqual(10.0, limits.width);
 
 	def test_title_is_limited_to_100_characters(self) -> None:
@@ -103,7 +107,7 @@ class TestBIMModelVisualizationPolylinePieceDto(unittest.TestCase):
 				"bim_model_id": 1,
 				"name": "Mezcla",
 				"pieces": [
-					{"type": "MARKER", "x": 1, "y": 2, "z": 3},
+					{"type": "MARKER", "position": {"x": 1, "y": 2, "z": 3}},
 					{"type": "POLYLINE", "points": self._TWO_POINTS},
 				],
 			}
@@ -116,8 +120,8 @@ class TestBIMModelVisualizationPolylinePieceDto(unittest.TestCase):
 	def test_visualization_dto_rejects_a_piece_with_an_unknown_type(self) -> None:
 		"""Una pieza con un `type` desconocido, o sin él, se rechaza al validar la visualización."""
 		with self.assertRaises(ValidationError):
-			VisualizationDto.model_validate({"bim_model_id": 1, "name": "X", "pieces": [{"type": "CIRCLE", "x": 0, "y": 0, "z": 0}]});
+			VisualizationDto.model_validate({"bim_model_id": 1, "name": "X", "pieces": [{"type": "CIRCLE", "position": {"x": 0, "y": 0, "z": 0}}]});
 		with self.assertRaises(ValidationError):
-			VisualizationDto.model_validate({"bim_model_id": 1, "name": "X", "pieces": [{"x": 0, "y": 0, "z": 0}]});
+			VisualizationDto.model_validate({"bim_model_id": 1, "name": "X", "pieces": [{"position": {"x": 0, "y": 0, "z": 0}}]});
 
 	# endregion PUBLIC METHODS

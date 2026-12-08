@@ -32,7 +32,7 @@ class TestMySQLSchemaParity(unittest.TestCase):
 	def test_same_tables_in_same_order(self) -> None:
 		"""Los dos esquemas tienen las mismas tablas y en el mismo orden (importa por las claves foráneas)."""
 		self.assertEqual(
-			["application_parameter", "user", "bim_model", "visualization", "visualization_piece"],
+			["application_parameter", "user", "bim_model", "visualization", "visualization_piece_type", "visualization_piece"],
 			list(self._mysql.keys()),
 		);
 		self.assertEqual(list(self._mysql.keys()), list(self._sqlite.keys()));
@@ -55,20 +55,24 @@ class TestMySQLSchemaParity(unittest.TestCase):
 				self.assertEqual(sqlite_column["autoincrement"], mysql_column["autoincrement"], f"autoincrement de {name}");
 
 	def test_type_families_match(self) -> None:
-		"""Los tipos son equivalentes: BIGINT y BOOLEAN son enteros en SQLite; DATETIME, VARCHAR, TEXT y JSON son texto."""
+		"""Los tipos son equivalentes: BIGINT, INT y BOOLEAN son enteros en SQLite; DATETIME, VARCHAR, TEXT y JSON son texto."""
 		for table in self._mysql:
 			for mysql_column, sqlite_column in zip(self._mysql[table]["columns"], self._sqlite[table]["columns"]):
 				name = f"{table}.{mysql_column['name']}";
 				self.assertEqual(sqlite_column["family"], mysql_column["family"], f"tipo de {name}");
 
 	def test_every_table_has_an_autoincrement_id(self) -> None:
-		"""Todas las tablas tienen `id` autoincremental y clave primaria en ambos esquemas."""
+		"""Todas las tablas tienen `id` clave primaria y autoincremental, salvo `visualization_piece_type`, cuyo `id` es el valor del enumerado (texto)."""
 		for schema in (self._mysql, self._sqlite):
 			for table in schema:
 				first = schema[table]["columns"][0];
 				self.assertEqual("id", first["name"], table);
 				self.assertTrue(first["primary_key"], table);
-				self.assertTrue(first["autoincrement"], table);
+				if table == "visualization_piece_type":
+					self.assertEqual("text", first["family"], table);
+					self.assertFalse(first["autoincrement"], table);
+				else:
+					self.assertTrue(first["autoincrement"], table);
 
 	def test_boolean_defaults_match(self) -> None:
 		"""Los valores por defecto de MySQL (TRUE/FALSE) equivalen a los de SQLite (1/0)."""
@@ -88,7 +92,7 @@ class TestMySQLSchemaParity(unittest.TestCase):
 		for table in self._mysql:
 			self.assertEqual(sorted(self._sqlite[table]["foreign_keys"]), sorted(self._mysql[table]["foreign_keys"]), table);
 		self.assertEqual(
-			[("visualization_id", "visualization", "id", True)],
+			[("visualization_id", "visualization", "id", True), ("type", "visualization_piece_type", "id", False)],
 			self._mysql["visualization_piece"]["foreign_keys"],
 		);
 		self.assertEqual(2, len(self._mysql["visualization"]["foreign_keys"]));
@@ -132,7 +136,7 @@ class TestMySQLSchemaParity(unittest.TestCase):
 				else:
 					parts = line.split();
 					type_word = re.sub(r"\(.*\)", "", parts[1]).upper();
-					family = "integer" if type_word in ("BIGINT", "BOOLEAN", "INTEGER") else "text";
+					family = "integer" if type_word in ("BIGINT", "BOOLEAN", "INT", "INTEGER") else "text";
 					default_match = re.search(r"DEFAULT (\w+)", upper);
 					default: str | None = None;
 					if default_match is not None and default_match.group(1) in ("TRUE", "FALSE", "1", "0"):

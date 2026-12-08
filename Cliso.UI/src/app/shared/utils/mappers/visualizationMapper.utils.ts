@@ -46,17 +46,19 @@ export class VisualizationMapper {
 	 */
 	public static ToModel(dto: VisualizationDto): Visualization {
 		let pieces: VisualizationPiece[] | null = null;
+		let skippedPiecesCount: number = 0;
 
 		if (!CheckUtils.IsNull(dto.pieces)) {
 			// Una pieza de un tipo que el front aún no conoce se salta (TryGet avisa por consola): no impide ver las demás
 			pieces = dto.pieces
 				.filter((piece: VisualizationPieceDto): boolean => VisualizationPieceTypes.TryGet(piece.type).Success)
 				.map((piece: VisualizationPieceDto): VisualizationPiece => VisualizationPieceMapper.ToModel(piece));
+			skippedPiecesCount = dto.pieces.length - pieces.length;
 		} else {
 			// El API no ha enviado las piezas (no se pidieron)
 		}
 
-		return new Visualization(
+		const result: Visualization = new Visualization(
 			CheckUtils.IsNull(dto.id) ? ID_NUMERIC_UNDEFINED : dto.id,
 			CheckUtils.IsNull(dto.user_id) ? ID_NUMERIC_UNDEFINED : dto.user_id,
 			dto.bim_model_id,
@@ -66,6 +68,10 @@ export class VisualizationMapper {
 			dto.is_public,
 			pieces
 		);
+
+		result.SkippedPiecesCount = skippedPiecesCount;
+
+		return result;
 	}
 
 	//#endregion PUBLIC STATIC METHODS

@@ -2,12 +2,12 @@ import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimVi
 import { ID_NUMERIC_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
 import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
-import { BimModelVisualizationPolylinePoint } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePoint.models';
+import { BimModelNamedPoint } from 'src/app/shared/models/visualization/bimModelNamedPoint.models';
 
 function createPiece(): BimModelVisualizationPolylinePiece {
 	const piece: BimModelVisualizationPolylinePiece = BimModelVisualizationPolylinePiece.CreateEmpty('Ruta');
 
-	piece.Points.push(new BimModelVisualizationPolylinePoint(0, 0, 0), new BimModelVisualizationPolylinePoint(10, 20, 30));
+	piece.Points.push(new BimModelNamedPoint(0, 0, 0), new BimModelNamedPoint(10, 20, 30));
 
 	return piece;
 }
@@ -57,20 +57,20 @@ describe('BimModelVisualizationPolylinePiece', (): void => {
 		piece.Points[0].Name = 'Puerta';
 		piece.Points[0].Description = 'Entrada';
 		piece.Description = 'Recorrido';
-		piece.Opacity = 0.5;
+		piece.Appearance.Opacity = 0.5;
 
 		const clone: BimModelVisualizationPolylinePiece = piece.Clone() as BimModelVisualizationPolylinePiece;
 
 		clone.Points[0].Name = 'Otra';
 		clone.Points.pop();
-		clone.Color.HexColor = '#00FF00';
+		clone.Appearance.Color.HexColor = '#00FF00';
 
 		expect(clone.LocalId).toBe(piece.LocalId);
 		expect(clone.Description).toBe('Recorrido');
-		expect(clone.Opacity).toBe(0.5);
+		expect(clone.Appearance.Opacity).toBe(0.5);
 		expect(piece.Points.length).toBe(2);
 		expect(piece.Points[0].Name).toBe('Puerta');
 		expect(piece.Points[0].Description).toBe('Entrada');
-		expect(piece.Color.HexColor).toBe('#FF0000');
+		expect(piece.Appearance.Color.HexColor).toBe('#FF0000');
 	});
 });

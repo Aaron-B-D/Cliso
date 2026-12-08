@@ -1,6 +1,8 @@
-from dataclasses import dataclass;
+from dataclasses import dataclass, field;
 
+from app.domain.models.bim_model_point import BIMModelPoint;
 from app.domain.models.visualization_piece import VisualizationPiece;
+from app.domain.models.visualization_piece_appearance import VisualizationPieceAppearance;
 from app.domain.models.visualization_piece_type import VisualizationPieceType;
 
 
@@ -10,8 +12,8 @@ class BIMModelVisualizationMarkerPiece(VisualizationPiece):
 
 	# region PUBLIC PROPERTIES
 
-	type: VisualizationPieceType = VisualizationPieceType.MARKER;
-	"""Tipo de la pieza: siempre marcador."""
+	type: VisualizationPieceType = field(default=VisualizationPieceType.MARKER, init=False);
+	"""Tipo de la pieza: siempre marcador (no se puede indicar al crearla)."""
 
 	anchor_id: int | None = None;
 	"""Identificador local, dentro del modelo BIM, del elemento al que está anclado el marcador; None si está libre."""
@@ -34,34 +36,19 @@ class BIMModelVisualizationMarkerPiece(VisualizationPiece):
 	link_target: str = "NEW_WINDOW";
 	"""Dónde se abre el enlace: `CURRENT_TAB` (pestaña actual) o `NEW_WINDOW` (ventana nueva)."""
 
-	opacity: float = 1.0;
-	"""Opacidad del marcador, de 0 (invisible) a 1 (opaco)."""
-
 	size: float = 1.0;
 	"""Tamaño del marcador, como factor del tamaño normal (1 es el normal)."""
 
 	text_color: str = "#FFFFFF";
 	"""Color del título, en hexadecimal (`#RRGGBB`)."""
 
-	title: str = "";
-	"""Título del marcador."""
-
 	title_position: str = "BELOW";
 	"""Dónde se escribe el título respecto al icono: `ABOVE`, `BELOW`, `RIGHT` o `HIDDEN` (sin título)."""
 
-	visible_through_model: bool = True;
-	"""Si es True, el marcador se ve a través del modelo cuando hay elementos del modelo delante."""
+	position: BIMModelPoint;
+	"""Coordenada del modelo BIM donde está el marcador."""
 
-	x: float;
-	"""Coordenada X del marcador en el modelo BIM."""
-
-	y: float;
-	"""Coordenada Y del marcador en el modelo BIM."""
-
-	z: float;
-	"""Coordenada Z del marcador en el modelo BIM."""
-
-	color: str = "#FF0000";
-	"""Color del icono, en hexadecimal (`#RRGGBB`)."""
+	appearance: VisualizationPieceAppearance = field(default_factory=VisualizationPieceAppearance);
+	"""Apariencia del marcador: el color del icono, su opacidad y si se ve a través del modelo."""
 
 	# endregion PUBLIC PROPERTIES

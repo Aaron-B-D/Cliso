@@ -129,6 +129,7 @@ class VisualizationService(VisualizationServiceBase):
 		self._permission_service.check(session, Permission.VISUALIZATIONS_CREATE);
 		visualization.name = self._validate_name(visualization.name);
 		self._validate_pieces(visualization.pieces);
+		self._assign_layer_order(visualization.pieces);
 		self._bim_model_repository.get_by_id(visualization.bim_model_id);
 		visualization.user_id = session.user_id;
 		saved = self._repository.add(visualization);
@@ -171,6 +172,7 @@ class VisualizationService(VisualizationServiceBase):
 		# 2. Después, los datos recibidos.
 		name = self._validate_name(visualization.name);
 		self._validate_pieces(visualization.pieces);
+		self._assign_layer_order(visualization.pieces);
 		if visualization.bim_model_id != stored.bim_model_id:
 			raise VisualizationValidationError(
 				f"El modelo BIM de la visualización {visualization_id} no se puede cambiar"
@@ -255,6 +257,19 @@ class VisualizationService(VisualizationServiceBase):
 		else:
 			self._permission_service.check(session, any_permission);
 
+	def _assign_layer_order(self, pieces: list[VisualizationPiece] | None) -> None:
+		"""Asigna a cada pieza su orden de capa según su posición en la lista (0, 1, 2...), ignorando el que traiga.
+
+		Args:
+			pieces: Piezas recibidas, o None si no se envían.
+		"""
+		if pieces is not None:
+			for index, piece in enumerate(pieces):
+				piece.layer_order = index;
+		else:
+			# No se envían piezas: no hay nada que numerar.
+			pass;
+
 	def _validate_pieces(self, pieces: list[VisualizationPiece] | None) -> None:
 		"""Comprueba los datos de las piezas de una visualización: las coordenadas deben ser números finitos.
 
@@ -271,7 +286,7 @@ class VisualizationService(VisualizationServiceBase):
 		if pieces is not None:
 			for number, piece in enumerate(pieces, start=1):
 				if isinstance(piece, BIMModelVisualizationMarkerPiece):
-					if not (isfinite(piece.x) and isfinite(piece.y) and isfinite(piece.z)):
+					if not (isfinite(piece.position.x) and isfinite(piece.position.y) and isfinite(piece.position.z)):
 						raise VisualizationValidationError(
 							f"Las coordenadas de la pieza {number} deben ser números finitos (sin NaN ni infinito)"
 						);

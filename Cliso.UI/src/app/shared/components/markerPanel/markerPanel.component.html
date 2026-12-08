@@ -75,7 +75,7 @@
 			<span>{{ COLOR_TEXT }}</span>
 			<input class="vmp_color_input" type="color"
 				[appColorReadOnly]="IsReadOnly"
-				[ngModel]="Marker.Color.HexColor"
+				[ngModel]="Marker.Appearance.Color.HexColor"
 				(ngModelChange)="OnColorChanged($event)"
 			/>
 		</label>
@@ -117,7 +117,7 @@
 	</mat-form-field>
 	<mat-slide-toggle
 		[appCheckboxReadOnly]="IsReadOnly"
-		[checked]="Marker.VisibleThroughModel"
+		[checked]="Marker.Appearance.VisibleThroughModel"
 		(change)="OnVisibleThroughModelChanged($event.checked)"
 	>{{ VISIBLE_THROUGH_MODEL_TEXT }}</mat-slide-toggle>
 

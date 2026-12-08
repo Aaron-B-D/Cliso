@@ -275,6 +275,7 @@ export class LanguageGl {
 		WEB_PIECE_POLYLINE_NAME: 'Multiliña',
 		WEB_PIECES: 'Pezas',
 		WEB_PIECES_LOAD_ERROR: 'Non se puideron cargar as pezas',
+		WEB_PIECES_SKIPPED_WARNING: 'Pezas sen cargar: {0}',
 		WEB_POINTS: 'Puntos',
 		WEB_PREVIEW: 'Previsualización',
 		WEB_SERVER_DISCONNECTED_ALERT: 'Non se pode contactar co servidor. Téntao de novo en uns instantes.',

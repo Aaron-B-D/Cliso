@@ -1,9 +1,13 @@
 from typing import Annotated, Literal;
 
-from pydantic import BaseModel, Field, StringConstraints;
+from pydantic import Field, StringConstraints;
+
+from app.adapters.inbound.rest.dtos.bim_model_point_dto import BIMModelPointDto;
+from app.adapters.inbound.rest.dtos.visualization_piece_appearance_dto import VisualizationPieceAppearanceDto;
+from app.adapters.inbound.rest.dtos.visualization_piece_dto import VisualizationPieceDto;
 
 
-class BIMModelVisualizationMarkerPieceDto(BaseModel):
+class BIMModelVisualizationMarkerPieceDto(VisualizationPieceDto):
 	"""DTO de una pieza de marcador (un icono de un color, con título, en una coordenada del modelo BIM), de entrada y de salida."""
 
 	# region PUBLIC PROPERTIES
@@ -29,40 +33,22 @@ class BIMModelVisualizationMarkerPieceDto(BaseModel):
 	link_target: Annotated[str, StringConstraints(pattern="^(CURRENT_TAB|NEW_WINDOW)$")] = "NEW_WINDOW";
 	"""Dónde se abre el enlace: `CURRENT_TAB` (pestaña actual) o `NEW_WINDOW` (ventana nueva)."""
 
-	opacity: Annotated[float, Field(ge=0, le=1)] = 1.0;
-	"""Opacidad del marcador, de 0 (invisible) a 1 (opaco)."""
-
 	size: Annotated[float, Field(gt=0, le=10)] = 1.0;
 	"""Tamaño del marcador, como factor del tamaño normal (1 es el normal)."""
 
 	text_color: Annotated[str, StringConstraints(pattern="^#[0-9A-Fa-f]{6}$")] = "#FFFFFF";
 	"""Color del título, en hexadecimal (`#RRGGBB`)."""
 
-	title: Annotated[str, StringConstraints(max_length=100)] = "";
-	"""Título del marcador."""
-
 	title_position: Annotated[str, StringConstraints(pattern="^(ABOVE|BELOW|RIGHT|HIDDEN)$")] = "BELOW";
 	"""Dónde se escribe el título respecto al icono: `ABOVE`, `BELOW`, `RIGHT` o `HIDDEN` (sin título)."""
-
-	visible_through_model: bool = True;
-	"""Si es True, el marcador se ve a través del modelo cuando hay elementos del modelo delante."""
-
-	id: int | None = None;
-	"""Identificador. Lo asigna el sistema; se ignora en la entrada."""
 
 	type: Literal["MARKER"] = "MARKER";
 	"""Tipo de la pieza: siempre `MARKER`."""
 
-	x: float;
-	"""Coordenada X del marcador en el modelo BIM."""
+	position: BIMModelPointDto;
+	"""Coordenada del modelo BIM donde está el marcador."""
 
-	y: float;
-	"""Coordenada Y del marcador en el modelo BIM."""
-
-	z: float;
-	"""Coordenada Z del marcador en el modelo BIM."""
-
-	color: Annotated[str, StringConstraints(pattern="^#[0-9A-Fa-f]{6}$")] = "#FF0000";
-	"""Color del icono, en hexadecimal (`#RRGGBB`)."""
+	appearance: VisualizationPieceAppearanceDto = Field(default_factory=VisualizationPieceAppearanceDto);
+	"""Apariencia del marcador: el color del icono, su opacidad y si se ve a través del modelo."""
 
 	# endregion PUBLIC PROPERTIES

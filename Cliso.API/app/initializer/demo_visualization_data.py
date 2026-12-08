@@ -3,9 +3,11 @@ from typing import ClassVar;
 from app.application.use_cases import UserService;
 from app.domain.models import (
 	BIMModelNamedPoint,
+	BIMModelPoint,
 	BIMModelVisualizationMarkerPiece,
 	BIMModelVisualizationPolylinePiece,
 	Visualization,
+	VisualizationPieceAppearance,
 );
 from app.initializer.demo_data import DemoData;
 
@@ -54,6 +56,15 @@ class DemoVisualizationData:
 		result.extend(DemoVisualizationData._get_duplex(admin, operator, operator2, model_ids[DemoData.DUPLEX_FILE]));
 		result.extend(DemoVisualizationData._get_hub(admin, operator, operator2, model_ids[DemoData.HUB_FILE]));
 		result.extend(DemoVisualizationData._get_wellness(admin, operator, operator2, model_ids[DemoData.WELLNESS_FILE]));
+
+		# Estas visualizaciones se guardan sin pasar por el servicio, que es quien numera las capas: se numeran aquí.
+		for visualization in result:
+			if visualization.pieces is not None:
+				for index, piece in enumerate(visualization.pieces):
+					piece.layer_order = index;
+			else:
+				# Sin piezas: no hay nada que numerar.
+				pass;
 		return result;
 
 	# endregion PUBLIC STATIC METHODS
@@ -72,7 +83,7 @@ class DemoVisualizationData:
 		Returns:
 			Las visualizaciones de la casa.
 		"""
-		piece = BIMModelVisualizationMarkerPiece;
+		piece = DemoVisualizationData._marker;
 		return [
 			Visualization(
 				user_id=admin, bim_model_id=model, name="Revisión de plantas",
@@ -90,7 +101,7 @@ class DemoVisualizationData:
 					piece(x=0.3, y=0.4, z=-1.0, color="#FFA500", icon="FLAG", title="Acceso norte"),
 					piece(x=0.5, y=0.4, z=-1.3, color="#FFA500", icon="FLAG", title="Acceso sur"),
 					piece(x=0.2, y=0.4, z=-0.7, color="#FFA500", icon="FLAG", title="Acceso este"),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=0.08, y=0.01, z=-0.05, name="Entrada", description="Punto de partida de la ruta."),
 							BIMModelNamedPoint(x=0.2, y=0.4, z=-0.7, name="Acceso este"),
@@ -119,7 +130,7 @@ class DemoVisualizationData:
 						x=-4.82, y=1.57, z=-2.92, anchor_id=35959, color="#A855F7", icon="PIN", size=0.8, title="Cubierta",
 						description="Cubierta plana con aislamiento.", title_position="ABOVE",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=-6.89, y=0.21, z=-2.8, name="Salón", description="Se empieza por la zona de estar."),
 							BIMModelNamedPoint(x=0.08, y=0.21, z=-3.9, name="Dormitorio", description="Se comprueba la carpintería."),
@@ -145,7 +156,7 @@ class DemoVisualizationData:
 		Returns:
 			Las visualizaciones del dúplex.
 		"""
-		piece = BIMModelVisualizationMarkerPiece;
+		piece = DemoVisualizationData._marker;
 		return [
 			Visualization(
 				user_id=operator, bim_model_id=model, name="Revisión de acabados",
@@ -167,7 +178,7 @@ class DemoVisualizationData:
 						x=0.75, y=1.14, z=-3.22, anchor_id=2637, color="#EF4444", icon="WARNING", title="B204",
 						description="Falta el rodapié del dormitorio.", highlight_on_select=True,
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=4.78, y=-1.95, z=1.09, name="A101"),
 							BIMModelNamedPoint(x=4.89, y=1.3, z=-2.73, name="A201"),
@@ -183,7 +194,7 @@ class DemoVisualizationData:
 				user_id=admin, bim_model_id=model, name="Trazado de instalaciones", is_public=True,
 				description="Solo multilíneas, sin marcadores: agua, electricidad y un tramo oculto tras el modelo.",
 				pieces=[
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=6.08, y=-2.22, z=4.54, name="Acometida", description="Entrada de agua en el acceso."),
 							BIMModelNamedPoint(x=0.79, y=-1.95, z=3.36, name="Cocina"),
@@ -192,7 +203,7 @@ class DemoVisualizationData:
 						color="#0EA5E9", title="Red de agua", width=4.0, opacity=0.85,
 						description="Tubería de abastecimiento desde el acceso hasta la vivienda B.",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=6.08, y=-2.22, z=4.54, name="Cuadro general"),
 							BIMModelNamedPoint(x=4.78, y=-1.95, z=1.09, name="Salón A"),
@@ -200,7 +211,7 @@ class DemoVisualizationData:
 						],
 						color="#FACC15", title="Línea eléctrica", width=1.5,
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=1.9, y=4.6, z=-2.7, name="Cubierta"),
 							BIMModelNamedPoint(x=4.89, y=1.3, z=-2.73, name="Dormitorio A"),
@@ -249,7 +260,7 @@ class DemoVisualizationData:
 						x=-2.8, y=-1.4, z=-10.0, color="#F59E0B", icon="PIN", title="Contenedor",
 						description="Punto de recogida de escombros.", title_position="BELOW",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[BIMModelNamedPoint(x=6.5, y=-1.4, z=4.5), BIMModelNamedPoint(x=-2.8, y=-1.4, z=-10.0)],
 						color="#F59E0B", title="Recorrido de la carretilla", width=4.0, opacity=0.6,
 						description="Línea de solo dos puntos, gruesa y semitransparente.",
@@ -275,7 +286,7 @@ class DemoVisualizationData:
 		Returns:
 			Las visualizaciones del Digital Hub.
 		"""
-		piece = BIMModelVisualizationMarkerPiece;
+		piece = DemoVisualizationData._marker;
 		return [
 			Visualization(
 				user_id=operator, bim_model_id=model, name="Inspección de mantenimiento", is_public=True,
@@ -299,7 +310,7 @@ class DemoVisualizationData:
 						title="Escalera del sótano", description="Revisar el antideslizante.",
 						dim_when_idle=True, highlight_on_select=True,
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=18.65, y=0.53, z=5.78, name="Sala 1-1"),
 							BIMModelNamedPoint(x=18.65, y=4.43, z=2.87, name="Sala 2-1"),
@@ -337,7 +348,7 @@ class DemoVisualizationData:
 						title="Escalera de evacuación", description="Comunica las plantas en caso de evacuación.",
 						highlight_on_select=True,
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=16.82, y=0.07, z=3.68, name="Escalera de evacuación"),
 							BIMModelNamedPoint(x=0.4, y=0.08, z=0.05, name="Salida 1", description="Salida más cercana a la escalera."),
@@ -345,7 +356,7 @@ class DemoVisualizationData:
 						color="#EF4444", title="Ruta de evacuación", width=4.0,
 						description="Itinerario desde la escalera hasta la salida 1.",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=-12.77, y=0.08, z=0.86, name="Salida 3"),
 							BIMModelNamedPoint(x=-5.77, y=0.08, z=0.86, name="Salida 2"),
@@ -395,7 +406,7 @@ class DemoVisualizationData:
 						x=18.65, y=-4.49, z=-0.55, anchor_id=28398, color="#A855F7", icon="FLAG", size=1.2,
 						title="Losa de cimentación", description="Hormigón de 300 mm.", title_position="BELOW",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=18.65, y=-3.12, z=-1.27, name="Sala 0-1"),
 							BIMModelNamedPoint(x=-3.73, y=-3.12, z=-1.27, name="Sala 0-2"),
@@ -421,7 +432,7 @@ class DemoVisualizationData:
 		Returns:
 			Las visualizaciones del centro de bienestar.
 		"""
-		piece = BIMModelVisualizationMarkerPiece;
+		piece = DemoVisualizationData._marker;
 		return [
 			Visualization(
 				user_id=admin, bim_model_id=model, name="Zonas del centro", is_public=True,
@@ -449,7 +460,7 @@ class DemoVisualizationData:
 						x=-2.09, y=1.06, z=7.48, anchor_id=76108, color="#22C55E", icon="CHECK", title="Entrada",
 						description="Puerta exterior doble acristalada.", title_position="HIDDEN",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=-2.09, y=1.06, z=7.48, name="Entrada"),
 							BIMModelNamedPoint(x=-0.59, y=0.39, z=0.28, name="Recepción"),
@@ -485,7 +496,7 @@ class DemoVisualizationData:
 						x=6.89, y=-0.06, z=-2.08, anchor_id=226072, color="#14B8A6", icon="INFO", title="Aseo",
 						description="Inodoro de vestuario.",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=7.43, y=1.0, z=1.4),
 							BIMModelNamedPoint(x=8.4, y=1.0, z=1.65),
@@ -513,7 +524,7 @@ class DemoVisualizationData:
 						x=-1.5, y=1.0, z=8.0, color="#22C55E", icon="FLAG", title="Cartel de bienvenida",
 						description="Marcador libre: aún sin anclar.",
 					),
-					BIMModelVisualizationPolylinePiece(
+					DemoVisualizationData._polyline(
 						points=[
 							BIMModelNamedPoint(x=-5.85, y=1.02, z=-7.03, name="Escalera"),
 							BIMModelNamedPoint(x=-6.87, y=2.78, z=-6.99, name="Barandilla"),
@@ -525,5 +536,101 @@ class DemoVisualizationData:
 				],
 			),
 		];
+
+	@staticmethod
+	def _marker(
+		x: float,
+		y: float,
+		z: float,
+		anchor_id: int | None = BIMModelVisualizationMarkerPiece.anchor_id,
+		color: str = VisualizationPieceAppearance.color,
+		description: str = BIMModelVisualizationMarkerPiece.description,
+		dim_when_idle: bool = BIMModelVisualizationMarkerPiece.dim_when_idle,
+		highlight_on_select: bool = BIMModelVisualizationMarkerPiece.highlight_on_select,
+		icon: str = BIMModelVisualizationMarkerPiece.icon,
+		link: str = BIMModelVisualizationMarkerPiece.link,
+		link_target: str = BIMModelVisualizationMarkerPiece.link_target,
+		opacity: float = VisualizationPieceAppearance.opacity,
+		size: float = BIMModelVisualizationMarkerPiece.size,
+		text_color: str = BIMModelVisualizationMarkerPiece.text_color,
+		title: str = BIMModelVisualizationMarkerPiece.title,
+		title_position: str = BIMModelVisualizationMarkerPiece.title_position,
+		visible_through_model: bool = VisualizationPieceAppearance.visible_through_model,
+	) -> BIMModelVisualizationMarkerPiece:
+		"""Crea un marcador demo con los datos que se escriben en cada visualización, que son los que difieren del marcador por defecto.
+
+		Lo que no se indica toma el valor por defecto de la clase de dominio, que es el único sitio donde se define.
+
+		Args:
+			x: Coordenada X.
+			y: Coordenada Y.
+			z: Coordenada Z.
+			anchor_id: Identificador local del elemento al que está anclado; None si está libre.
+			color: Color del icono.
+			description: Descripción.
+			dim_when_idle: Si se atenúa mientras el ratón no está encima.
+			highlight_on_select: Si al pulsarlo se resalta el elemento anclado.
+			icon: Icono.
+			link: Enlace.
+			link_target: Dónde se abre el enlace.
+			opacity: Opacidad.
+			size: Tamaño.
+			text_color: Color del título.
+			title: Título.
+			title_position: Dónde se escribe el título.
+			visible_through_model: Si se ve a través del modelo.
+
+		Returns:
+			El marcador.
+		"""
+		return BIMModelVisualizationMarkerPiece(
+			title=title,
+			position=BIMModelPoint(x=x, y=y, z=z),
+			appearance=VisualizationPieceAppearance(color=color, opacity=opacity, visible_through_model=visible_through_model),
+			anchor_id=anchor_id,
+			description=description,
+			dim_when_idle=dim_when_idle,
+			highlight_on_select=highlight_on_select,
+			icon=icon,
+			link=link,
+			link_target=link_target,
+			size=size,
+			text_color=text_color,
+			title_position=title_position,
+		);
+
+	@staticmethod
+	def _polyline(
+		points: list[BIMModelNamedPoint],
+		color: str = VisualizationPieceAppearance.color,
+		description: str = BIMModelVisualizationPolylinePiece.description,
+		opacity: float = VisualizationPieceAppearance.opacity,
+		title: str = BIMModelVisualizationPolylinePiece.title,
+		visible_through_model: bool = VisualizationPieceAppearance.visible_through_model,
+		width: float = BIMModelVisualizationPolylinePiece.width,
+	) -> BIMModelVisualizationPolylinePiece:
+		"""Crea una multilínea demo con los datos que se escriben en cada visualización.
+
+		Lo que no se indica toma el valor por defecto de la clase de dominio, que es el único sitio donde se define.
+
+		Args:
+			points: Puntos de la línea, en orden.
+			color: Color de la línea.
+			description: Descripción.
+			opacity: Opacidad.
+			title: Título.
+			visible_through_model: Si se ve a través del modelo.
+			width: Grosor, en píxeles.
+
+		Returns:
+			La multilínea.
+		"""
+		return BIMModelVisualizationPolylinePiece(
+			title=title,
+			appearance=VisualizationPieceAppearance(color=color, opacity=opacity, visible_through_model=visible_through_model),
+			description=description,
+			width=width,
+			points=points,
+		);
 
 	# endregion PRIVATE STATIC METHODS

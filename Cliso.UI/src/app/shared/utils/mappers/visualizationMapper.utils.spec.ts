@@ -13,24 +13,21 @@ import { VisualizationPieceMapper } from 'src/app/shared/utils/mappers/visualiza
 function createMarkerDto(id: number | null): BimModelVisualizationMarkerPieceDto {
 	return {
 		anchor_id: null,
-		color: '#FF0000',
+		appearance: { color: '#FF0000', opacity: 1, visible_through_model: true },
 		description: '',
 		dim_when_idle: false,
 		highlight_on_select: false,
 		icon: 'PIN',
 		id: id,
+		layer_order: 0,
 		link: '',
 		link_target: 'NEW_WINDOW',
-		opacity: 1,
+		position: { x: 0, y: 0, z: 0 },
 		size: 1,
 		text_color: '#FFFFFF',
 		title: 'T',
 		title_position: 'BELOW',
-		type: 'MARKER',
-		visible_through_model: true,
-		x: 0,
-		y: 0,
-		z: 0
+		type: 'MARKER'
 	};
 }
 
@@ -57,7 +54,7 @@ describe('VisualizationPieceMapper', () => {
 	});
 
 	it('ToModel con un tipo desconocido lanza un error', () => {
-		const dto: VisualizationPieceDto = { id: 1, type: 'NO_EXISTE' };
+		const dto: VisualizationPieceDto = { id: 1, layer_order: 0, title: '', type: 'NO_EXISTE' };
 
 		expect((): unknown => VisualizationPieceMapper.ToModel(dto)).toThrowError(/no soportado/);
 	});
@@ -176,11 +173,12 @@ describe('VisualizationMapper', () => {
 				description: '',
 				observations: '',
 				is_public: false,
-				pieces: [createMarkerDto(1), { id: 2, type: 'NO_EXISTE' }, createMarkerDto(3)]
+				pieces: [createMarkerDto(1), { id: 2, layer_order: 1, title: '', type: 'NO_EXISTE' }, createMarkerDto(3)]
 			};
 			const visualization: Visualization = VisualizationMapper.ToModel(dto);
 
 			expect(visualization.Pieces?.length).toBe(2);
+			expect(visualization.SkippedPiecesCount).toBe(1);
 			expect(visualization.Pieces?.[0].Id).toBe(1);
 			expect(visualization.Pieces?.[1].Id).toBe(3);
 			expect(console.warn).toHaveBeenCalledTimes(1);

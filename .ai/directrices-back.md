@@ -191,7 +191,9 @@ El diagrama UML está en `Documentation/Database/[Diseño] Cliso.API - Base de d
 esquema. Si cambia el esquema (`sqlite_schema.sql`, `mysql_schema.sql`) o el diseño, se actualizan a la vez ambos
 esquemas y el diagrama. El README se actualiza aparte, según lo que dice `directrices.md`. Normas del diseño:
 
-- Tablas y columnas en `snake_case` y en singular. `id` de tipo `long` (`BIGINT`) autoincremental.
+- Tablas y columnas en `snake_case` y en singular. `id` de tipo `long` (`BIGINT`) autoincremental. Excepción: las
+  tablas de catálogo de un enumerado (`visualization_piece_type`) usan como `id` el propio valor del enumerado (texto,
+  clave primaria, sin autoincremento), para no duplicar el identificador con un número sin significado.
 - Borrado lógico con `active` en las tablas principales; las tablas hijas de una composición (las piezas) se borran
   en cascada.
 - `creation_date` obligatoria y `update_date` opcional (`NULL` hasta la primera modificación).

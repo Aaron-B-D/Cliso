@@ -2,16 +2,14 @@ import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimVi
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { VisualizationPieceTooltip, VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
 import { Color } from 'src/app/shared/models/color/color.models';
-import { BimModelVisualizationPolylinePoint } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePoint.models';
+import { BimModelNamedPoint } from 'src/app/shared/models/visualization/bimModelNamedPoint.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
+import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 
 /** Pieza de multilínea de una visualización: una serie de puntos del modelo BIM unidos en orden, como un recorrido. */
 export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
 	//#region PRIVATE CONSTANTS
-
-	/** Color con el que se crea una multilínea nueva. */
-	private static readonly _DEFAULT_COLOR: string = '#FF0000';
 
 	/** Grosor con el que se crea una multilínea nueva. */
 	private static readonly _DEFAULT_WIDTH: number = 3;
@@ -20,23 +18,14 @@ export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
 
 	//#region PUBLIC PROPERTIES
 
-	/** Color de la línea y de sus puntos. */
-	public Color: Color;
+	/** Apariencia de la línea y de sus puntos: su color, su opacidad y si se ve a través del modelo. */
+	public Appearance: VisualizationPieceAppearance;
 
 	/** Descripción de la multilínea. */
 	public Description: string = STRING_UNDEFINED;
 
-	/** Opacidad de la línea, de 0 (invisible) a 1 (opaca). */
-	public Opacity: number = 1;
-
 	/** Puntos de la línea, en el orden en que se unen. */
-	public Points: BimModelVisualizationPolylinePoint[];
-
-	/** Título de la multilínea. */
-	public Title: string;
-
-	/** Indica si la línea se ve a través del modelo cuando hay elementos del modelo delante. */
-	public VisibleThroughModel: boolean = true;
+	public Points: BimModelNamedPoint[];
 
 	/** Grosor de la línea, en píxeles. */
 	public Width: number;
@@ -47,17 +36,16 @@ export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
 
 	/**
 	 * @param id Identificador de la pieza.
-	 * @param points Puntos de la línea, en el orden en que se unen.
-	 * @param color Color de la línea.
-	 * @param width Grosor de la línea, en píxeles.
 	 * @param title Título de la multilínea.
+	 * @param points Puntos de la línea, en el orden en que se unen.
+	 * @param appearance Apariencia de la línea: su color, su opacidad y su visibilidad a través del modelo.
+	 * @param width Grosor de la línea, en píxeles.
 	 */
-	constructor(id: number, points: BimModelVisualizationPolylinePoint[], color: Color, width: number, title: string) {
-		super(id, VisualizationPieceType.POLYLINE);
+	constructor(id: number, title: string, points: BimModelNamedPoint[], appearance: VisualizationPieceAppearance, width: number) {
+		super(id, VisualizationPieceType.POLYLINE, title);
 
-		this.Color = color;
+		this.Appearance = appearance;
 		this.Points = points;
-		this.Title = title;
 		this.Width = width;
 	}
 
@@ -73,9 +61,9 @@ export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
 			const count: number = this.Points.length;
 
 			result = new BimViewerPoint(
-				this.Points.reduce((sum: number, point: BimViewerPoint): number => sum + point.X, 0) / count,
-				this.Points.reduce((sum: number, point: BimViewerPoint): number => sum + point.Y, 0) / count,
-				this.Points.reduce((sum: number, point: BimViewerPoint): number => sum + point.Z, 0) / count
+				this.Points.reduce((sum: number, point: BimModelNamedPoint): number => sum + point.X, 0) / count,
+				this.Points.reduce((sum: number, point: BimModelNamedPoint): number => sum + point.Y, 0) / count,
+				this.Points.reduce((sum: number, point: BimModelNamedPoint): number => sum + point.Z, 0) / count
 			);
 		} else {
 			// Sin puntos no hay lugar en el modelo
@@ -104,7 +92,7 @@ export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
 			const deltaY: number = point.Y - center.Y;
 			const deltaZ: number = point.Z - center.Z;
 
-			this.Points.forEach((item: BimModelVisualizationPolylinePoint): void => {
+			this.Points.forEach((item: BimModelNamedPoint): void => {
 				item.X += deltaX;
 				item.Y += deltaY;
 				item.Z += deltaZ;
@@ -124,10 +112,10 @@ export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
 	public static CreateEmpty(title: string): BimModelVisualizationPolylinePiece {
 		return new BimModelVisualizationPolylinePiece(
 			ID_NUMERIC_UNDEFINED,
+			title,
 			[],
-			new Color(BimModelVisualizationPolylinePiece._DEFAULT_COLOR),
-			BimModelVisualizationPolylinePiece._DEFAULT_WIDTH,
-			title
+			new VisualizationPieceAppearance(new Color(VisualizationPieceAppearance.DEFAULT_COLOR)),
+			BimModelVisualizationPolylinePiece._DEFAULT_WIDTH
 		);
 	}
 
@@ -138,15 +126,13 @@ export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
 	protected createCopy(): BimModelVisualizationPolylinePiece {
 		const copy: BimModelVisualizationPolylinePiece = new BimModelVisualizationPolylinePiece(
 			this.Id,
-			this.Points.map((point: BimModelVisualizationPolylinePoint): BimModelVisualizationPolylinePoint => point.Clone()),
-			new Color(this.Color.HexColor),
-			this.Width,
-			this.Title
+			this.Title,
+			this.Points.map((point: BimModelNamedPoint): BimModelNamedPoint => point.Clone()),
+			this.Appearance.Clone(),
+			this.Width
 		);
 
 		copy.Description = this.Description;
-		copy.Opacity = this.Opacity;
-		copy.VisibleThroughModel = this.VisibleThroughModel;
 
 		return copy;
 	}

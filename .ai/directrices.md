@@ -40,6 +40,24 @@ el front se rige por su `.editorconfig`.
 - **Tras probar, limpia:** borra los ficheros temporales y de caché que hayas generado (cada proyecto detalla cuáles).
 - No dejes servidores de prueba en marcha.
 
+## Piezas y clases compartidas (norma común a back y front)
+
+Las piezas de una visualización serán cada vez más distintas (marcadores, multilíneas, paneles, planos de corte...), así
+que lo común se mantiene al mínimo y se comparte con orden:
+
+- **Base mínima.** La base de las piezas (`VisualizationPiece`) lleva solo lo que tendrá **cualquier** pieza, también las
+  que aún no existen: hoy `id`, `type`, `title` y `layer_order` (la posición de la pieza entre las de su visualización, como las capas de un editor: la asigna el servidor al guardar, según el orden de la lista). No se sube una propiedad porque dos tipos se parezcan.
+- **Lo compartido se compone.** Un grupo de propiedades que varios tipos comparten (la apariencia, una coordenada) es una
+  clase propia que cada tipo incluye como propiedad si la necesita (`appearance`, `position`). La herencia es para
+  relaciones «es un» (`BIMModelNamedPoint` es un `BIMModelPoint`), siempre simple y sin *mixins*.
+- **Misma jerarquía en back y front**, DTO incluido, y los límites de los valores (rangos, formatos) se definen una sola
+  vez, en la clase compartida.
+- **Sin parecidos engañosos.** Dos propiedades con el mismo aspecto pero distinto significado (`size` / `width`) no se
+  unifican.
+- **Un tipo de pieza nuevo** toca solo lo suyo. Back: clase de dominio, DTO, mapper REST, mapper de contenido, su línea en
+  los despachadores, builders y tests de sincronía. Front: modelo, mapper y entrada en el catálogo de tipos, y textos.
+  Ninguna otra clase cambia.
+
 ## Tests (norma común a back y front)
 
 El objetivo es que el proyecto sea sólido: si alguien modifica algo y se rompe algo, **un test debe fallar**. Cada

@@ -51,6 +51,13 @@ class TestDemoVisualizationData(unittest.TestCase):
 			for piece in self._get_raw_pieces(visualization):
 				self.assertIsNone(piece.id);
 
+	def test_get_visualizations_number_the_layers_of_each_visualization_from_zero(self) -> None:
+		"""Las piezas de cada visualización llevan su orden de capa: 0, 1, 2... según su posición en la lista."""
+		for visualization in self._visualizations:
+			pieces = self._get_raw_pieces(visualization);
+
+			self.assertEqual(list(range(len(pieces))), [piece.layer_order for piece in pieces]);
+
 	def test_get_visualizations_use_only_the_received_users_and_models(self) -> None:
 		"""Cada `user_id` y cada `bim_model_id` pertenecen a los diccionarios recibidos."""
 		for visualization in self._visualizations:
@@ -161,9 +168,9 @@ class TestDemoVisualizationData(unittest.TestCase):
 			self.assertLessEqual(len(polyline.points), 500);
 			for point in polyline.points:
 				self.assertTrue(isfinite(point.x) and isfinite(point.y) and isfinite(point.z));
-			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", polyline.color));
-			self.assertGreaterEqual(polyline.opacity, 0);
-			self.assertLessEqual(polyline.opacity, 1);
+			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", polyline.appearance.color));
+			self.assertGreaterEqual(polyline.appearance.opacity, 0);
+			self.assertLessEqual(polyline.appearance.opacity, 1);
 			self.assertGreater(polyline.width, 0);
 			self.assertLessEqual(polyline.width, 10);
 			self.assertLessEqual(len(polyline.title), 100);
@@ -171,13 +178,13 @@ class TestDemoVisualizationData(unittest.TestCase):
 	def test_get_visualizations_piece_coordinates_are_finite(self) -> None:
 		"""Ninguna coordenada ni valor numérico de una pieza es NaN ni infinito."""
 		for piece in self._get_all_pieces():
-			for value in [piece.x, piece.y, piece.z, piece.opacity, piece.size]:
+			for value in [piece.position.x, piece.position.y, piece.position.z, piece.appearance.opacity, piece.size]:
 				self.assertTrue(isfinite(value));
 
 	def test_get_visualizations_piece_colors_are_valid_hexadecimal(self) -> None:
 		"""El color del icono y el del título cumplen `#RRGGBB`."""
 		for piece in self._get_all_pieces():
-			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", piece.color));
+			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", piece.appearance.color));
 			self.assertIsNotNone(re.fullmatch("#[0-9A-Fa-f]{6}", piece.text_color));
 
 	def test_get_visualizations_piece_choices_are_valid(self) -> None:
@@ -190,8 +197,8 @@ class TestDemoVisualizationData(unittest.TestCase):
 	def test_get_visualizations_piece_ranges_are_valid(self) -> None:
 		"""La opacidad está entre 0 y 1, el tamaño entre 0 (sin incluir) y 10, y el ancla no es negativa."""
 		for piece in self._get_all_pieces():
-			self.assertGreaterEqual(piece.opacity, 0);
-			self.assertLessEqual(piece.opacity, 1);
+			self.assertGreaterEqual(piece.appearance.opacity, 0);
+			self.assertLessEqual(piece.appearance.opacity, 1);
 			self.assertGreater(piece.size, 0);
 			self.assertLessEqual(piece.size, 10);
 			if piece.anchor_id is not None:

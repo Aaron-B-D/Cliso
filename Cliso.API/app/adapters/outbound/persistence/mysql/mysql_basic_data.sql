@@ -1,5 +1,9 @@
--- Datos básicos que se cargan al crear una base de datos MySQL, real o demo: los parámetros de la aplicación.
--- Cada sentencia termina en punto y coma.
+-- Datos básicos que se cargan al crear una base de datos MySQL, real o demo: los tipos de pieza de una visualización
+-- y los parámetros de la aplicación. Cada sentencia termina en punto y coma.
+
+INSERT INTO visualization_piece_type (id) VALUES
+	('MARKER'),
+	('POLYLINE');
 
 INSERT INTO application_parameter (type, default_value, current_value) VALUES
 	('LANGUAGE', 'es-ES', 'es-ES'),

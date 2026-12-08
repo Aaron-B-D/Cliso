@@ -15,9 +15,10 @@ import { ColorReadOnlyDirective } from 'src/app/shared/directives/colorReadOnly.
 import { ReadOnlyDirective } from 'src/app/shared/directives/readOnly.directive';
 import { Color } from 'src/app/shared/models/color/color.models';
 import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
-import { BimModelVisualizationPolylinePoint } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePoint.models';
+import { BimModelNamedPoint } from 'src/app/shared/models/visualization/bimModelNamedPoint.models';
 import { NotificationService } from 'src/app/shared/services/notification.service';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
+import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
@@ -85,19 +86,19 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	public readonly MAX_DESCRIPTION_LENGTH: number = 1000;
 
 	/** Opacidad máxima en porcentaje. */
-	public readonly MAX_OPACITY_PERCENT: number = 100;
+	public readonly MAX_OPACITY_PERCENT: number = VisualizationPieceAppearance.MAX_OPACITY_PERCENT;
 
 	/** Longitud máxima del nombre de un punto. */
-	public readonly MAX_POINT_NAME_LENGTH: number = 100;
+	public readonly MAX_POINT_NAME_LENGTH: number = BimModelNamedPoint.MAX_NAME_LENGTH;
 
 	/** Longitud máxima del título. */
-	public readonly MAX_TITLE_LENGTH: number = 100;
+	public readonly MAX_TITLE_LENGTH: number = VisualizationPiece.MAX_TITLE_LENGTH;
 
 	/** Grosor máximo de la línea, en píxeles. */
 	public readonly MAX_WIDTH: number = 10;
 
 	/** Opacidad mínima en porcentaje. */
-	public readonly MIN_OPACITY_PERCENT: number = 0;
+	public readonly MIN_OPACITY_PERCENT: number = VisualizationPieceAppearance.MIN_OPACITY_PERCENT;
 
 	/** Grosor mínimo de la línea, en píxeles. */
 	public readonly MIN_WIDTH: number = 0.5;
@@ -208,7 +209,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	public Polyline: BimModelVisualizationPolylinePiece = BimModelVisualizationPolylinePiece.CreateEmpty('');
 
 	/** Punto seleccionado en la lista. Es `null` si no hay ninguno. */
-	public SelectedPoint: BimModelVisualizationPolylinePoint | null = null;
+	public SelectedPoint: BimModelNamedPoint | null = null;
 
 	/** Icono del botón de subir un punto. */
 	public readonly UpIcon: string = IconsUtils.GetUrl(IconName.ARROW_UPWARD);
@@ -283,7 +284,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 			// Con permiso de edición se puede seguir añadiendo puntos
 		}
 
-		this.OpacityPercent = Math.round(this.Polyline.Opacity * this.MAX_OPACITY_PERCENT);
+		this.OpacityPercent = Math.round(this.Polyline.Appearance.Opacity * this.MAX_OPACITY_PERCENT);
 		this.WidthValue = this.Polyline.Width;
 		this.refreshPoints();
 	}
@@ -303,7 +304,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	}
 
 	public OnColorChanged(color: string): void {
-		this.Polyline.Color = new Color(color);
+		this.Polyline.Appearance.Color = new Color(color);
 		this.emitChanged();
 	}
 
@@ -323,7 +324,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 		const target: number = index + offset;
 
 		if (target >= 0 && target < this.Polyline.Points.length) {
-			const moved: BimModelVisualizationPolylinePoint = this.Polyline.Points[index];
+			const moved: BimModelNamedPoint = this.Polyline.Points[index];
 
 			this.Polyline.Points[index] = this.Polyline.Points[target];
 			this.Polyline.Points[target] = moved;
@@ -351,7 +352,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 			this.OpacityPercent = percent;
 			this._ChangeDetector.detectChanges();
 			this.OpacityPercent = Math.min(this.MAX_OPACITY_PERCENT, Math.max(this.MIN_OPACITY_PERCENT, percent));
-			this.Polyline.Opacity = this.OpacityPercent / this.MAX_OPACITY_PERCENT;
+			this.Polyline.Appearance.Opacity = this.OpacityPercent / this.MAX_OPACITY_PERCENT;
 			this.emitChanged();
 		} else {
 			// Casilla vacía: la línea conserva su opacidad
@@ -388,7 +389,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	}
 
 	public OnVisibleThroughModelChanged(isOn: boolean): void {
-		this.Polyline.VisibleThroughModel = isOn;
+		this.Polyline.Appearance.VisibleThroughModel = isOn;
 		this.emitChanged();
 	}
 
@@ -443,7 +444,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	 */
 	private addPoint(hit: BimViewerHit): void {
 		if (this.Polyline.Points.length < PolylinePieceValidator.MAX_POINTS) {
-			this.Polyline.Points.push(new BimModelVisualizationPolylinePoint(hit.Point.X, hit.Point.Y, hit.Point.Z));
+			this.Polyline.Points.push(new BimModelNamedPoint(hit.Point.X, hit.Point.Y, hit.Point.Z));
 			this._SelectedIndex = this.Polyline.Points.length - 1;
 			this.refreshPoints();
 			this.emitChanged();
@@ -462,7 +463,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	 * @param point Punto.
 	 * @param index Posición del punto en la línea.
 	 */
-	private getPointName(point: BimModelVisualizationPolylinePoint, index: number): string {
+	private getPointName(point: BimModelNamedPoint, index: number): string {
 		return CheckUtils.IsEmptyString(point.Name)
 			? StringUtils.Format(this._POINT_DEFAULT_NAME_TEXT, [String(index + 1)])
 			: point.Name;
@@ -470,7 +471,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 
 	/** Deja calculado lo que la plantilla necesita de los puntos: la lista y el punto seleccionado. */
 	private refreshPoints(): void {
-		const points: BimModelVisualizationPolylinePoint[] = this.Polyline.Points;
+		const points: BimModelNamedPoint[] = this.Polyline.Points;
 
 		if (this._SelectedIndex >= points.length) {
 			this._SelectedIndex = -1;
@@ -480,7 +481,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 
 		this.HasNoPoints = points.length === 0;
 		this.SelectedPoint = this._SelectedIndex >= 0 ? points[this._SelectedIndex] : null;
-		this.PointItems = points.map((point: BimModelVisualizationPolylinePoint, index: number): PolylinePointItem => ({
+		this.PointItems = points.map((point: BimModelNamedPoint, index: number): PolylinePointItem => ({
 			Index: index,
 			IsMoveDownDisabled: index >= points.length - 1,
 			IsMoveUpDisabled: index <= 0,

@@ -3,6 +3,7 @@ import { BimViewerLine } from 'src/app/shared/components/bimViewer/models/bimVie
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { BimViewerLineLayer } from 'src/app/shared/components/bimViewer/utils/bimViewerLineLayer.utils';
 import { IVisualizationPieceLayer, IVisualizationPieceLayerEvents } from 'src/app/shared/definitions/visualization.definitions';
+import { BimModelNamedPoint } from 'src/app/shared/models/visualization/bimModelNamedPoint.models';
 import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
@@ -73,14 +74,14 @@ export class PolylinePieceLayer implements IVisualizationPieceLayer {
 			const polyline: BimModelVisualizationPolylinePiece = piece as BimModelVisualizationPolylinePiece;
 			const line: BimViewerLine = new BimViewerLine(
 				polyline.LocalId,
-				polyline.Points.map((point: BimViewerPoint): BimViewerPoint => new BimViewerPoint(point.X, point.Y, point.Z)),
-				polyline.Color.HexColor,
+				polyline.Points.map((point: BimModelNamedPoint): BimViewerPoint => new BimViewerPoint(point.X, point.Y, point.Z)),
+				polyline.Appearance.Color.HexColor,
 				polyline.Width
 			);
 
 			line.IsSelected = polyline.LocalId === selectedLocalId;
-			line.Opacity = polyline.Opacity;
-			line.VisibleThroughModel = polyline.VisibleThroughModel;
+			line.Opacity = polyline.Appearance.Opacity;
+			line.VisibleThroughModel = polyline.Appearance.VisibleThroughModel;
 
 			return line;
 		});

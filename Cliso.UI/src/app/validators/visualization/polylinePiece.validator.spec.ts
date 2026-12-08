@@ -1,5 +1,5 @@
 import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
-import { BimModelVisualizationPolylinePoint } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePoint.models';
+import { BimModelNamedPoint } from 'src/app/shared/models/visualization/bimModelNamedPoint.models';
 import { ValidationResult } from 'src/app/validators/common/validationResult/validationResult.models';
 import { PolylinePieceValidator } from 'src/app/validators/visualization/polylinePiece.validator';
 
@@ -7,7 +7,7 @@ function createPiece(pointCount: number): BimModelVisualizationPolylinePiece {
 	const piece: BimModelVisualizationPolylinePiece = BimModelVisualizationPolylinePiece.CreateEmpty('Ruta');
 
 	for (let index: number = 0; index < pointCount; index++) {
-		piece.Points.push(new BimModelVisualizationPolylinePoint(index, 0, 0));
+		piece.Points.push(new BimModelNamedPoint(index, 0, 0));
 	}
 
 	return piece;

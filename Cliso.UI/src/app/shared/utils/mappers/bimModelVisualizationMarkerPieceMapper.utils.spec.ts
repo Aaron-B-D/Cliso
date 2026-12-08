@@ -1,4 +1,3 @@
-import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { ID_NUMERIC_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { BimModelVisualizationMarkerPieceDto } from 'src/app/shared/definitions/dtos.definitions';
 import {
@@ -7,30 +6,29 @@ import {
 	VisualizationMarkerTitlePosition
 } from 'src/app/shared/definitions/visualization.definitions';
 import { Color } from 'src/app/shared/models/color/color.models';
+import { BimModelPoint } from 'src/app/shared/models/visualization/bimModelPoint.models';
 import { BimModelVisualizationMarkerPiece } from 'src/app/shared/models/visualization/bimModelVisualizationMarkerPiece.models';
+import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { BimModelVisualizationMarkerPieceMapper } from 'src/app/shared/utils/mappers/bimModelVisualizationMarkerPieceMapper.utils';
 
 function createDto(): BimModelVisualizationMarkerPieceDto {
 	return {
 		anchor_id: 5,
-		color: '#00FF00',
+		appearance: { color: '#00FF00', opacity: 0.4, visible_through_model: false },
 		description: 'Desc',
 		dim_when_idle: true,
 		highlight_on_select: true,
 		icon: 'FLAG',
 		id: 8,
+		layer_order: 3,
 		link: 'https://example.com',
 		link_target: 'CURRENT_TAB',
-		opacity: 0.4,
+		position: { x: 1, y: 2, z: 3 },
 		size: 2,
 		text_color: '#112233',
 		title: 'Título',
 		title_position: 'RIGHT',
-		type: 'MARKER',
-		visible_through_model: false,
-		x: 1,
-		y: 2,
-		z: 3
+		type: 'MARKER'
 	};
 }
 
@@ -43,23 +41,24 @@ describe('BimModelVisualizationMarkerPieceMapper', () => {
 		it('convierte campo a campo y fija el tipo MARKER', () => {
 			const piece: BimModelVisualizationMarkerPiece = new BimModelVisualizationMarkerPiece(
 				8,
-				new BimViewerPoint(1, 2, 3),
-				new Color('#00FF00'),
+				'Título',
+				new BimModelPoint(1, 2, 3),
+				new VisualizationPieceAppearance(new Color('#00FF00')),
 				VisualizationMarkerIcon.FLAG,
 				2,
-				'Título',
 				5
 			);
 
 			piece.Description = 'Desc';
 			piece.DimWhenIdle = true;
 			piece.HighlightOnSelect = true;
+			piece.LayerOrder = 3;
 			piece.Link = 'https://example.com';
 			piece.LinkTarget = VisualizationMarkerLinkTarget.CURRENT_TAB;
-			piece.Opacity = 0.4;
+			piece.Appearance.Opacity = 0.4;
 			piece.TextColor = new Color('#112233');
 			piece.TitlePosition = VisualizationMarkerTitlePosition.RIGHT;
-			piece.VisibleThroughModel = false;
+			piece.Appearance.VisibleThroughModel = false;
 
 			expect(BimModelVisualizationMarkerPieceMapper.ToDto(piece)).toEqual(createDto());
 		});
@@ -95,11 +94,12 @@ describe('BimModelVisualizationMarkerPieceMapper', () => {
 			const piece: BimModelVisualizationMarkerPiece = BimModelVisualizationMarkerPieceMapper.ToModel(createDto());
 
 			expect(piece.Id).toBe(8);
+			expect(piece.LayerOrder).toBe(3);
 			expect(piece.AnchorId).toBe(5);
 			expect(piece.Position.X).toBe(1);
 			expect(piece.Position.Y).toBe(2);
 			expect(piece.Position.Z).toBe(3);
-			expect(piece.Color.HexColor).toBe('#00FF00');
+			expect(piece.Appearance.Color.HexColor).toBe('#00FF00');
 			expect(piece.TextColor.HexColor).toBe('#112233');
 			expect(piece.Description).toBe('Desc');
 			expect(piece.DimWhenIdle).toBeTrue();
@@ -107,11 +107,11 @@ describe('BimModelVisualizationMarkerPieceMapper', () => {
 			expect(piece.Icon).toBe(VisualizationMarkerIcon.FLAG);
 			expect(piece.Link).toBe('https://example.com');
 			expect(piece.LinkTarget).toBe(VisualizationMarkerLinkTarget.CURRENT_TAB);
-			expect(piece.Opacity).toBe(0.4);
+			expect(piece.Appearance.Opacity).toBe(0.4);
 			expect(piece.Size).toBe(2);
 			expect(piece.Title).toBe('Título');
 			expect(piece.TitlePosition).toBe(VisualizationMarkerTitlePosition.RIGHT);
-			expect(piece.VisibleThroughModel).toBeFalse();
+			expect(piece.Appearance.VisibleThroughModel).toBeFalse();
 			expect(console.warn).not.toHaveBeenCalled();
 		});
 
@@ -177,7 +177,7 @@ describe('BimModelVisualizationMarkerPieceMapper', () => {
 		it('un color no hexadecimal lanza un error', () => {
 			const dto: BimModelVisualizationMarkerPieceDto = createDto();
 
-			dto.color = 'rojo';
+			dto.appearance.color = 'rojo';
 
 			expect((): BimModelVisualizationMarkerPiece => BimModelVisualizationMarkerPieceMapper.ToModel(dto)).toThrowError();
 		});

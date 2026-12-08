@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { AbstractControlOptions, FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -9,7 +9,6 @@ import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { BimViewerElement } from 'src/app/shared/components/bimViewer/models/bimViewerElement.models';
-import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import {
 	IVisualizationPieceEditorAccess,
@@ -23,8 +22,10 @@ import { ColorReadOnlyDirective } from 'src/app/shared/directives/colorReadOnly.
 import { ReadOnlyDirective } from 'src/app/shared/directives/readOnly.directive';
 import { SelectReadOnlyDirective } from 'src/app/shared/directives/selectReadOnly.directive';
 import { Color } from 'src/app/shared/models/color/color.models';
+import { BimModelPoint } from 'src/app/shared/models/visualization/bimModelPoint.models';
 import { BimModelVisualizationMarkerPiece } from 'src/app/shared/models/visualization/bimModelVisualizationMarkerPiece.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
+import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
 
@@ -110,16 +111,16 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 	public readonly MAX_LINK_LENGTH: number = 2000;
 
 	/** Opacidad máxima en porcentaje. */
-	public readonly MAX_OPACITY_PERCENT: number = 100;
+	public readonly MAX_OPACITY_PERCENT: number = VisualizationPieceAppearance.MAX_OPACITY_PERCENT;
 
 	/** Tamaño máximo de un marcador. */
 	public readonly MAX_SIZE: number = 10;
 
 	/** Longitud máxima del título. */
-	public readonly MAX_TITLE_LENGTH: number = 100;
+	public readonly MAX_TITLE_LENGTH: number = VisualizationPiece.MAX_TITLE_LENGTH;
 
 	/** Opacidad mínima en porcentaje. */
-	public readonly MIN_OPACITY_PERCENT: number = 0;
+	public readonly MIN_OPACITY_PERCENT: number = VisualizationPieceAppearance.MIN_OPACITY_PERCENT;
 
 	/** Tamaño mínimo de un marcador. */
 	public readonly MIN_SIZE: number = 0.1;
@@ -288,6 +289,9 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	//#region PRIVATE PROPERTIES
 
+	/** Detector de cambios, para que una casilla enseñe el valor corregido aunque coincida con el que ya tenía el modelo. */
+	private readonly _ChangeDetector: ChangeDetectorRef;
+
 	/** Texto escrito en el desplegable de anclaje para filtrar los elementos, en minúsculas. */
 	private _AnchorFilter: string = STRING_UNDEFINED;
 
@@ -298,7 +302,8 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	//#region CONSTRUCTOR
 
-	constructor() {
+	constructor(changeDetector: ChangeDetectorRef) {
+		this._ChangeDetector = changeDetector;
 		this.IconOptions = [
 			{ Text: this._ICON_CHECK_TEXT, Value: VisualizationMarkerIcon.CHECK },
 			{ Text: this._ICON_FLAG_TEXT, Value: VisualizationMarkerIcon.FLAG },
@@ -348,7 +353,7 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 		this._AnchorFilter = STRING_UNDEFINED;
 		this.IsReadOnly = !this.CanEdit;
 		this.refreshLinkTarget();
-		this.OpacityPercent = Math.round(this.Marker.Opacity * this.MAX_OPACITY_PERCENT);
+		this.OpacityPercent = Math.round(this.Marker.Appearance.Opacity * this.MAX_OPACITY_PERCENT);
 		this.refreshAnchor();
 	}
 
@@ -408,7 +413,7 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 	}
 
 	public OnColorChanged(color: string): void {
-		this.Marker.Color = new Color(color);
+		this.Marker.Appearance.Color = new Color(color);
 		this.emitChanged();
 	}
 
@@ -461,9 +466,12 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	public OnOpacityChanged(percent: number | null): void {
 		if (!CheckUtils.IsNull(percent)) {
-			// Una opacidad fuera de rango se deja en el límite más cercano
+			// Una opacidad fuera de rango se deja en el límite más cercano. Primero se enseña lo escrito y luego lo corregido: si el
+			// límite ya era el valor de antes, la casilla no se enteraría de que debe cambiar lo que muestra.
+			this.OpacityPercent = percent;
+			this._ChangeDetector.detectChanges();
 			this.OpacityPercent = Math.min(this.MAX_OPACITY_PERCENT, Math.max(this.MIN_OPACITY_PERCENT, percent));
-			this.Marker.Opacity = this.OpacityPercent / this.MAX_OPACITY_PERCENT;
+			this.Marker.Appearance.Opacity = this.OpacityPercent / this.MAX_OPACITY_PERCENT;
 			this.emitChanged();
 		} else {
 			// Casilla vacía: el marcador conserva su opacidad
@@ -503,7 +511,7 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 	}
 
 	public OnVisibleThroughModelChanged(isOn: boolean): void {
-		this.Marker.VisibleThroughModel = isOn;
+		this.Marker.Appearance.VisibleThroughModel = isOn;
 		this.emitChanged();
 	}
 
@@ -592,7 +600,7 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 	 * @param z Nueva coordenada Z.
 	 */
 	private setPosition(x: number, y: number, z: number): void {
-		this.Marker.Position = new BimViewerPoint(x, y, z);
+		this.Marker.Position = new BimModelPoint(x, y, z);
 		this.emitChanged();
 	}
 

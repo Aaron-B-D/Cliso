@@ -9,15 +9,14 @@ import {
 	VisualizationPieceType
 } from 'src/app/shared/definitions/visualization.definitions';
 import { Color } from 'src/app/shared/models/color/color.models';
+import { BimModelPoint } from 'src/app/shared/models/visualization/bimModelPoint.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
+import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 
 /** Pieza de marcador de una visualización: un icono de un color, con un título, en una coordenada del modelo BIM. */
 export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	//#region PRIVATE CONSTANTS
-
-	/** Color con el que se crea un marcador nuevo. */
-	private static readonly _DEFAULT_COLOR: string = '#FF0000';
 
 	/** Tamaño con el que se crea un marcador nuevo: el normal. */
 	private static readonly _DEFAULT_SIZE: number = 1;
@@ -29,8 +28,8 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	/** Identificador local, dentro del modelo BIM, del elemento al que está anclado el marcador. Es `null` si está libre. */
 	public AnchorId: number | null;
 
-	/** Color del icono. */
-	public Color: Color;
+	/** Apariencia del marcador: el color del icono, su opacidad y si se ve a través del modelo. */
+	public Appearance: VisualizationPieceAppearance;
 
 	/** Descripción del marcador, que se muestra en su información emergente. */
 	public Description: string = STRING_UNDEFINED;
@@ -50,11 +49,8 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	/** Dónde se abre el enlace. */
 	public LinkTarget: VisualizationMarkerLinkTarget = VisualizationMarkerLinkTarget.NEW_WINDOW;
 
-	/** Opacidad del marcador, de 0 (invisible) a 1 (opaco). */
-	public Opacity: number = 1;
-
 	/** Coordenada del modelo BIM donde está el marcador. */
-	public Position: BimViewerPoint;
+	public Position: BimModelPoint;
 
 	/** Tamaño del marcador, como factor del tamaño normal (1 es el normal). */
 	public Size: number;
@@ -62,14 +58,8 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	/** Color del título. */
 	public TextColor: Color = new Color('#FFFFFF');
 
-	/** Título del marcador. */
-	public Title: string;
-
 	/** Dónde se escribe el título respecto al icono. */
 	public TitlePosition: VisualizationMarkerTitlePosition = VisualizationMarkerTitlePosition.BELOW;
-
-	/** Indica si el marcador se ve a través del modelo cuando hay elementos del modelo delante. */
-	public VisibleThroughModel: boolean = true;
 
 	//#endregion PUBLIC PROPERTIES
 
@@ -77,30 +67,29 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 
 	/**
 	 * @param id Identificador de la pieza.
+	 * @param title Título del marcador.
 	 * @param position Coordenada del modelo BIM donde está el marcador.
-	 * @param color Color del icono.
+	 * @param appearance Apariencia del marcador: el color del icono, su opacidad y su visibilidad a través del modelo.
 	 * @param icon Icono del marcador.
 	 * @param size Tamaño del marcador, como factor del tamaño normal.
-	 * @param title Título del marcador.
 	 * @param anchorId Identificador local del elemento al que está anclado. Con `null` está libre.
 	 */
 	constructor(
 		id: number,
-		position: BimViewerPoint,
-		color: Color,
+		title: string,
+		position: BimModelPoint,
+		appearance: VisualizationPieceAppearance,
 		icon: VisualizationMarkerIcon,
 		size: number,
-		title: string,
 		anchorId: number | null
 	) {
-		super(id, VisualizationPieceType.MARKER);
+		super(id, VisualizationPieceType.MARKER, title);
 
 		this.AnchorId = anchorId;
-		this.Color = color;
+		this.Appearance = appearance;
 		this.Icon = icon;
 		this.Position = position;
 		this.Size = size;
-		this.Title = title;
 	}
 
 	//#endregion CONSTRUCTOR
@@ -120,7 +109,7 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	}
 
 	public Move(point: BimViewerPoint, elementId: number): void {
-		this.Position = new BimViewerPoint(point.X, point.Y, point.Z);
+		this.Position = new BimModelPoint(point.X, point.Y, point.Z);
 		// Un marcador libre sigue libre; uno anclado se ancla al elemento donde se suelta
 		this.AnchorId = CheckUtils.IsNull(this.AnchorId) ? null : elementId;
 	}
@@ -138,11 +127,11 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	public static CreateAt(hit: BimViewerHit, title: string): BimModelVisualizationMarkerPiece {
 		return new BimModelVisualizationMarkerPiece(
 			ID_NUMERIC_UNDEFINED,
-			new BimViewerPoint(hit.Point.X, hit.Point.Y, hit.Point.Z),
-			new Color(BimModelVisualizationMarkerPiece._DEFAULT_COLOR),
+			title,
+			new BimModelPoint(hit.Point.X, hit.Point.Y, hit.Point.Z),
+			new VisualizationPieceAppearance(new Color(VisualizationPieceAppearance.DEFAULT_COLOR)),
 			VisualizationMarkerIcon.PIN,
 			BimModelVisualizationMarkerPiece._DEFAULT_SIZE,
-			title,
 			hit.LocalId
 		);
 	}
@@ -155,11 +144,11 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	public static CreateDefault(): BimModelVisualizationMarkerPiece {
 		return new BimModelVisualizationMarkerPiece(
 			ID_NUMERIC_UNDEFINED,
-			new BimViewerPoint(0, 0, 0),
-			new Color(BimModelVisualizationMarkerPiece._DEFAULT_COLOR),
+			STRING_UNDEFINED,
+			new BimModelPoint(0, 0, 0),
+			new VisualizationPieceAppearance(new Color(VisualizationPieceAppearance.DEFAULT_COLOR)),
 			VisualizationMarkerIcon.PIN,
 			BimModelVisualizationMarkerPiece._DEFAULT_SIZE,
-			STRING_UNDEFINED,
 			null
 		);
 	}
@@ -171,11 +160,11 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 	protected createCopy(): BimModelVisualizationMarkerPiece {
 		const copy: BimModelVisualizationMarkerPiece = new BimModelVisualizationMarkerPiece(
 			this.Id,
-			new BimViewerPoint(this.Position.X, this.Position.Y, this.Position.Z),
-			new Color(this.Color.HexColor),
+			this.Title,
+			this.Position.Clone(),
+			this.Appearance.Clone(),
 			this.Icon,
 			this.Size,
-			this.Title,
 			this.AnchorId
 		);
 
@@ -184,10 +173,8 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 		copy.HighlightOnSelect = this.HighlightOnSelect;
 		copy.Link = this.Link;
 		copy.LinkTarget = this.LinkTarget;
-		copy.Opacity = this.Opacity;
 		copy.TextColor = new Color(this.TextColor.HexColor);
 		copy.TitlePosition = this.TitlePosition;
-		copy.VisibleThroughModel = this.VisibleThroughModel;
 
 		return copy;
 	}

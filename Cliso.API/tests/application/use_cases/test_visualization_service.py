@@ -254,6 +254,19 @@ class TestVisualizationService(unittest.TestCase):
 			self.assertIsNotNone(saved.pieces[0].id);
 			self.assertNotEqual(saved.pieces[0].id, saved.pieces[1].id);
 
+	def test_add_visualization_assigns_layer_order_from_the_list_order(self) -> None:
+		"""El orden de capa de cada pieza es su posición en la lista (0, 1, 2...), sea cual sea el que traiga."""
+		session = self._session(UserRole.OPERATOR, 42);
+		first = MarkerPieceBuilder.build();
+		first.layer_order = 9;
+		second = MarkerPieceBuilder.build(x=5.0);
+		second.layer_order = 9;
+		saved = self.service.add_visualization(session, self._new_visualization(pieces=[first, second]));
+		stored = self.repository.get_by_id(saved.id if saved.id is not None else -1, 1).pieces;
+		self.assertIsNotNone(stored);
+		if stored is not None:
+			self.assertEqual([0, 1], [piece.layer_order for piece in stored]);
+
 	def test_add_visualization_trims_name(self) -> None:
 		"""El nombre se guarda sin espacios al principio ni al final."""
 		session = self._session(UserRole.OPERATOR, 42);
@@ -415,7 +428,22 @@ class TestVisualizationService(unittest.TestCase):
 			first = stored_pieces[0];
 			self.assertIsInstance(first, BIMModelVisualizationMarkerPiece);
 			if isinstance(first, BIMModelVisualizationMarkerPiece):
-				self.assertEqual(7.0, first.x);
+				self.assertEqual(7.0, first.position.x);
+
+	def test_update_visualization_reassigns_layer_order_from_the_list_order(self) -> None:
+		"""Al modificar, el orden de capa vuelve a ser la posición en la lista nueva."""
+		session = self._session(UserRole.OPERATOR, self._OWNER_ID);
+		new_pieces: list[VisualizationPiece] = [
+			MarkerPieceBuilder.build(x=7.0),
+			MarkerPieceBuilder.build(x=8.0),
+			MarkerPieceBuilder.build(x=9.0),
+		];
+		new_pieces[0].layer_order = 5;
+		self.service.update_visualization(session, 10, self._changes(pieces=new_pieces));
+		stored_pieces = self.repository.get_by_id(10, 1).pieces;
+		self.assertIsNotNone(stored_pieces);
+		if stored_pieces is not None:
+			self.assertEqual([0, 1, 2], [piece.layer_order for piece in stored_pieces]);
 
 	def test_update_visualization_empty_pieces_removes_all(self) -> None:
 		"""Una lista vacía de piezas deja la visualización sin ninguna."""

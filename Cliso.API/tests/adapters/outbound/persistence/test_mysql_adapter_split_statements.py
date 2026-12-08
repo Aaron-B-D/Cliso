@@ -55,16 +55,17 @@ class TestMySQLAdapterSplitStatements(unittest.TestCase):
 		self.assertEqual(["SELECT '-- # /* no'", "SELECT 2"], result);
 
 	def test_real_schema_gives_one_statement_per_table(self) -> None:
-		"""El esquema real de MySQL se trocea en una sentencia CREATE TABLE por tabla (5 tablas)."""
+		"""El esquema real de MySQL se trocea en una sentencia CREATE TABLE por tabla (6 tablas)."""
 		script = FileUtils.read_text(MySQLAdapter._SCHEMA_PATH);  # pyright: ignore[reportPrivateUsage]
 		statements = MySQLAdapter._split_statements(script);  # pyright: ignore[reportPrivateUsage]
-		self.assertEqual(5, len(statements));
+		self.assertEqual(6, len(statements));
 		for statement in statements:
 			self.assertTrue(statement.startswith("CREATE TABLE "), statement);
 
-	def test_real_basic_data_gives_one_insert(self) -> None:
-		"""Los datos básicos reales de MySQL son un único INSERT en application_parameter."""
+	def test_real_basic_data_gives_one_insert_per_table(self) -> None:
+		"""Los datos básicos reales de MySQL son un INSERT en visualization_piece_type y otro en application_parameter."""
 		script = FileUtils.read_text(MySQLAdapter._BASIC_DATA_PATH);  # pyright: ignore[reportPrivateUsage]
 		statements = MySQLAdapter._split_statements(script);  # pyright: ignore[reportPrivateUsage]
-		self.assertEqual(1, len(statements));
-		self.assertTrue(statements[0].startswith("INSERT INTO application_parameter"));
+		self.assertEqual(2, len(statements));
+		self.assertTrue(statements[0].startswith("INSERT INTO visualization_piece_type"));
+		self.assertTrue(statements[1].startswith("INSERT INTO application_parameter"));

@@ -111,7 +111,7 @@ export class BimModelViewerMarkerMapper {
 		const marker: BimViewerMarker = new BimViewerMarker(
 			id,
 			new BimViewerPoint(piece.Position.X, piece.Position.Y, piece.Position.Z),
-			BimModelViewerMapper.ToViewerColor(piece.Color),
+			BimModelViewerMapper.ToViewerColor(piece.Appearance.Color),
 			BimModelViewerMarkerMapper.ToViewerIcon(piece.Icon),
 			piece.Size,
 			piece.Title
@@ -124,9 +124,9 @@ export class BimModelViewerMarkerMapper {
 		marker.LabelPosition = BimModelViewerMarkerMapper.ToViewerLabelPosition(piece.TitlePosition);
 		marker.Link = piece.Link;
 		marker.LinkTarget = BimModelViewerMarkerMapper.ToViewerLinkTarget(piece.LinkTarget);
-		marker.Opacity = piece.Opacity;
+		marker.Opacity = piece.Appearance.Opacity;
 		marker.TextColor = BimModelViewerMapper.ToViewerColor(piece.TextColor);
-		marker.VisibleThroughModel = piece.VisibleThroughModel;
+		marker.VisibleThroughModel = piece.Appearance.VisibleThroughModel;
 
 		return marker;
 	}

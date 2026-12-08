@@ -1,6 +1,13 @@
 import unittest;
 
-from app.domain.models import BIMModelVisualizationMarkerPiece, Visualization, VisualizationPiece, VisualizationPieceType;
+from app.domain.models import (
+	BIMModelPoint,
+	BIMModelVisualizationMarkerPiece,
+	Visualization,
+	VisualizationPiece,
+	VisualizationPieceAppearance,
+	VisualizationPieceType,
+);
 
 
 class TestVisualization(unittest.TestCase):
@@ -28,8 +35,8 @@ class TestVisualization(unittest.TestCase):
 
 	def test_pieces_keep_their_order(self) -> None:
 		"""Las piezas se conservan en el orden en que se indican."""
-		first = BIMModelVisualizationMarkerPiece(x=1.0, y=1.0, z=1.0);
-		second = BIMModelVisualizationMarkerPiece(x=2.0, y=2.0, z=2.0);
+		first = BIMModelVisualizationMarkerPiece(position=BIMModelPoint(x=1.0, y=1.0, z=1.0));
+		second = BIMModelVisualizationMarkerPiece(position=BIMModelPoint(x=2.0, y=2.0, z=2.0));
 		pieces: list[VisualizationPiece] = [first, second];
 
 		visualization = Visualization(user_id=1, bim_model_id=2, name="Vista", pieces=pieces);
@@ -39,19 +46,31 @@ class TestVisualization(unittest.TestCase):
 
 	def test_marker_piece_defaults(self) -> None:
 		"""Una pieza marcador es de tipo marcador, de color rojo por defecto y sin id."""
-		piece = BIMModelVisualizationMarkerPiece(x=1.5, y=2.5, z=3.5);
+		piece = BIMModelVisualizationMarkerPiece(position=BIMModelPoint(x=1.5, y=2.5, z=3.5));
 
 		self.assertEqual(piece.type, VisualizationPieceType.MARKER);
-		self.assertEqual(piece.color, "#FF0000");
+		self.assertEqual(piece.appearance.color, "#FF0000");
+		self.assertEqual(piece.title, "");
 		self.assertIsNone(piece.id);
-		self.assertEqual((piece.x, piece.y, piece.z), (1.5, 2.5, 3.5));
+		self.assertEqual((piece.position.x, piece.position.y, piece.position.z), (1.5, 2.5, 3.5));
 
 	def test_marker_piece_is_a_visualization_piece(self) -> None:
 		"""La pieza marcador es una especialización de VisualizationPiece."""
-		piece = BIMModelVisualizationMarkerPiece(x=0.0, y=0.0, z=0.0, color="#00FF00");
+		piece = BIMModelVisualizationMarkerPiece(
+			position=BIMModelPoint(x=0.0, y=0.0, z=0.0), appearance=VisualizationPieceAppearance(color="#00FF00")
+		);
 
 		self.assertIsInstance(piece, VisualizationPiece);
-		self.assertEqual(piece.color, "#00FF00");
+		self.assertEqual(piece.appearance.color, "#00FF00");
+
+	def test_each_piece_has_its_own_appearance(self) -> None:
+		"""Dos piezas no comparten el mismo objeto de apariencia: cambiar la de una no cambia la de la otra."""
+		first = BIMModelVisualizationMarkerPiece(position=BIMModelPoint(x=0.0, y=0.0, z=0.0));
+		second = BIMModelVisualizationMarkerPiece(position=BIMModelPoint(x=0.0, y=0.0, z=0.0));
+
+		first.appearance.opacity = 0.2;
+
+		self.assertEqual(1.0, second.appearance.opacity);
 
 
 if __name__ == "__main__":

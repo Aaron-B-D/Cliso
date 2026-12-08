@@ -1,4 +1,5 @@
 import dataclasses;
+import re;
 import typing;
 import unittest;
 from collections.abc import Callable;
@@ -9,12 +10,15 @@ from pydantic import BaseModel;
 import app.adapters.inbound.rest as rest_namespace;
 from app.adapters.inbound.rest import VisualizationDto, VisualizationPieceMapper;
 from app.adapters.outbound.persistence import (
+	MySQLAdapter,
+	SQLiteAdapter,
 	SQLiteBIMModelRepository,
 	SQLiteUserRepository,
 	SQLiteVisualizationRepository,
 	VisualizationPieceContentMapper,
 );
 from app.domain.models import VisualizationPiece, VisualizationPieceType;
+from app.utils import FileUtils;
 from tests.builders import BIMModelBuilder, MarkerPieceBuilder, PolylinePieceBuilder, UserBuilder, VisualizationBuilder;
 from tests.helpers import TemporarySqliteDatabase;
 
@@ -88,7 +92,8 @@ class TestVisualizationPieceTypeSync(unittest.TestCase):
 
 			try:
 				content = VisualizationPieceContentMapper.to_content(piece);
-				result = VisualizationPieceContentMapper.to_piece(1, content);
+				version = VisualizationPieceContentMapper.get_version(piece);
+				result = VisualizationPieceContentMapper.to_piece(1, piece_type.value, version, content);
 			except ValueError as error:
 				self.fail(f"El mapper del contenido no soporta el tipo de pieza '{piece_type.value}': {error}");
 
@@ -138,9 +143,20 @@ class TestVisualizationPieceTypeSync(unittest.TestCase):
 		for piece_type in VisualizationPieceType:
 			piece = self._build_full_piece(piece_type);
 
-			result = VisualizationPieceContentMapper.to_piece(7, VisualizationPieceContentMapper.to_content(piece));
+			result = VisualizationPieceContentMapper.to_piece(
+				7, piece_type.value, VisualizationPieceContentMapper.get_version(piece), VisualizationPieceContentMapper.to_content(piece)
+			);
 
 			self.assertEqual(dataclasses.replace(piece, id=7), result, f"El contenido guardado pierde datos del tipo '{piece_type.value}'");
+
+	def test_every_piece_type_is_in_the_piece_type_table_of_both_basic_data_files(self) -> None:
+		"""Los datos básicos de SQLite y de MySQL dan de alta en `visualization_piece_type` cada tipo de pieza y solo esos."""
+		sqlite_script = FileUtils.read_text(SQLiteAdapter._BASIC_DATA_PATH);  # pyright: ignore[reportPrivateUsage]
+		mysql_script = FileUtils.read_text(MySQLAdapter._BASIC_DATA_PATH);  # pyright: ignore[reportPrivateUsage]
+		for script in (sqlite_script, mysql_script):
+			codes = re.findall(r"'(\w+)'", re.search(r"INSERT INTO visualization_piece_type.*?;", script, re.DOTALL).group(0));  # pyright: ignore[reportOptionalMemberAccess]
+
+			self.assertEqual(sorted(piece_type.value for piece_type in VisualizationPieceType), sorted(codes));
 
 	def test_every_piece_type_is_accepted_by_the_visualization_dto(self) -> None:
 		"""Un DTO de cada tipo, tal y como se serializa, se valida dentro de una visualización y vuelve a ser un DTO del mismo tipo."""

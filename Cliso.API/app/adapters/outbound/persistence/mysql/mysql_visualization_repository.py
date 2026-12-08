@@ -56,8 +56,14 @@ class MySQLVisualizationRepository(VisualizationRepositoryBase):
 	_PIECE_VISUALIZATION_ID: ClassVar[str] = "visualization_id";
 	"""Columna `visualization_id` de la tabla `visualization_piece`."""
 
+	_PIECE_TYPE: ClassVar[str] = "type";
+	"""Columna `type` de la tabla `visualization_piece`, con el tipo de la pieza."""
+
+	_PIECE_CONTENT_VERSION: ClassVar[str] = "content_version";
+	"""Columna `content_version` de la tabla `visualization_piece`, con la versión del formato del contenido."""
+
 	_PIECE_CONTENT: ClassVar[str] = "content";
-	"""Columna `content` de la tabla `visualization_piece`, con la pieza en JSON."""
+	"""Columna `content` de la tabla `visualization_piece`, con los datos propios de la pieza en JSON."""
 
 	# endregion PRIVATE CONSTANTS
 
@@ -375,12 +381,19 @@ class MySQLVisualizationRepository(VisualizationRepositoryBase):
 			ValueError: Si el contenido de alguna pieza no es válido.
 		"""
 		cursor.execute(
-			f"SELECT {self._PIECE_ID}, {self._PIECE_CONTENT} FROM visualization_piece "
-			f"WHERE {self._PIECE_VISUALIZATION_ID} = %s ORDER BY {self._PIECE_ID}",
+			f"SELECT {self._PIECE_ID}, {self._PIECE_TYPE}, {self._PIECE_CONTENT_VERSION}, {self._PIECE_CONTENT} "
+			f"FROM visualization_piece WHERE {self._PIECE_VISUALIZATION_ID} = %s ORDER BY {self._PIECE_ID}",
 			(visualization_id,),
 		);
 		rows = cursor.fetchall();
-		return [VisualizationPieceContentMapper.to_piece(row[self._PIECE_ID], row[self._PIECE_CONTENT]) for row in rows];
+		pieces: list[VisualizationPiece] = [];
+		for row in rows:
+			pieces.append(
+				VisualizationPieceContentMapper.to_piece(
+					row[self._PIECE_ID], row[self._PIECE_TYPE], row[self._PIECE_CONTENT_VERSION], row[self._PIECE_CONTENT]
+				)
+			);
+		return pieces;
 
 	def _get_all_pieces(
 		self, cursor: DatabaseCursorBase, bim_model_id: int | None, visible_to_user_id: int | None
@@ -405,7 +418,8 @@ class MySQLVisualizationRepository(VisualizationRepositoryBase):
 			ValueError: Si el contenido de alguna pieza no es válido.
 		"""
 		query = (
-			f"SELECT p.{self._PIECE_ID}, p.{self._PIECE_VISUALIZATION_ID}, p.{self._PIECE_CONTENT} "
+			f"SELECT p.{self._PIECE_ID}, p.{self._PIECE_VISUALIZATION_ID}, p.{self._PIECE_TYPE}, "
+			f"p.{self._PIECE_CONTENT_VERSION}, p.{self._PIECE_CONTENT} "
 			f"FROM visualization_piece p INNER JOIN visualization v ON v.{self._ID} = p.{self._PIECE_VISUALIZATION_ID} "
 			f"WHERE v.{self._ACTIVE} = TRUE"
 		);
@@ -422,7 +436,9 @@ class MySQLVisualizationRepository(VisualizationRepositoryBase):
 		pieces_by_visualization: dict[int, list[VisualizationPiece]] = {};
 		for row in cursor.fetchall():
 			visualization_id: int = row[self._PIECE_VISUALIZATION_ID];
-			piece = VisualizationPieceContentMapper.to_piece(row[self._PIECE_ID], row[self._PIECE_CONTENT]);
+			piece = VisualizationPieceContentMapper.to_piece(
+				row[self._PIECE_ID], row[self._PIECE_TYPE], row[self._PIECE_CONTENT_VERSION], row[self._PIECE_CONTENT]
+			);
 			if visualization_id not in pieces_by_visualization:
 				pieces_by_visualization[visualization_id] = [];
 			pieces_by_visualization[visualization_id].append(piece);
@@ -445,8 +461,14 @@ class MySQLVisualizationRepository(VisualizationRepositoryBase):
 		"""
 		for piece in pieces:
 			cursor.execute(
-				f"INSERT INTO visualization_piece ({self._PIECE_VISUALIZATION_ID}, {self._PIECE_CONTENT}) VALUES (%s, %s)",
-				(visualization_id, VisualizationPieceContentMapper.to_content(piece)),
+				f"INSERT INTO visualization_piece ({self._PIECE_VISUALIZATION_ID}, {self._PIECE_TYPE}, "
+				f"{self._PIECE_CONTENT_VERSION}, {self._PIECE_CONTENT}) VALUES (%s, %s, %s, %s)",
+				(
+					visualization_id,
+					piece.type.value,
+					VisualizationPieceContentMapper.get_version(piece),
+					VisualizationPieceContentMapper.to_content(piece),
+				),
 			);
 			piece_id = cursor.lastrowid;
 			if piece_id is None:

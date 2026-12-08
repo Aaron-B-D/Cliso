@@ -18,4 +18,10 @@ class VisualizationPiece:
 	type: VisualizationPieceType;
 	"""Tipo de la pieza."""
 
+	layer_order: int = 0;
+	"""Posición de la pieza entre las de su visualización, como las capas de un editor: 0 es la primera. La asigna el sistema al guardar, según el orden de la lista."""
+
+	title: str = "";
+	"""Título de la pieza, con el que se distingue de las demás. Vacío si no tiene."""
+
 	# endregion PUBLIC PROPERTIES

@@ -1,10 +1,12 @@
 import unittest;
 
 from app.adapters.inbound.rest import (
+	BIMModelPointDto,
 	BIMModelVisualizationMarkerPieceDto,
 	BIMModelVisualizationPolylinePieceDto,
 	VisualizationDto,
 	VisualizationMapper,
+	VisualizationPieceAppearanceDto,
 );
 from app.domain.models import BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece;
 from tests.builders import MarkerPieceBuilder, PolylinePieceBuilder, VisualizationBuilder;
@@ -67,7 +69,7 @@ class TestVisualizationMapper(unittest.TestCase):
 			second = dto.pieces[1];
 			assert isinstance(first, BIMModelVisualizationMarkerPieceDto);
 			assert isinstance(second, BIMModelVisualizationMarkerPieceDto);
-			self.assertEqual([1.0, 2.0], [first.x, second.x]);
+			self.assertEqual([1.0, 2.0], [first.position.x, second.position.x]);
 		else:
 			self.fail("El DTO no lleva piezas");
 
@@ -110,8 +112,12 @@ class TestVisualizationMapper(unittest.TestCase):
 			bim_model_id=1,
 			name="Vista",
 			pieces=[
-				BIMModelVisualizationMarkerPieceDto(id=10, x=1.0, y=2.0, z=3.0, color="#112233"),
-				BIMModelVisualizationMarkerPieceDto(id=11, x=4.0, y=5.0, z=6.0),
+				BIMModelVisualizationMarkerPieceDto(
+					id=10,
+					position=BIMModelPointDto(x=1.0, y=2.0, z=3.0),
+					appearance=VisualizationPieceAppearanceDto(color="#112233"),
+				),
+				BIMModelVisualizationMarkerPieceDto(id=11, position=BIMModelPointDto(x=4.0, y=5.0, z=6.0)),
 			],
 		);
 
@@ -124,8 +130,8 @@ class TestVisualizationMapper(unittest.TestCase):
 			self.assertIsNone(first.id);
 			self.assertIsInstance(first, BIMModelVisualizationMarkerPiece);
 			if isinstance(first, BIMModelVisualizationMarkerPiece):
-				self.assertEqual("#112233", first.color);
-				self.assertEqual(1.0, first.x);
+				self.assertEqual("#112233", first.appearance.color);
+				self.assertEqual(1.0, first.position.x);
 			else:
 				self.fail("La primera pieza no es un marcador");
 		else:

@@ -4,14 +4,15 @@ import {
 	BimViewerMarkerLinkTarget
 } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
 import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
-import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import {
 	VisualizationMarkerIcon,
 	VisualizationMarkerLinkTarget,
 	VisualizationMarkerTitlePosition
 } from 'src/app/shared/definitions/visualization.definitions';
 import { Color } from 'src/app/shared/models/color/color.models';
+import { BimModelPoint } from 'src/app/shared/models/visualization/bimModelPoint.models';
 import { BimModelVisualizationMarkerPiece } from 'src/app/shared/models/visualization/bimModelVisualizationMarkerPiece.models';
+import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { BimModelViewerMarkerMapper } from 'src/app/shared/utils/mappers/bimModelViewerMarkerMapper.utils';
 
 describe('BimModelViewerMarkerMapper', () => {
@@ -72,11 +73,11 @@ describe('BimModelViewerMarkerMapper', () => {
 		it('traduce la pieza campo a campo con el identificador recibido', () => {
 			const piece: BimModelVisualizationMarkerPiece = new BimModelVisualizationMarkerPiece(
 				1,
-				new BimViewerPoint(1, 2, 3),
-				new Color('#00FF00'),
+				'Título',
+				new BimModelPoint(1, 2, 3),
+				new VisualizationPieceAppearance(new Color('#00FF00')),
 				VisualizationMarkerIcon.WARNING,
 				2,
-				'Título',
 				7
 			);
 
@@ -85,10 +86,10 @@ describe('BimModelViewerMarkerMapper', () => {
 			piece.HighlightOnSelect = true;
 			piece.Link = 'https://example.com';
 			piece.LinkTarget = VisualizationMarkerLinkTarget.CURRENT_TAB;
-			piece.Opacity = 0.3;
+			piece.Appearance.Opacity = 0.3;
 			piece.TextColor = new Color('#112233');
 			piece.TitlePosition = VisualizationMarkerTitlePosition.ABOVE;
-			piece.VisibleThroughModel = false;
+			piece.Appearance.VisibleThroughModel = false;
 
 			const marker: BimViewerMarker = BimModelViewerMarkerMapper.ToViewerMarker(piece, 'local-1');
 
@@ -130,7 +131,7 @@ describe('BimModelViewerMarkerMapper', () => {
 		it('un color con alfa se pasa al visor sin alfa', () => {
 			const piece: BimModelVisualizationMarkerPiece = BimModelVisualizationMarkerPiece.CreateDefault();
 
-			piece.Color = new Color('#FF000080');
+			piece.Appearance.Color = new Color('#FF000080');
 
 			expect(BimModelViewerMarkerMapper.ToViewerMarker(piece, 'x').Color).toBe('#FF0000');
 		});

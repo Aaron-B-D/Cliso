@@ -25,6 +25,9 @@ export class Visualization {
 	/** Piezas, por orden de añadido. Es `null` si no se han pedido al API. */
 	public Pieces: VisualizationPiece[] | null;
 
+	/** Número de piezas que envió el API y no se han cargado por ser de un tipo que el front no conoce. */
+	public SkippedPiecesCount: number = 0;
+
 	/** Identificador del usuario propietario. Es el identificador sin definir mientras la visualización no se ha guardado. */
 	public UserId: number;
 

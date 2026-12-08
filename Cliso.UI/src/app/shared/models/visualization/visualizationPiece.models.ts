@@ -1,21 +1,38 @@
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { VisualizationPieceTooltip, VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
+import { ICloneable } from 'src/app/shared/interfaces/cloneable.interface';
 
 /**
  * Pieza de una visualización: lo que se muestra sobre el modelo BIM. Establece el contrato común de todos los tipos de
  * pieza; cada tipo lo implementa con sus datos, de modo que quien trabaja con piezas no necesita distinguir de qué tipo es cada una.
  */
-export abstract class VisualizationPiece {
+export abstract class VisualizationPiece implements ICloneable<VisualizationPiece> {
+	//#region PUBLIC CONSTANTS
+
+	/** Longitud máxima del título de una pieza. */
+	public static readonly MAX_TITLE_LENGTH: number = 100;
+
+	//#endregion PUBLIC CONSTANTS
+
 	//#region PUBLIC PROPERTIES
 
 	/** Identificador de la pieza. Es el identificador sin definir mientras la pieza no se ha guardado. */
 	public Id: number;
 
 	/**
+	 * Posición de la pieza entre las de su visualización, como las capas de un editor (0 es la primera). La asigna el API al
+	 * guardar según el orden de la lista; mientras tanto es la que trajo del API (0 en una pieza nueva).
+	 */
+	public LayerOrder: number = 0;
+
+	/**
 	 * Identificador de la pieza mientras se edita, distinto del `Id` del API (que una pieza nueva aún no tiene) y prácticamente
 	 * único (hora y número al azar). Es el que usan las listas y el visor para saber de qué pieza hablan; sus copias lo conservan.
 	 */
 	public LocalId: string;
+
+	/** Título de la pieza, con el que se distingue de las demás. Vacío si no tiene. */
+	public Title: string;
 
 	/** Tipo de la pieza. */
 	public readonly Type: VisualizationPieceType;
@@ -27,10 +44,12 @@ export abstract class VisualizationPiece {
 	/**
 	 * @param id Identificador de la pieza.
 	 * @param type Tipo de la pieza.
+	 * @param title Título de la pieza.
 	 */
-	constructor(id: number, type: VisualizationPieceType) {
+	constructor(id: number, type: VisualizationPieceType, title: string) {
 		this.Id = id;
 		this.LocalId = VisualizationPiece.createLocalId();
+		this.Title = title;
 		this.Type = type;
 	}
 
@@ -39,12 +58,14 @@ export abstract class VisualizationPiece {
 	//#region PUBLIC METHODS
 
 	/**
-	 * Hace una copia de la pieza, de su mismo tipo, para editarla sin tocar la original. La copia conserva el identificador local.
+	 * Hace una copia de la pieza, de su mismo tipo, para editarla sin tocar la original. La copia conserva el identificador local
+	 * y el orden de capa.
 	 * @returns La copia.
 	 */
 	public Clone(): VisualizationPiece {
 		const clone: VisualizationPiece = this.createCopy();
 
+		clone.LayerOrder = this.LayerOrder;
 		clone.LocalId = this.LocalId;
 
 		return clone;

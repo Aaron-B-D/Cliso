@@ -101,14 +101,14 @@ class TestMySQLAdapterOperations(unittest.TestCase):
 			self.assertNotIn("CREATE DATABASE", call.args[0]);
 
 	def test_create_runs_schema_and_commits(self) -> None:
-		"""create crea la base en utf8mb4, ejecuta las 5 sentencias del esquema, confirma y cierra ambas conexiones."""
+		"""create crea la base en utf8mb4, ejecuta las 6 sentencias del esquema, confirma y cierra ambas conexiones."""
 		exists_connection = self._connection_with_row(None);
 		server_connection = self._connection_with_row(None);
 		database_connection = self._connection_with_row(None);
 		self._connect_mock.side_effect = [exists_connection, server_connection, database_connection];
 		self._adapter.create();
 		server_connection.cursor.return_value.execute.assert_called_once_with("CREATE DATABASE `mi_base` CHARACTER SET utf8mb4");
-		self.assertEqual(5, database_connection.cursor.return_value.execute.call_count);
+		self.assertEqual(6, database_connection.cursor.return_value.execute.call_count);
 		database_connection.commit.assert_called_once();
 		database_connection.close.assert_called_once();
 		server_connection.close.assert_called_once();
@@ -129,13 +129,14 @@ class TestMySQLAdapterOperations(unittest.TestCase):
 		server_connection.close.assert_called_once();
 
 	def test_load_basic_data_runs_the_insert_and_commits(self) -> None:
-		"""load_basic_data ejecuta el INSERT de los datos básicos, confirma y cierra la conexión."""
+		"""load_basic_data ejecuta los INSERT de los datos básicos (tipos de pieza y parámetros), confirma y cierra la conexión."""
 		connection = self._connection_with_row(None);
 		self._connect_mock.return_value = connection;
 		self._adapter.load_basic_data();
 		execute = connection.cursor.return_value.execute;
-		self.assertEqual(1, execute.call_count);
-		self.assertTrue(execute.call_args.args[0].startswith("INSERT INTO application_parameter"));
+		self.assertEqual(2, execute.call_count);
+		self.assertTrue(execute.call_args_list[0].args[0].startswith("INSERT INTO visualization_piece_type"));
+		self.assertTrue(execute.call_args_list[1].args[0].startswith("INSERT INTO application_parameter"));
 		connection.commit.assert_called_once();
 		connection.close.assert_called_once();
 

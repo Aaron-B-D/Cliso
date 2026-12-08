@@ -11,7 +11,15 @@ from app.adapters.outbound.persistence.database_cursor_base import DatabaseCurso
 from app.adapters.outbound.persistence.database_connection_base import DatabaseConnectionBase;
 from app.adapters.outbound.persistence.database_connection_provider_base import DatabaseConnectionProviderBase;
 from app.adapters.outbound.persistence.database_adapter_base import DatabaseAdapterBase;
-from app.adapters.outbound.persistence.visualization_piece_content_mapper import VisualizationPieceContentMapper;
+from app.adapters.outbound.persistence.piece_content import (
+	BIMModelNamedPointContentMapper,
+	BIMModelPointContentMapper,
+	BIMModelVisualizationMarkerPieceContentMapper,
+	BIMModelVisualizationPolylinePieceContentMapper,
+	VisualizationPieceAppearanceContentMapper,
+	VisualizationPieceContentMapper,
+	VisualizationPieceContentReader,
+);
 from app.adapters.outbound.persistence.sqlite import (
 	SQLiteAdapter,
 	SQLiteApplicationParameterRepository,
@@ -28,6 +36,10 @@ from app.adapters.outbound.persistence.mysql import (
 );
 
 __all__ = [
+	"BIMModelNamedPointContentMapper",
+	"BIMModelPointContentMapper",
+	"BIMModelVisualizationMarkerPieceContentMapper",
+	"BIMModelVisualizationPolylinePieceContentMapper",
 	"DatabaseAdapterBase",
 	"DatabaseAlreadyExistsError",
 	"DatabaseConnectionBase",
@@ -47,5 +59,7 @@ __all__ = [
 	"SQLiteBIMModelRepository",
 	"SQLiteUserRepository",
 	"SQLiteVisualizationRepository",
+	"VisualizationPieceAppearanceContentMapper",
 	"VisualizationPieceContentMapper",
+	"VisualizationPieceContentReader",
 ];

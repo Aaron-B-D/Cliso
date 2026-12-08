@@ -27,7 +27,7 @@
 			<span>{{ COLOR_TEXT }}</span>
 			<input class="vlp_color_input" type="color"
 				[appColorReadOnly]="IsReadOnly"
-				[ngModel]="Polyline.Color.HexColor"
+				[ngModel]="Polyline.Appearance.Color.HexColor"
 				(ngModelChange)="OnColorChanged($event)"
 			/>
 		</label>
@@ -58,7 +58,7 @@
 	</div>
 	<mat-slide-toggle
 		[appCheckboxReadOnly]="IsReadOnly"
-		[checked]="Polyline.VisibleThroughModel"
+		[checked]="Polyline.Appearance.VisibleThroughModel"
 		(change)="OnVisibleThroughModelChanged($event.checked)"
 	>{{ VISIBLE_THROUGH_MODEL_TEXT }}</mat-slide-toggle>
 

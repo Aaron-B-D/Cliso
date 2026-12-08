@@ -1,14 +1,22 @@
-import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
+import { ICloneable } from 'src/app/shared/interfaces/cloneable.interface';
+import { BimModelPoint } from 'src/app/shared/models/visualization/bimModelPoint.models';
 
-/** Punto de una multilínea: una coordenada del modelo BIM con un nombre y una descripción propios. */
-export class BimModelVisualizationPolylinePoint extends BimViewerPoint {
+/** Punto con nombre del modelo BIM: una coordenada con un nombre y una descripción propios, para distinguirlo de los demás de su pieza. */
+export class BimModelNamedPoint extends BimModelPoint implements ICloneable<BimModelNamedPoint> {
+	//#region PUBLIC CONSTANTS
+
+	/** Longitud máxima del nombre de un punto. */
+	public static readonly MAX_NAME_LENGTH: number = 100;
+
+	//#endregion PUBLIC CONSTANTS
+
 	//#region PUBLIC PROPERTIES
 
 	/** Descripción del punto. Vacía si no tiene. */
 	public Description: string;
 
-	/** Nombre del punto, para distinguirlo en la lista. Vacío si no tiene (se muestra «Punto N»). */
+	/** Nombre del punto, para distinguirlo en la lista. Vacío si no tiene. */
 	public Name: string;
 
 	//#endregion PUBLIC PROPERTIES
@@ -36,8 +44,8 @@ export class BimModelVisualizationPolylinePoint extends BimViewerPoint {
 	 * Hace una copia del punto para editarla sin tocar el original.
 	 * @returns La copia.
 	 */
-	public Clone(): BimModelVisualizationPolylinePoint {
-		return new BimModelVisualizationPolylinePoint(this.X, this.Y, this.Z, this.Name, this.Description);
+	public override Clone(): BimModelNamedPoint {
+		return new BimModelNamedPoint(this.X, this.Y, this.Z, this.Name, this.Description);
 	}
 
 	//#endregion PUBLIC METHODS

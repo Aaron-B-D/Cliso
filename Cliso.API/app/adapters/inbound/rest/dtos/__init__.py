@@ -6,8 +6,11 @@ from app.adapters.inbound.rest.dtos.application_parameters_dto import Applicatio
 from app.adapters.inbound.rest.dtos.bim_model_dto import BIMModelDto;
 from app.adapters.inbound.rest.dtos.bim_model_point_dto import BIMModelPointDto;
 from app.adapters.inbound.rest.dtos.bim_model_named_point_dto import BIMModelNamedPointDto;
+from app.adapters.inbound.rest.dtos.visualization_piece_appearance_dto import VisualizationPieceAppearanceDto;
+from app.adapters.inbound.rest.dtos.visualization_piece_dto import VisualizationPieceDto;
 from app.adapters.inbound.rest.dtos.bim_model_visualization_marker_piece_dto import BIMModelVisualizationMarkerPieceDto;
 from app.adapters.inbound.rest.dtos.bim_model_visualization_polyline_piece_dto import BIMModelVisualizationPolylinePieceDto;
+from app.adapters.inbound.rest.dtos.supported_visualization_piece_dto import SupportedVisualizationPieceDto;
 from app.adapters.inbound.rest.dtos.login_dto import LoginDto;
 from app.adapters.inbound.rest.dtos.server_health_dto import ServerHealthDto;
 from app.adapters.inbound.rest.dtos.session_dto import SessionDto;
@@ -28,8 +31,11 @@ __all__ = [
 	"LoginDto",
 	"ServerHealthDto",
 	"SessionDto",
+	"SupportedVisualizationPieceDto",
 	"UserCreationDto",
 	"UserDto",
 	"UserModificationDto",
 	"VisualizationDto",
+	"VisualizationPieceAppearanceDto",
+	"VisualizationPieceDto",
 ];

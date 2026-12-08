@@ -46,9 +46,16 @@ CREATE TABLE visualization (
 	FOREIGN KEY (bim_model_id) REFERENCES bim_model(id)
 );
 
+CREATE TABLE visualization_piece_type (
+	id VARCHAR(30) NOT NULL PRIMARY KEY
+);
+
 CREATE TABLE visualization_piece (
-	id               BIGINT NOT NULL AUTO_INCREMENT PRIMARY KEY,
-	visualization_id BIGINT NOT NULL,
-	content          JSON   NOT NULL,
-	FOREIGN KEY (visualization_id) REFERENCES visualization(id) ON DELETE CASCADE
+	id               BIGINT      NOT NULL AUTO_INCREMENT PRIMARY KEY,
+	visualization_id BIGINT      NOT NULL,
+	type             VARCHAR(30) NOT NULL,
+	content_version  INT         NOT NULL,
+	content          JSON        NOT NULL,
+	FOREIGN KEY (visualization_id) REFERENCES visualization(id) ON DELETE CASCADE,
+	FOREIGN KEY (type) REFERENCES visualization_piece_type(id)
 );

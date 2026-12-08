@@ -147,6 +147,9 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** Aviso de que no se han podido cargar las piezas de la visualización. */
 	private readonly _PIECES_LOAD_ERROR_TEXT: string = LanguageManager.GetText('WEB_PIECES_LOAD_ERROR');
 
+	/** Aviso de que algunas piezas de la visualización no se han cargado por ser de un tipo desconocido, con su número en `{0}`. */
+	private readonly _PIECES_SKIPPED_TEXT: string = LanguageManager.GetText('WEB_PIECES_SKIPPED_WARNING');
+
 	/** Aviso de que no se ha podido guardar la visualización. */
 	private readonly _SAVE_ERROR_TEXT: string = LanguageManager.GetText('VE_SAVE_ERROR');
 
@@ -544,7 +547,18 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 			);
 
 			if (result.Success) {
-				visualization.Pieces = (result.Result as Visualization).Pieces;
+				const loaded: Visualization = result.Result as Visualization;
+
+				visualization.Pieces = loaded.Pieces;
+
+				if (loaded.SkippedPiecesCount > 0) {
+					this._Notification.Send(
+						StringUtils.Format(this._PIECES_SKIPPED_TEXT, [loaded.SkippedPiecesCount.toString()]),
+						NotificationLevel.WARNING
+					);
+				} else {
+					// Todas las piezas se han cargado
+				}
 
 				if (this._Selected === visualization) {
 					this.Draft.Pieces = this.clonePieces(visualization.Pieces);

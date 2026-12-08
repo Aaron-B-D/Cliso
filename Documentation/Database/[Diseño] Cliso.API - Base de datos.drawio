@@ -127,7 +127,7 @@
 
         <!-- visualization_piece -->
         <mxCell id="t_piece" value="&amp;lt;&amp;lt;table&amp;gt;&amp;gt;&lt;br&gt;visualization_piece" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=44;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#1f2937;fontColor=#ffffff;strokeColor=#1f2937;swimlaneFillColor=#ffffff;fontSize=13;" vertex="1" parent="1">
-          <mxGeometry x="880" y="437" width="300" height="110" as="geometry" />
+          <mxGeometry x="880" y="437" width="300" height="154" as="geometry" />
         </mxCell>
         <mxCell id="piece_0" value="PK  id : long" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;fontSize=12;fontStyle=1;fontColor=#111827;" vertex="1" parent="t_piece">
           <mxGeometry y="44" width="300" height="22" as="geometry" />
@@ -135,8 +135,22 @@
         <mxCell id="piece_1" value="FK  visualization_id : long" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;fontSize=12;fontColor=#111827;" vertex="1" parent="t_piece">
           <mxGeometry y="66" width="300" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="piece_2" value="content : json  (tipo de pieza + datos)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;fontSize=12;fontColor=#111827;" vertex="1" parent="t_piece">
+        <mxCell id="piece_2" value="FK  type : string  (→ visualization_piece_type.id)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;fontSize=12;fontColor=#111827;" vertex="1" parent="t_piece">
           <mxGeometry y="88" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="piece_3" value="content_version : int  (versión del formato de content)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;fontSize=12;fontColor=#111827;" vertex="1" parent="t_piece">
+          <mxGeometry y="110" width="300" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="piece_4" value="content : json  (datos propios del tipo)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;fontSize=12;fontColor=#111827;" vertex="1" parent="t_piece">
+          <mxGeometry y="132" width="300" height="22" as="geometry" />
+        </mxCell>
+
+        <!-- visualization_piece_type -->
+        <mxCell id="t_piece_type" value="&amp;lt;&amp;lt;table&amp;gt;&amp;gt;&lt;br&gt;visualization_piece_type" style="swimlane;fontStyle=1;align=center;verticalAlign=middle;childLayout=stackLayout;horizontal=1;startSize=44;horizontalStack=0;resizeParent=1;resizeParentMax=0;resizeLast=0;collapsible=0;marginBottom=0;html=1;fillColor=#1f2937;fontColor=#ffffff;strokeColor=#1f2937;swimlaneFillColor=#ffffff;fontSize=13;" vertex="1" parent="1">
+          <mxGeometry x="1260" y="437" width="260" height="66" as="geometry" />
+        </mxCell>
+        <mxCell id="ptype_0" value="PK  id : string  (valor del enumerado)" style="text;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;spacingLeft=6;spacingRight=4;overflow=hidden;rotatable=0;fontSize=12;fontStyle=1;fontColor=#111827;" vertex="1" parent="t_piece_type">
+          <mxGeometry y="44" width="260" height="22" as="geometry" />
         </mxCell>
 
         <!-- Relaciones -->
@@ -170,13 +184,23 @@
           <mxGeometry x="0.8" relative="1" as="geometry"><mxPoint y="-12" as="offset" /></mxGeometry>
         </mxCell>
 
+        <mxCell id="e_piece_type" value="es de tipo" style="endArrow=none;html=1;edgeStyle=orthogonalEdgeStyle;rounded=0;strokeColor=#9ca3af;fontSize=11;fontColor=#111827;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="t_piece" target="t_piece_type">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_piece_type_s" value="0..*" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=12;" vertex="1" connectable="0" parent="e_piece_type">
+          <mxGeometry x="-0.8" relative="1" as="geometry"><mxPoint y="-12" as="offset" /></mxGeometry>
+        </mxCell>
+        <mxCell id="e_piece_type_t" value="1" style="edgeLabel;html=1;align=center;verticalAlign=middle;resizable=0;points=[];fontSize=12;" vertex="1" connectable="0" parent="e_piece_type">
+          <mxGeometry x="0.8" relative="1" as="geometry"><mxPoint y="-12" as="offset" /></mxGeometry>
+        </mxCell>
+
         <!-- Leyenda -->
         <mxCell id="legend" value="&lt;b&gt;Leyenda&lt;/b&gt;&lt;br&gt;&lt;font color=&quot;#1f2937&quot;&gt;■&lt;/font&gt; Tabla obligatoria (todas en esta versión)&lt;br&gt;&lt;font color=&quot;#9ca3af&quot;&gt;┅&lt;/font&gt; Tabla opcional (ninguna por ahora)&lt;br&gt;&lt;i&gt;&lt;font color=&quot;#6b7280&quot;&gt;cursiva gris [0..1]&lt;/font&gt;&lt;/i&gt; Columna opcional (admite NULL)&lt;br&gt;&lt;b&gt;PK&lt;/b&gt; clave primaria · FK clave foránea&lt;br&gt;◆ Composición: al borrar la visualización se borran sus piezas&lt;br&gt;1 · 0..* Cardinalidad (un lado · muchos)" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#f9fafb;strokeColor=#9ca3af;fontSize=12;fontColor=#111827;" vertex="1" parent="1">
           <mxGeometry x="880" y="240" width="300" height="160" as="geometry" />
         </mxCell>
 
         <!-- Notas -->
-        <mxCell id="notes" value="&lt;b&gt;Notas de diseño&lt;/b&gt;&lt;br&gt;• Todos los id son long (BIGINT) autoincrementales. Fechas: ISO en texto (SQLite) y DATETIME (MySQL).&lt;br&gt;• Borrado lógico con active en user, bim_model y visualization. visualization_piece se borra físicamente, en cascada.&lt;br&gt;• user.nick es único entre todos los usuarios, activos o no (UNIQUE), se guarda siempre en minúsculas y no se puede cambiar. update_date es NULL hasta la primera modificación.&lt;br&gt;• Solo el propietario (visualization.user_id) puede modificar una visualización; si is_public es true, el resto de usuarios solo puede verla.&lt;br&gt;• bim_model.file_name es el nombre original; stored_file_name es el nombre aleatorio único con el que se guarda el fichero en disco.&lt;br&gt;• visualization_piece.content es un JSON cuya base indica el tipo de pieza.&lt;br&gt;• application_parameter no tiene relaciones: guarda el tipo de parámetro y sus valores (texto), que la aplicación interpreta según el tipo; los nombres y descripciones los pone el front, en cada idioma. Los parámetros de arranque siguen en settings.json.&lt;br&gt;• user.role es un enumerado guardado como texto: ADMIN (ve y gestiona todo), OPERATOR (modelos y sus propias visualizaciones) y VIEWER (solo ve las visualizaciones públicas). El usuario admin existe siempre y no se puede borrar ni cambiarle el rol. Las sesiones no se guardan en base de datos: viven en memoria de la API." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#f9fafb;strokeColor=#9ca3af;fontSize=12;fontColor=#111827;" vertex="1" parent="1">
+        <mxCell id="notes" value="&lt;b&gt;Notas de diseño&lt;/b&gt;&lt;br&gt;• Los id son long (BIGINT) autoincrementales, salvo el de visualization_piece_type, que es el valor del enumerado (texto). Fechas: ISO en texto (SQLite) y DATETIME (MySQL).&lt;br&gt;• Borrado lógico con active en user, bim_model y visualization. visualization_piece se borra físicamente, en cascada.&lt;br&gt;• user.nick es único entre todos los usuarios, activos o no (UNIQUE), se guarda siempre en minúsculas y no se puede cambiar. update_date es NULL hasta la primera modificación.&lt;br&gt;• Solo el propietario (visualization.user_id) puede modificar una visualización; si is_public es true, el resto de usuarios solo puede verla.&lt;br&gt;• bim_model.file_name es el nombre original; stored_file_name es el nombre aleatorio único con el que se guarda el fichero en disco.&lt;br&gt;• visualization_piece.type indica el tipo de pieza (clave foránea a visualization_piece_type, que lista los tipos soportados y se rellena con los datos básicos; su id es el propio valor del enumerado, no un número). visualization_piece.content es un JSON con los datos propios de ese tipo, y content_version la versión de su formato: la versión solo existe en la base de datos, no en el dominio ni en la API.&lt;br&gt;• application_parameter no tiene relaciones: guarda el tipo de parámetro y sus valores (texto), que la aplicación interpreta según el tipo; los nombres y descripciones los pone el front, en cada idioma. Los parámetros de arranque siguen en settings.json.&lt;br&gt;• user.role es un enumerado guardado como texto: ADMIN (ve y gestiona todo), OPERATOR (modelos y sus propias visualizaciones) y VIEWER (solo ve las visualizaciones públicas). El usuario admin existe siempre y no se puede borrar ni cambiarle el rol. Las sesiones no se guardan en base de datos: viven en memoria de la API." style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=4;fillColor=#f9fafb;strokeColor=#9ca3af;fontSize=12;fontColor=#111827;" vertex="1" parent="1">
           <mxGeometry x="40" y="660" width="1140" height="190" as="geometry" />
         </mxCell>
       </root>

@@ -103,8 +103,8 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 		self._cursor.fetchall.side_effect = [
 			[self._row(1, "A"), self._row(2, "B")],
 			[
-				{"id": 10, "visualization_id": 1, "content": content},
-				{"id": 11, "visualization_id": 1, "content": content},
+				{"id": 10, "visualization_id": 1, "type": "MARKER", "content_version": 1, "content": content},
+				{"id": 11, "visualization_id": 1, "type": "MARKER", "content_version": 1, "content": content},
 			],
 		];
 
@@ -121,7 +121,7 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 		content = VisualizationPieceContentMapper.to_content(PolylinePieceBuilder.build(points=points));
 		self._cursor.fetchall.side_effect = [
 			[self._row(1, "A")],
-			[{"id": 10, "visualization_id": 1, "content": content}],
+			[{"id": 10, "visualization_id": 1, "type": "POLYLINE", "content_version": 1, "content": content}],
 		];
 
 		visualizations = self._repository.get_all(None, None, 1);
@@ -136,7 +136,7 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 		"""Una pieza con contenido no válido (ValueError) es PersistenceError y la conexión se cierra."""
 		self._cursor.fetchall.side_effect = [
 			[self._row(1, "A")],
-			[{"id": 10, "visualization_id": 1, "content": "no es json"}],
+			[{"id": 10, "visualization_id": 1, "type": "MARKER", "content_version": 1, "content": "no es json"}],
 		];
 
 		with self.assertRaises(PersistenceError):
@@ -179,7 +179,7 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 		"""Con depth 1, get_by_id lee también las piezas de la visualización."""
 		content = VisualizationPieceContentMapper.to_content(MarkerPieceBuilder.build());
 		self._cursor.fetchone.return_value = self._row(7, "Vista");
-		self._cursor.fetchall.return_value = [{"id": 10, "content": content}];
+		self._cursor.fetchall.return_value = [{"id": 10, "type": "MARKER", "content_version": 1, "content": content}];
 
 		visualization = self._repository.get_by_id(7, 1);
 
@@ -230,15 +230,18 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 		self._connection.close.assert_called_once();
 
 	def test_add_stores_a_polyline_as_json_with_its_type_and_points_in_order(self) -> None:
-		"""add guarda una multilínea como JSON en `content`, con su tipo y sus puntos en el orden en que se unen."""
+		"""add guarda una multilínea con su tipo y su versión en columnas propias y sus puntos, en el orden en que se unen, en el JSON."""
 		self._cursor.lastrowid = 42;
 		points = [BIMModelNamedPoint(x=1.0, y=2.0, z=3.0), BIMModelNamedPoint(x=4.0, y=5.0, z=6.0)];
 		visualization = VisualizationBuilder.build(pieces=[PolylinePieceBuilder.build(points=points)]);
 
 		self._repository.add(visualization);
 
-		content = json.loads(self._cursor.execute.call_args_list[1].args[1][1]);
-		self.assertEqual("POLYLINE", content["type"]);
+		parameters = self._cursor.execute.call_args_list[1].args[1];
+		content = json.loads(parameters[3]);
+		self.assertEqual("POLYLINE", parameters[1]);
+		self.assertEqual(1, parameters[2]);
+		self.assertNotIn("type", content);
 		self.assertEqual(
 			[
 				{"x": 1.0, "y": 2.0, "z": 3.0, "name": "", "description": ""},

@@ -798,6 +798,9 @@ export type LanguageBase = {
 	/** Aviso de que no se han podido cargar las piezas de una visualización (se usa en más de un sitio). */
 	WEB_PIECES_LOAD_ERROR: string;
 
+	/** Aviso de que algunas piezas de una visualización no se han cargado (por ser de un tipo desconocido), con su número en `{0}` (se usa en más de un sitio). */
+	WEB_PIECES_SKIPPED_WARNING: string;
+
 	/** Título de la sección de puntos de una multilínea, y nombre de ese campo en los avisos (se usa en más de un sitio). */
 	WEB_POINTS: string;
 

@@ -45,8 +45,14 @@ CREATE TABLE visualization (
 	update_date   TEXT
 );
 
+CREATE TABLE visualization_piece_type (
+	id TEXT NOT NULL PRIMARY KEY
+);
+
 CREATE TABLE visualization_piece (
 	id               INTEGER PRIMARY KEY AUTOINCREMENT,
 	visualization_id INTEGER NOT NULL REFERENCES visualization(id) ON DELETE CASCADE,
+	type             TEXT    NOT NULL REFERENCES visualization_piece_type(id),
+	content_version  INTEGER NOT NULL,
 	content          TEXT    NOT NULL
 );

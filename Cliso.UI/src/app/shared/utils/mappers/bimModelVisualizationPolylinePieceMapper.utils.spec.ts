@@ -5,17 +5,16 @@ import { BimModelVisualizationPolylinePieceMapper } from 'src/app/shared/utils/m
 
 function createDto(): BimModelVisualizationPolylinePieceDto {
 	return {
-		color: '#00FF00',
+		appearance: { color: '#00FF00', opacity: 0.5, visible_through_model: false },
 		description: 'Recorrido de evacuación',
 		id: 7,
-		opacity: 0.5,
+		layer_order: 3,
 		points: [
 			{ description: 'Entrada', name: 'Puerta', x: 1, y: 2, z: 3 },
 			{ description: '', name: '', x: 4, y: 5, z: 6 }
 		],
 		title: 'Ruta',
 		type: 'POLYLINE',
-		visible_through_model: false,
 		width: 4
 	};
 }
@@ -25,11 +24,12 @@ describe('BimModelVisualizationPolylinePieceMapper', (): void => {
 		const piece: BimModelVisualizationPolylinePiece = BimModelVisualizationPolylinePieceMapper.ToModel(createDto());
 
 		expect(piece.Id).toBe(7);
+		expect(piece.LayerOrder).toBe(3);
 		expect(piece.Title).toBe('Ruta');
 		expect(piece.Description).toBe('Recorrido de evacuación');
-		expect(piece.Color.HexColor).toBe('#00FF00');
-		expect(piece.Opacity).toBe(0.5);
-		expect(piece.VisibleThroughModel).toBeFalse();
+		expect(piece.Appearance.Color.HexColor).toBe('#00FF00');
+		expect(piece.Appearance.Opacity).toBe(0.5);
+		expect(piece.Appearance.VisibleThroughModel).toBeFalse();
 		expect(piece.Width).toBe(4);
 		expect(piece.Points.length).toBe(2);
 		expect(piece.Points[0].Name).toBe('Puerta');

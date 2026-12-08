@@ -1,7 +1,8 @@
-from dataclasses import dataclass;
+from dataclasses import dataclass, field;
 
 from app.domain.models.bim_model_named_point import BIMModelNamedPoint;
 from app.domain.models.visualization_piece import VisualizationPiece;
+from app.domain.models.visualization_piece_appearance import VisualizationPieceAppearance;
 from app.domain.models.visualization_piece_type import VisualizationPieceType;
 
 
@@ -11,20 +12,11 @@ class BIMModelVisualizationPolylinePiece(VisualizationPiece):
 
 	# region PUBLIC PROPERTIES
 
-	type: VisualizationPieceType = VisualizationPieceType.POLYLINE;
-	"""Tipo de la pieza: siempre multilínea."""
-
-	opacity: float = 1.0;
-	"""Opacidad de la línea, de 0 (invisible) a 1 (opaca)."""
+	type: VisualizationPieceType = field(default=VisualizationPieceType.POLYLINE, init=False);
+	"""Tipo de la pieza: siempre multilínea (no se puede indicar al crearla)."""
 
 	description: str = "";
 	"""Descripción de la multilínea."""
-
-	title: str = "";
-	"""Título de la multilínea."""
-
-	visible_through_model: bool = True;
-	"""Si es True, la línea se ve a través del modelo cuando hay elementos del modelo delante."""
 
 	width: float = 1.0;
 	"""Grosor de la línea, en píxeles."""
@@ -32,7 +24,7 @@ class BIMModelVisualizationPolylinePiece(VisualizationPiece):
 	points: list[BIMModelNamedPoint];
 	"""Puntos de la línea, en el orden en que se unen."""
 
-	color: str = "#FF0000";
-	"""Color de la línea, en hexadecimal (`#RRGGBB`)."""
+	appearance: VisualizationPieceAppearance = field(default_factory=VisualizationPieceAppearance);
+	"""Apariencia de la línea: su color, su opacidad y si se ve a través del modelo."""
 
 	# endregion PUBLIC PROPERTIES

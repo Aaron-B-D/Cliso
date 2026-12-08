@@ -53,13 +53,13 @@ class TestSQLiteAdapter(unittest.TestCase):
 		self.assertTrue(self._database_path.is_file());
 
 	def test_create_makes_the_expected_tables(self) -> None:
-		"""`create` crea las cinco tablas del esquema."""
+		"""`create` crea las seis tablas del esquema."""
 		self._adapter.create();
 
 		names = self._get_table_names();
 
 		self.assertEqual(
-			["application_parameter", "bim_model", "user", "visualization", "visualization_piece"],
+			["application_parameter", "bim_model", "user", "visualization", "visualization_piece", "visualization_piece_type"],
 			names,
 		);
 

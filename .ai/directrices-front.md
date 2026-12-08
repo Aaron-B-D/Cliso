@@ -55,14 +55,20 @@ regiones, una clase por fichero...) **no se aplican aquí**.
 - **Sencillísimo:** el código debe entenderlo quien sabe poco TypeScript. Nada avanzado sin permiso expreso:
   genéricos, tipos condicionales o mapeados, utilidades de tipos (`Partial`, `Record`...), `as const`, `typeof` en
   tipos, decoradores propios, `any`. Sí: clases, interfaces, tipos de estructura, enumerados, `if`/`for`,
-  `async`/`await`. Excepciones permitidas: genéricos en `RequestUtils.AwaitRequest` y `TryGetResult`, `keyof` en
+  `async`/`await`. Excepciones permitidas: genéricos en `RequestUtils.AwaitRequest`, `TryGetResult` e `ICloneable<T>`
+  (la interfaz `Clone(): T` que implementan los modelos clonables; equivale a `ICloneable<T>` de C#), `keyof` en
   `LanguageManager.GetText` y `Partial<T>` para tratar JSON (el parámetro de los `Convert` estáticos que recuperan un
   objeto de su serialización, el retorno de `toJSON()` y el cast de `JSON.parse`): es la forma canónica de decir que
   lo leído puede traer campos que falten, que el `Convert` valida uno a uno.
 - **Interfaces y tipos:** una interfaz (`INombre`) solo define un contrato de métodos o funciones comunes, nunca
   propiedades. Para describir una estructura de propiedades se usa un `type` (`type Nombre = { ... };`), sin
   uniones ni combinaciones de tipos (salvo `| null` para «sin valor»). Otra excepción acordada: el retorno
-  `boolean | UrlTree` de un guard, que lo exige `CanActivateFn` (`UrlTree` es la redirección).
+  `boolean | UrlTree` de un guard, que lo exige `CanActivateFn` (`UrlTree` es la redirección). Otra más: la
+  intersección `&` en `dtos.definitions.ts`, para que un DTO incluya el de su base o el de la clase de la que hereda
+  (`BimModelNamedPointDto = BimModelPointDto & { ... }`), igual que el back hereda o compone esas clases.
+- **Orden de los parámetros del constructor de una pieza:** primero lo común a todas (`id`, `title`), después lo
+  compartido por composición (`position` o `points`, `appearance`) y al final lo propio del tipo (`icon`, `size`,
+  `width`, `anchorId`...). Los creadores estáticos, `createCopy` y los mappers siguen el mismo orden.
 - **Todo tipado de forma explícita:** variables, parámetros, retornos y propiedades. Sin `any`. `ng build` sin
   errores.
 - **Nombres:**

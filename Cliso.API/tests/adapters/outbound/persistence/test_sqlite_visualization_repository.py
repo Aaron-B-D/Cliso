@@ -1,3 +1,4 @@
+import sqlite3;
 import unittest;
 
 from app.adapters.outbound.persistence import SQLiteBIMModelRepository, SQLiteUserRepository, SQLiteVisualizationRepository;
@@ -60,8 +61,8 @@ class TestSQLiteVisualizationRepository(unittest.TestCase):
 		first = read.pieces[0];
 		assert isinstance(first, BIMModelVisualizationMarkerPiece);
 		self.assertEqual(added.pieces[0].id, first.id);
-		self.assertEqual(1.5, first.x);
-		self.assertEqual("#00FF00", first.color);
+		self.assertEqual(1.5, first.position.x);
+		self.assertEqual("#00FF00", first.appearance.color);
 
 	def test_add_saves_a_polyline_mixed_with_markers_and_keeps_the_order(self) -> None:
 		"""Una multilínea se guarda junto a marcadores y se recupera igual, con sus puntos y el orden de añadido."""
@@ -84,7 +85,7 @@ class TestSQLiteVisualizationRepository(unittest.TestCase):
 		assert isinstance(line, BIMModelVisualizationPolylinePiece);
 		self.assertIsNotNone(line.id);
 		self.assertEqual(points, line.points);
-		self.assertEqual("#00FF00", line.color);
+		self.assertEqual("#00FF00", line.appearance.color);
 
 	def test_add_without_pieces_saves_none(self) -> None:
 		"""Con `pieces` a None, `add` no guarda piezas: con `depth` 1 la lista queda vacía."""
@@ -204,7 +205,7 @@ class TestSQLiteVisualizationRepository(unittest.TestCase):
 		assert visualizations[1].pieces is not None;
 		piece = visualizations[1].pieces[0];
 		assert isinstance(piece, BIMModelVisualizationMarkerPiece);
-		self.assertEqual(3.0, piece.x);
+		self.assertEqual(3.0, piece.position.x);
 
 	def test_get_all_depth_1_respects_the_filters_when_loading_pieces(self) -> None:
 		"""Las piezas cargadas son las de las visualizaciones filtradas."""
@@ -307,7 +308,7 @@ class TestSQLiteVisualizationRepository(unittest.TestCase):
 		self.assertEqual(1, len(read.pieces));
 		piece = read.pieces[0];
 		assert isinstance(piece, BIMModelVisualizationMarkerPiece);
-		self.assertEqual(9.0, piece.x);
+		self.assertEqual(9.0, piece.position.x);
 
 	def test_update_with_an_empty_list_removes_all_the_pieces(self) -> None:
 		"""Con una lista vacía, `update` borra todas las piezas."""
@@ -432,6 +433,20 @@ class TestSQLiteVisualizationRepository(unittest.TestCase):
 			self._repository.deactivate(1);
 		with self.assertRaises(PersistenceError):
 			self._repository.delete(1);
+
+	def test_the_database_rejects_a_piece_with_an_unknown_type(self) -> None:
+		"""La clave foránea de `type` hace que la base de datos rechace un tipo que no está en `visualization_piece_type`."""
+		added = self._repository.add(self._build("Vista", pieces=[MarkerPieceBuilder.build()]));
+		assert added.id is not None;
+		connection = self._database.adapter.connect();
+		try:
+			with self.assertRaises(sqlite3.IntegrityError):
+				connection.execute(
+					"INSERT INTO visualization_piece (visualization_id, type, content_version, content) VALUES (?, ?, ?, ?)",
+					(added.id, "DESCONOCIDO", 1, "{}"),
+				);
+		finally:
+			connection.close();
 
 	def test_get_raises_persistence_error_if_a_piece_content_is_invalid(self) -> None:
 		"""Un contenido de pieza que no es JSON válido produce `PersistenceError`."""

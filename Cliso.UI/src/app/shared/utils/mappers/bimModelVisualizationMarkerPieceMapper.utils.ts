@@ -1,4 +1,3 @@
-import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { ID_NUMERIC_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { BimModelVisualizationMarkerPieceDto } from 'src/app/shared/definitions/dtos.definitions';
 import {
@@ -10,6 +9,8 @@ import {
 import { Color } from 'src/app/shared/models/color/color.models';
 import { BimModelVisualizationMarkerPiece } from 'src/app/shared/models/visualization/bimModelVisualizationMarkerPiece.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
+import { BimModelPointMapper } from 'src/app/shared/utils/mappers/bimModelPointMapper.utils';
+import { VisualizationPieceAppearanceMapper } from 'src/app/shared/utils/mappers/visualizationPieceAppearanceMapper.utils';
 
 /** Convierte, campo a campo, entre la pieza de marcador del front y la que envía y recibe el API. */
 export class BimModelVisualizationMarkerPieceMapper {
@@ -30,24 +31,21 @@ export class BimModelVisualizationMarkerPieceMapper {
 	public static ToDto(piece: BimModelVisualizationMarkerPiece): BimModelVisualizationMarkerPieceDto {
 		return {
 			anchor_id: piece.AnchorId,
-			color: piece.Color.HexColor,
+			appearance: VisualizationPieceAppearanceMapper.ToDto(piece.Appearance),
 			description: piece.Description,
 			dim_when_idle: piece.DimWhenIdle,
 			highlight_on_select: piece.HighlightOnSelect,
 			icon: piece.Icon,
 			id: piece.Id === ID_NUMERIC_UNDEFINED ? null : piece.Id,
+			layer_order: piece.LayerOrder,
 			link: piece.Link,
 			link_target: piece.LinkTarget,
-			opacity: piece.Opacity,
+			position: BimModelPointMapper.ToDto(piece.Position),
 			size: piece.Size,
 			text_color: piece.TextColor.HexColor,
 			title: piece.Title,
 			title_position: piece.TitlePosition,
-			type: BimModelVisualizationMarkerPieceMapper._MARKER_TYPE,
-			visible_through_model: piece.VisibleThroughModel,
-			x: piece.Position.X,
-			y: piece.Position.Y,
-			z: piece.Position.Z
+			type: BimModelVisualizationMarkerPieceMapper._MARKER_TYPE
 		};
 	}
 
@@ -60,23 +58,22 @@ export class BimModelVisualizationMarkerPieceMapper {
 	public static ToModel(dto: BimModelVisualizationMarkerPieceDto): BimModelVisualizationMarkerPiece {
 		const piece: BimModelVisualizationMarkerPiece = new BimModelVisualizationMarkerPiece(
 			CheckUtils.IsNull(dto.id) ? ID_NUMERIC_UNDEFINED : dto.id,
-			new BimViewerPoint(dto.x, dto.y, dto.z),
-			new Color(dto.color),
+			dto.title,
+			BimModelPointMapper.ToModel(dto.position),
+			VisualizationPieceAppearanceMapper.ToModel(dto.appearance),
 			BimModelVisualizationMarkerPieceMapper.toIcon(dto.icon),
 			dto.size,
-			dto.title,
 			dto.anchor_id
 		);
 
 		piece.Description = dto.description;
 		piece.DimWhenIdle = dto.dim_when_idle;
 		piece.HighlightOnSelect = dto.highlight_on_select;
+		piece.LayerOrder = dto.layer_order;
 		piece.Link = dto.link;
 		piece.LinkTarget = BimModelVisualizationMarkerPieceMapper.toLinkTarget(dto.link_target);
-		piece.Opacity = dto.opacity;
 		piece.TextColor = new Color(dto.text_color);
 		piece.TitlePosition = BimModelVisualizationMarkerPieceMapper.toTitlePosition(dto.title_position);
-		piece.VisibleThroughModel = dto.visible_through_model;
 
 		return piece;
 	}

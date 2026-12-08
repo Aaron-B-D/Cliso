@@ -28,49 +28,41 @@ type BimModelDto = {
 	file_size: number | null;
 };
 
+/** Punto con nombre del modelo BIM (una coordenada con nombre y descripción) tal y como lo envía y lo recibe el API. */
+type BimModelNamedPointDto = BimModelPointDto & {
+	description: string;
+	name: string;
+};
+
+/** Punto del modelo BIM (una coordenada) tal y como lo envía y lo recibe el API. */
+type BimModelPointDto = {
+	x: number;
+	y: number;
+	z: number;
+};
+
 /** Pieza de marcador de una visualización (un icono de un color, con título, en una coordenada del modelo BIM) tal y como la envía y la recibe el API. */
-type BimModelVisualizationMarkerPieceDto = {
+type BimModelVisualizationMarkerPieceDto = VisualizationPieceDto & {
 	anchor_id: number | null;
-	color: string;
+	appearance: VisualizationPieceAppearanceDto;
 	description: string;
 	dim_when_idle: boolean;
 	highlight_on_select: boolean;
 	icon: string;
-	id: number | null;
 	link: string;
 	link_target: string;
-	opacity: number;
+	position: BimModelPointDto;
 	size: number;
 	text_color: string;
-	title: string;
 	title_position: string;
-	type: string;
-	visible_through_model: boolean;
-	x: number;
-	y: number;
-	z: number;
 };
 
 /** Pieza de multilínea de una visualización (puntos del modelo BIM unidos en orden) tal y como la envía y la recibe el API. */
-type BimModelVisualizationPolylinePieceDto = {
-	color: string;
+type BimModelVisualizationPolylinePieceDto = VisualizationPieceDto & {
+	appearance: VisualizationPieceAppearanceDto;
 	description: string;
-	id: number | null;
-	opacity: number;
-	points: BimModelVisualizationPolylinePointDto[];
-	title: string;
-	type: string;
-	visible_through_model: boolean;
+	points: BimModelNamedPointDto[];
 	width: number;
-};
-
-/** Punto de una multilínea tal y como lo envía y lo recibe el API. */
-type BimModelVisualizationPolylinePointDto = {
-	description: string;
-	name: string;
-	x: number;
-	y: number;
-	z: number;
 };
 
 /** Datos que se envían al API para iniciar sesión. */
@@ -137,9 +129,18 @@ type VisualizationDto = {
 	pieces: VisualizationPieceDto[] | null;
 };
 
+/** Apariencia de una pieza que se pinta sobre el modelo BIM (color, opacidad y si se ve a través del modelo) tal y como la envía y la recibe el API. */
+type VisualizationPieceAppearanceDto = {
+	color: string;
+	opacity: number;
+	visible_through_model: boolean;
+};
+
 /** Lo que tiene toda pieza de una visualización, sea del tipo que sea, tal y como la envía y la recibe el API. */
 type VisualizationPieceDto = {
 	id: number | null;
+	layer_order: number;
+	title: string;
 	type: string;
 };
 
@@ -150,9 +151,10 @@ export {
 	type ApplicationParameterModificationDto,
 	type ApplicationParametersDto,
 	type BimModelDto,
+	type BimModelNamedPointDto,
+	type BimModelPointDto,
 	type BimModelVisualizationMarkerPieceDto,
 	type BimModelVisualizationPolylinePieceDto,
-	type BimModelVisualizationPolylinePointDto,
 	type LoginDto,
 	type PasswordRequirementsDto,
 	type ServerHealthDto,
@@ -161,5 +163,6 @@ export {
 	type UserDto,
 	type UserModificationDto,
 	type VisualizationDto,
+	type VisualizationPieceAppearanceDto,
 	type VisualizationPieceDto
 };

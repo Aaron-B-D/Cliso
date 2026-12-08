@@ -275,6 +275,7 @@ export class LanguageEn {
 		WEB_PIECE_POLYLINE_NAME: 'Polyline',
 		WEB_PIECES: 'Pieces',
 		WEB_PIECES_LOAD_ERROR: 'The pieces could not be loaded',
+		WEB_PIECES_SKIPPED_WARNING: 'Pieces not loaded: {0}',
 		WEB_POINTS: 'Points',
 		WEB_PREVIEW: 'Preview',
 		WEB_SERVER_DISCONNECTED_ALERT: 'The server cannot be reached. Please try again in a moment.',
