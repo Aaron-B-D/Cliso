@@ -13,7 +13,7 @@ from app.application.exceptions import (
 );
 from app.application.use_cases import PermissionService, VisualizationService;
 from app.domain.models import (
-	BIMModelPoint,
+	BIMModelNamedPoint,
 	BIMModelVisualizationMarkerPiece,
 	BIMModelVisualizationPolylinePiece,
 	Session,
@@ -307,11 +307,11 @@ class TestVisualizationService(unittest.TestCase):
 		"""NaN e infinito en cualquier coordenada de un punto de una multilínea se rechazan."""
 		session = self._session(UserRole.OPERATOR, 3);
 		for bad_point in (
-			BIMModelPoint(x=float("nan"), y=0.0, z=0.0),
-			BIMModelPoint(x=0.0, y=float("inf"), z=0.0),
-			BIMModelPoint(x=0.0, y=0.0, z=float("-inf")),
+			BIMModelNamedPoint(x=float("nan"), y=0.0, z=0.0),
+			BIMModelNamedPoint(x=0.0, y=float("inf"), z=0.0),
+			BIMModelNamedPoint(x=0.0, y=0.0, z=float("-inf")),
 		):
-			polyline = PolylinePieceBuilder.build(points=[BIMModelPoint(x=0.0, y=0.0, z=0.0), bad_point]);
+			polyline = PolylinePieceBuilder.build(points=[BIMModelNamedPoint(x=0.0, y=0.0, z=0.0), bad_point]);
 			with self.assertRaises(VisualizationValidationError):
 				self.service.add_visualization(session, self._new_visualization(pieces=[polyline]));
 

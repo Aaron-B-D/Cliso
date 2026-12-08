@@ -207,11 +207,17 @@ export type LanguageBase = {
 	/** Botón de activar o desactivar el resaltado de elementos al hacer clic (BimModelWorkspace). */
 	BMW_HIGHLIGHT: string;
 
+	/** Aviso de que no se ha podido preparar el dibujo de un tipo de pieza en el visor (BimModelWorkspace). */
+	BMW_LAYERS_ERROR: string;
+
 	/** Aviso de que no se ha podido llevar la vista a la pieza (BimModelWorkspace). */
 	BMW_LOCATE_ERROR: string;
 
 	/** Botón de desplegar o plegar el panel integrado en el visor (BimModelWorkspace). */
 	BMW_PANEL: string;
+
+	/** Indicación de que cada clic en el modelo añade un punto a la pieza seleccionada (BimModelWorkspace). */
+	BMW_PICKING: string;
 
 	/** Aviso de que no se ha podido crear la pieza del tipo elegido (BimModelWorkspace). */
 	BMW_PIECE_CREATE_ERROR: string;
@@ -528,6 +534,66 @@ export type LanguageBase = {
 	/** Aviso de que la visualización se ha modificado correctamente (VisualizationEditor). */
 	VE_UPDATED: string;
 
+	/** Interruptor que activa el modo de añadir puntos con clics en el modelo (VisualizationPolylinePanel). */
+	VLP_ADD_POINTS: string;
+
+	/** Explicación del modo de añadir puntos (VisualizationPolylinePanel). */
+	VLP_ADD_POINTS_TIP: string;
+
+	/** Etiqueta del color de la línea (VisualizationPolylinePanel). */
+	VLP_COLOR: string;
+
+	/** Botón que quita un punto de la línea (VisualizationPolylinePanel). */
+	VLP_DELETE_POINT: string;
+
+	/** Etiqueta de la descripción de la multilínea (VisualizationPolylinePanel). */
+	VLP_DESCRIPTION: string;
+
+	/** Botón que baja un punto en el orden de la línea (VisualizationPolylinePanel). */
+	VLP_MOVE_DOWN: string;
+
+	/** Botón que sube un punto en el orden de la línea (VisualizationPolylinePanel). */
+	VLP_MOVE_UP: string;
+
+	/** Aviso de que se ha llegado al máximo de puntos de una multilínea, con el máximo en `{0}` (VisualizationPolylinePanel). */
+	VLP_MAX_POINTS: string;
+
+	/** Texto cuando la multilínea aún no tiene puntos (VisualizationPolylinePanel). */
+	VLP_NO_POINTS: string;
+
+	/** Etiqueta de la opacidad de la línea, en porcentaje (VisualizationPolylinePanel). */
+	VLP_OPACITY: string;
+
+	/** Nombre por defecto de un punto sin nombre propio, con su número en `{0}` (VisualizationPolylinePanel). */
+	VLP_POINT_DEFAULT_NAME: string;
+
+	/** Etiqueta de la descripción de un punto (VisualizationPolylinePanel). */
+	VLP_POINT_DESCRIPTION: string;
+
+	/** Etiqueta del nombre de un punto (VisualizationPolylinePanel). */
+	VLP_POINT_NAME: string;
+
+	/** Nombre del campo de los puntos de una multilínea en los avisos, con su título en `{0}` (PolylinePieceValidator). */
+	VLP_POINTS_OF_PIECE: string;
+
+	/** Título de la sección de aspecto (VisualizationPolylinePanel). */
+	VLP_SECTION_APPEARANCE: string;
+
+	/** Título de la sección de contenido (VisualizationPolylinePanel). */
+	VLP_SECTION_CONTENT: string;
+
+	/** Título del detalle del punto seleccionado (VisualizationPolylinePanel). */
+	VLP_SELECTED_POINT: string;
+
+	/** Etiqueta del título de la multilínea (VisualizationPolylinePanel). */
+	VLP_TITLE: string;
+
+	/** Interruptor de ver la línea a través del modelo (VisualizationPolylinePanel). */
+	VLP_VISIBLE_THROUGH_MODEL: string;
+
+	/** Etiqueta del grosor de la línea (VisualizationPolylinePanel). */
+	VLP_WIDTH: string;
+
 	/** Etiqueta del elemento del modelo al que está anclado un marcador (VisualizationMarkerPanel). */
 	VMP_ANCHOR: string;
 
@@ -720,11 +786,20 @@ export type LanguageBase = {
 	/** Nombre del tipo de pieza marcador (se usa en más de un sitio). */
 	WEB_PIECE_MARKER_NAME: string;
 
+	/** Para qué sirve el tipo de pieza multilínea (se usa en más de un sitio). */
+	WEB_PIECE_POLYLINE_DESCRIPTION: string;
+
+	/** Nombre del tipo de pieza multilínea (se usa en más de un sitio). */
+	WEB_PIECE_POLYLINE_NAME: string;
+
 	/** Piezas: pestaña con las piezas de una visualización (se usa en más de un sitio). */
 	WEB_PIECES: string;
 
 	/** Aviso de que no se han podido cargar las piezas de una visualización (se usa en más de un sitio). */
 	WEB_PIECES_LOAD_ERROR: string;
+
+	/** Título de la sección de puntos de una multilínea, y nombre de ese campo en los avisos (se usa en más de un sitio). */
+	WEB_POINTS: string;
 
 	/** Pestaña de previsualización 3D (se usa en más de un sitio). */
 	WEB_PREVIEW: string;

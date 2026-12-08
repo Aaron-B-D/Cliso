@@ -1,6 +1,5 @@
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
-import { VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
+import { VisualizationPieceTooltip, VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
 
 /**
  * Pieza de una visualización: lo que se muestra sobre el modelo BIM. Establece el contrato común de todos los tipos de
@@ -64,10 +63,10 @@ export abstract class VisualizationPiece {
 	public abstract GetLabel(): string;
 
 	/**
-	 * Devuelve cómo se pinta la pieza en el visor 3D. El visor avisa de ella con su `LocalId` al seleccionarla o moverla.
-	 * @returns Los marcadores con los que se pinta; vacío si este tipo de pieza no se pinta en el visor.
+	 * Devuelve lo que muestra la información emergente al pasar el puntero por la pieza en el visor.
+	 * @returns El contenido de la información emergente; `null` si este tipo de pieza no muestra ninguna.
 	 */
-	public abstract GetViewerMarkers(): BimViewerMarker[];
+	public abstract GetTooltip(): VisualizationPieceTooltip | null;
 
 	/**
 	 * Lleva la pieza a un punto del modelo, tras arrastrarla o al recolocarla sobre otro elemento del modelo.

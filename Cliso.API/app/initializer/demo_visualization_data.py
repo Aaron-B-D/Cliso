@@ -1,7 +1,12 @@
 from typing import ClassVar;
 
 from app.application.use_cases import UserService;
-from app.domain.models import BIMModelPoint, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, Visualization;
+from app.domain.models import (
+	BIMModelNamedPoint,
+	BIMModelVisualizationMarkerPiece,
+	BIMModelVisualizationPolylinePiece,
+	Visualization,
+);
 from app.initializer.demo_data import DemoData;
 
 
@@ -29,8 +34,9 @@ class DemoVisualizationData:
 	def get_visualizations(user_ids: dict[str, int], model_ids: dict[str, int]) -> list[Visualization]:
 		"""Devuelve las visualizaciones de demostración de todos los modelos BIM, sin guardar (sin `id`).
 
-		Hay trece, repartidas entre el administrador y los dos operadores (cada modelo tiene al menos tres): unas públicas y
-		otras privadas, con marcadores libres y anclados, una multilínea y las distintas opciones de aspecto y comportamiento.
+		Hay catorce, repartidas entre el administrador y los dos operadores (cada modelo tiene al menos tres): unas públicas y
+		otras privadas, con marcadores libres y anclados, multilíneas de distinto color, grosor, opacidad y número de puntos
+		(con y sin nombres, visibles o no a través del modelo) y las distintas opciones de aspecto y comportamiento.
 
 		Args:
 			user_ids: Identificador de cada usuario ya guardado, por su nick.
@@ -86,12 +92,13 @@ class DemoVisualizationData:
 					piece(x=0.2, y=0.4, z=-0.7, color="#FFA500", icon="FLAG", title="Acceso este"),
 					BIMModelVisualizationPolylinePiece(
 						points=[
-							BIMModelPoint(x=0.08, y=0.01, z=-0.05),
-							BIMModelPoint(x=0.2, y=0.4, z=-0.7),
-							BIMModelPoint(x=0.3, y=0.4, z=-1.0),
-							BIMModelPoint(x=0.5, y=0.4, z=-1.3),
+							BIMModelNamedPoint(x=0.08, y=0.01, z=-0.05, name="Entrada", description="Punto de partida de la ruta."),
+							BIMModelNamedPoint(x=0.2, y=0.4, z=-0.7, name="Acceso este"),
+							BIMModelNamedPoint(x=0.3, y=0.4, z=-1.0, name="Acceso norte"),
+							BIMModelNamedPoint(x=0.5, y=0.4, z=-1.3, name="Acceso sur"),
 						],
 						color="#FFA500", title="Ruta de acceso", width=2.0,
+						description="Recorrido por los accesos del edificio.",
 					),
 				],
 			),
@@ -111,6 +118,15 @@ class DemoVisualizationData:
 					piece(
 						x=-4.82, y=1.57, z=-2.92, anchor_id=35959, color="#A855F7", icon="PIN", size=0.8, title="Cubierta",
 						description="Cubierta plana con aislamiento.", title_position="ABOVE",
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=-6.89, y=0.21, z=-2.8, name="Salón", description="Se empieza por la zona de estar."),
+							BIMModelNamedPoint(x=0.08, y=0.21, z=-3.9, name="Dormitorio", description="Se comprueba la carpintería."),
+							BIMModelNamedPoint(x=-4.82, y=1.57, z=-2.92, name="Cubierta", description="Se termina en la azotea."),
+						],
+						color="#00FF00", title="Visita guiada", width=3.0, opacity=0.9,
+						description="Orden recomendado de la visita: cada punto lleva su propia nota.",
 					),
 				],
 			),
@@ -150,6 +166,47 @@ class DemoVisualizationData:
 					piece(
 						x=0.75, y=1.14, z=-3.22, anchor_id=2637, color="#EF4444", icon="WARNING", title="B204",
 						description="Falta el rodapié del dormitorio.", highlight_on_select=True,
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=4.78, y=-1.95, z=1.09, name="A101"),
+							BIMModelNamedPoint(x=4.89, y=1.3, z=-2.73, name="A201"),
+							BIMModelNamedPoint(x=0.75, y=1.14, z=-3.22, name="B204"),
+							BIMModelNamedPoint(x=-1.01, y=-1.95, z=-6.56, name="B101"),
+						],
+						color="#3B82F6", title="Ronda de inspección", width=2.0,
+						description="Orden de la ronda entre las dos viviendas. Se ve a través del modelo.",
+					),
+				],
+			),
+			Visualization(
+				user_id=admin, bim_model_id=model, name="Trazado de instalaciones", is_public=True,
+				description="Solo multilíneas, sin marcadores: agua, electricidad y un tramo oculto tras el modelo.",
+				pieces=[
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=6.08, y=-2.22, z=4.54, name="Acometida", description="Entrada de agua en el acceso."),
+							BIMModelNamedPoint(x=0.79, y=-1.95, z=3.36, name="Cocina"),
+							BIMModelNamedPoint(x=-1.01, y=-1.95, z=-6.56, name="Salón B"),
+						],
+						color="#0EA5E9", title="Red de agua", width=4.0, opacity=0.85,
+						description="Tubería de abastecimiento desde el acceso hasta la vivienda B.",
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=6.08, y=-2.22, z=4.54, name="Cuadro general"),
+							BIMModelNamedPoint(x=4.78, y=-1.95, z=1.09, name="Salón A"),
+							BIMModelNamedPoint(x=4.89, y=1.3, z=-2.73, name="Dormitorio A"),
+						],
+						color="#FACC15", title="Línea eléctrica", width=1.5,
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=1.9, y=4.6, z=-2.7, name="Cubierta"),
+							BIMModelNamedPoint(x=4.89, y=1.3, z=-2.73, name="Dormitorio A"),
+						],
+						color="#64748B", title="Bajante oculta", width=3.0, opacity=0.6, visible_through_model=False,
+						description="Solo se ve cuando no hay elementos del modelo delante.",
 					),
 				],
 			),
@@ -191,6 +248,11 @@ class DemoVisualizationData:
 					piece(
 						x=-2.8, y=-1.4, z=-10.0, color="#F59E0B", icon="PIN", title="Contenedor",
 						description="Punto de recogida de escombros.", title_position="BELOW",
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[BIMModelNamedPoint(x=6.5, y=-1.4, z=4.5), BIMModelNamedPoint(x=-2.8, y=-1.4, z=-10.0)],
+						color="#F59E0B", title="Recorrido de la carretilla", width=4.0, opacity=0.6,
+						description="Línea de solo dos puntos, gruesa y semitransparente.",
 					),
 					piece(
 						x=1.9, y=4.6, z=-2.7, color="#EF4444", icon="WARNING", title="Cubierta",
@@ -237,6 +299,16 @@ class DemoVisualizationData:
 						title="Escalera del sótano", description="Revisar el antideslizante.",
 						dim_when_idle=True, highlight_on_select=True,
 					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=18.65, y=0.53, z=5.78, name="Sala 1-1"),
+							BIMModelNamedPoint(x=18.65, y=4.43, z=2.87, name="Sala 2-1"),
+							BIMModelNamedPoint(x=-10.02, y=4.43, z=4.97, name="Sala 2-2", description="Aquí hay que revisar la ventilación."),
+							BIMModelNamedPoint(x=-5.07, y=-3.46, z=3.21, name="Escalera del sótano"),
+						],
+						color="#22C55E", title="Ronda de mantenimiento", width=2.5,
+						description="Orden de las revisiones, de la planta baja al sótano.",
+					),
 				],
 			),
 			Visualization(
@@ -264,6 +336,24 @@ class DemoVisualizationData:
 						x=16.82, y=0.07, z=3.68, anchor_id=95172, color="#3B82F6", icon="INFO", size=1.3,
 						title="Escalera de evacuación", description="Comunica las plantas en caso de evacuación.",
 						highlight_on_select=True,
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=16.82, y=0.07, z=3.68, name="Escalera de evacuación"),
+							BIMModelNamedPoint(x=0.4, y=0.08, z=0.05, name="Salida 1", description="Salida más cercana a la escalera."),
+						],
+						color="#EF4444", title="Ruta de evacuación", width=4.0,
+						description="Itinerario desde la escalera hasta la salida 1.",
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=-12.77, y=0.08, z=0.86, name="Salida 3"),
+							BIMModelNamedPoint(x=-5.77, y=0.08, z=0.86, name="Salida 2"),
+							BIMModelNamedPoint(x=0.4, y=0.08, z=0.05, name="Salida 1"),
+							BIMModelNamedPoint(x=36.91, y=0.08, z=0.05, name="Salida 4"),
+						],
+						color="#22C55E", title="Pasillo de salidas", width=1.0, opacity=0.7,
+						description="Eje de las cuatro salidas: línea fina para ver el conjunto.",
 					),
 				],
 			),
@@ -304,6 +394,15 @@ class DemoVisualizationData:
 					piece(
 						x=18.65, y=-4.49, z=-0.55, anchor_id=28398, color="#A855F7", icon="FLAG", size=1.2,
 						title="Losa de cimentación", description="Hormigón de 300 mm.", title_position="BELOW",
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=18.65, y=-3.12, z=-1.27, name="Sala 0-1"),
+							BIMModelNamedPoint(x=-3.73, y=-3.12, z=-1.27, name="Sala 0-2"),
+							BIMModelNamedPoint(x=-2.35, y=-3.07, z=-4.74, name="Sala 0-3"),
+						],
+						color="#64748B", title="Ronda del sótano", width=2.0, visible_through_model=False,
+						description="Como los marcadores de las salas, queda tapada por el modelo al mirar desde arriba.",
 					),
 				],
 			),
@@ -350,6 +449,16 @@ class DemoVisualizationData:
 						x=-2.09, y=1.06, z=7.48, anchor_id=76108, color="#22C55E", icon="CHECK", title="Entrada",
 						description="Puerta exterior doble acristalada.", title_position="HIDDEN",
 					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=-2.09, y=1.06, z=7.48, name="Entrada"),
+							BIMModelNamedPoint(x=-0.59, y=0.39, z=0.28, name="Recepción"),
+							BIMModelNamedPoint(x=-0.26, y=4.64, z=7.08, name="Estudio de pilates"),
+							BIMModelNamedPoint(x=0.67, y=9.29, z=2.96, name="Gimnasio"),
+						],
+						color="#A855F7", title="Circuito del cliente", width=3.0,
+						description="Recorrido habitual de un cliente nuevo, de la entrada al gimnasio.",
+					),
 				],
 			),
 			Visualization(
@@ -376,6 +485,16 @@ class DemoVisualizationData:
 						x=6.89, y=-0.06, z=-2.08, anchor_id=226072, color="#14B8A6", icon="INFO", title="Aseo",
 						description="Inodoro de vestuario.",
 					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=7.43, y=1.0, z=1.4),
+							BIMModelNamedPoint(x=8.4, y=1.0, z=1.65),
+							BIMModelNamedPoint(x=9.59, y=1.0, z=1.97),
+							BIMModelNamedPoint(x=10.13, y=1.0, z=-0.05),
+						],
+						color="#0EA5E9", title="Fila de duchas", width=1.5, opacity=0.8,
+						description="Une las cuatro duchas, sin nombres de punto.",
+					),
 				],
 			),
 			Visualization(
@@ -393,6 +512,15 @@ class DemoVisualizationData:
 					piece(
 						x=-1.5, y=1.0, z=8.0, color="#22C55E", icon="FLAG", title="Cartel de bienvenida",
 						description="Marcador libre: aún sin anclar.",
+					),
+					BIMModelVisualizationPolylinePiece(
+						points=[
+							BIMModelNamedPoint(x=-5.85, y=1.02, z=-7.03, name="Escalera"),
+							BIMModelNamedPoint(x=-6.87, y=2.78, z=-6.99, name="Barandilla"),
+							BIMModelNamedPoint(x=-1.5, y=1.0, z=8.0, name="Cartel de bienvenida"),
+						],
+						color="#F59E0B", title="Itinerario de rótulos", width=2.0,
+						description="Borrador del orden en que se colocarán los rótulos.",
 					),
 				],
 			),

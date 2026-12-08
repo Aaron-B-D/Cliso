@@ -172,11 +172,11 @@ Estructura funcional de la aplicación. Los diagramas `.drawio` de esta carpeta 
   con la lista de piezas y, debajo, el detalle de la pieza seleccionada; el panel arranca plegado y se pliega y despliega
   con un botón sobre la esquina del visor; en móvil, el visor arriba y el panel debajo).
   - **Pieza y elemento:** una *pieza* es lo que se añade sobre el modelo y forma parte de la visualización (hoy solo
-    marcadores); un *elemento* es una parte del propio modelo IFC (un muro, una puerta...) a la que se ancla una pieza.
+    marcadores y multilíneas); un *elemento* es una parte del propio modelo IFC (un muro, una puerta...) a la que se ancla una pieza.
   - **Las piezas son de cualquier tipo.** Cada tipo se declara en `VisualizationPieceTypes` (nombre, descripción e icono) y
     tiene su propio panel de detalle: `VisualizationPieceDetailComponent` pone como título el nombre del tipo de la pieza
     seleccionada (nunca un texto fijo) y delega en el panel del tipo (`VisualizationMarkerPanelComponent` para el
-    marcador). Un tipo nuevo se añade con su declaración, su panel y una rama en el detalle.
+    marcador). Un tipo nuevo se añade con su declaración, su capa en el visor, su panel y una rama en el detalle.
   - *Añadir pieza* abre un panel flotante anclado al botón (a su izquierda, sobre el visor) con una ficha común (icono,
     tipo, qué es y para qué sirve) por tipo; elegir uno cierra el panel y, si la pieza se coloca en el modelo, el
     siguiente clic la crea.
@@ -191,6 +191,25 @@ Estructura funcional de la aplicación. Los diagramas `.drawio` de esta carpeta 
     en el visor o en la lista y, en edición, se arrastra sobre el modelo (uno anclado se reancla al elemento donde se
     suelta; uno libre sigue libre). El anclaje es un desplegable con buscador de los elementos del modelo (nombre · id);
     elegir uno ancla el marcador y *Liberar* quita el ancla. Un marcador nuevo nace anclado al elemento donde se coloca.
+  - **Multilínea** (diseño «Editor de visualizaciones v2», página «Panel de multilínea»): una serie ordenada de puntos del
+    modelo unidos por una línea (un recorrido, una ruta...). Se crea al momento desde *Añadir pieza*, sin puntos y con el
+    modo *Añadir puntos* activo. Su panel tiene tres secciones: *Contenido* (título y descripción), *Aspecto* (color, grosor, opacidad y visible a través del modelo) y *Puntos*. En *Puntos*,
+    *Añadir puntos en el modelo* es un interruptor (el mismo componente que *Visible a través del modelo*): mientras está
+    activo, cada clic en el modelo añade un punto al final y la línea se redibuja; se desactiva con el mismo interruptor o
+    con Esc, y mientras tanto el visor muestra la indicación «Haz clic en el modelo para añadir un punto».
+    La lista muestra los puntos en el orden en que se unen, una fila por punto con un asa para arrastrarla, su nombre (que
+    lo selecciona) y las acciones siempre visibles: ↑ y ↓ (reordenar) y papelera (quitar). Arrastrar es un extra: los
+    botones cubren el teclado y el táctil. El punto seleccionado lleva el borde blanco de los elementos resaltados y se
+    edita en la sección *Punto seleccionado*, debajo de la lista: nombre, descripción y coordenadas X/Y/Z. El nombre y la
+    descripción son opcionales; sin nombre se muestra «Punto N», según su posición. En el visor, el punto seleccionado se resalta con un anillo, pulsar un punto lo
+    selecciona y, al pasar el ratón por él, una información emergente enseña su nombre y su descripción (la línea en sí no
+    responde al ratón). La pieza puede tener 0 o 1 punto mientras se edita; para guardar hacen falta entre 2 y 500 (el aviso sale en
+    el panel de alertas). Quedan fuera por ahora arrastrar los puntos en el visor, seleccionar la línea con un clic y
+    anclar los puntos a elementos del modelo.
+  - **Capas del visor** (página «Capas del visor»): el visor 3D se compone de capas. Las de la capa 0 (`bimViewer`) dibujan
+    primitivas con ids opacos (marcadores, líneas) y no saben qué es una pieza; cada tipo de pieza aporta además una capa de
+    pieza (capa 1) que traduce sus piezas a esas primitivas, pareja de su subpanel. Un tipo nuevo se registra en el catálogo
+    con su capa y no obliga a tocar el workspace, la sesión, el visor ni la lista.
 - **Tamaño de los editores:** el modal se abre con un ancho de `min(80rem, 95vw)` desde `md` y se puede
   redimensionar o maximizar. El de visualizaciones se abre más alto (`--es-height`).
 

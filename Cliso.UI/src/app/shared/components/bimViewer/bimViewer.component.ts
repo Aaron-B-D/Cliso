@@ -12,12 +12,11 @@ import {
 	ViewChild
 } from '@angular/core';
 
-import { BimViewerLoadState, IBimViewerAccess } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
+import { BimViewerLoadState, IBimViewerAccess, IBimViewerLayer } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
 import { BimViewerElement } from 'src/app/shared/components/bimViewer/models/bimViewerElement.models';
 import { BimViewerEngineAssets } from 'src/app/shared/components/bimViewer/models/bimViewerEngineAssets.models';
 import { BimViewerHighlight } from 'src/app/shared/components/bimViewer/models/bimViewerHighlight.models';
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { BimViewerSceneStyle } from 'src/app/shared/components/bimViewer/models/bimViewerSceneStyle.models';
 import { BimViewerView } from 'src/app/shared/components/bimViewer/models/bimViewerView.models';
@@ -41,63 +40,6 @@ export class BimViewerCompiledEvent {
 	 */
 	constructor(access: IBimViewerAccess) {
 		this.Access = access;
-	}
-
-	//#endregion CONSTRUCTOR
-}
-
-/** El puntero ha entrado en un marcador o ha salido de él: trae el marcador y la posición del puntero relativa al visor. */
-export class BimViewerMarkerHoveredEvent {
-	//#region PUBLIC PROPERTIES
-
-	/** Identificador del marcador bajo el puntero. Es `null` si el puntero ya no está sobre ninguno. */
-	public readonly MarkerId: string | null;
-
-	/** Posición horizontal del puntero, en píxeles, desde el borde izquierdo del visor. */
-	public readonly X: number;
-
-	/** Posición vertical del puntero, en píxeles, desde el borde superior del visor. */
-	public readonly Y: number;
-
-	//#endregion PUBLIC PROPERTIES
-
-	//#region CONSTRUCTOR
-
-	/**
-	 * @param markerId Identificador del marcador bajo el puntero, o `null` si no hay ninguno.
-	 * @param x Posición horizontal del puntero relativa al visor.
-	 * @param y Posición vertical del puntero relativa al visor.
-	 */
-	constructor(markerId: string | null, x: number, y: number) {
-		this.MarkerId = markerId;
-		this.X = x;
-		this.Y = y;
-	}
-
-	//#endregion CONSTRUCTOR
-}
-
-/** Se ha soltado un marcador tras arrastrarlo: trae su identificador y lo alcanzado en el modelo bajo el puntero. */
-export class BimViewerMarkerMovedEvent {
-	//#region PUBLIC PROPERTIES
-
-	/** Punto del modelo y elemento donde se ha soltado el marcador. */
-	public readonly Hit: BimViewerHit;
-
-	/** Identificador del marcador movido. */
-	public readonly MarkerId: string;
-
-	//#endregion PUBLIC PROPERTIES
-
-	//#region CONSTRUCTOR
-
-	/**
-	 * @param markerId Identificador del marcador movido.
-	 * @param hit Punto del modelo y elemento donde se ha soltado.
-	 */
-	constructor(markerId: string, hit: BimViewerHit) {
-		this.Hit = hit;
-		this.MarkerId = markerId;
 	}
 
 	//#endregion CONSTRUCTOR
@@ -160,26 +102,11 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 	/** Mensaje que se muestra sobre el visor cuando el modelo no se ha podido cargar. */
 	@Input() public ErrorText: string = STRING_UNDEFINED;
 
-	/** Elementos resaltados. Mientras el marcador seleccionado resalte su anclaje, solo se ve ese resaltado. */
+	/** Elementos resaltados. Mientras haya un resaltado de selección (`SetSelectionHighlight`), solo se ve ese. */
 	@Input() public Highlights: BimViewerHighlight[] = [];
 
 	/** Se emite con el nuevo estado de la carga del modelo cada vez que cambia. */
 	@Output() public loadStateChanged: EventEmitter<BimViewerLoadState> = new EventEmitter<BimViewerLoadState>();
-
-	/** Se emite con el identificador de un marcador al pulsar sobre él. El visor no lo selecciona: lo decide quien lo usa. */
-	@Output() public markerClicked: EventEmitter<string> = new EventEmitter<string>();
-
-	/** Se emite cuando el puntero entra en un marcador o sale de él. */
-	@Output() public markerHovered: EventEmitter<BimViewerMarkerHoveredEvent> = new EventEmitter<BimViewerMarkerHoveredEvent>();
-
-	/** Se emite al soltar un marcador tras arrastrarlo. */
-	@Output() public markerMoved: EventEmitter<BimViewerMarkerMovedEvent> = new EventEmitter<BimViewerMarkerMovedEvent>();
-
-	/** Marcadores que se pintan sobre el modelo. */
-	@Input() public Markers: BimViewerMarker[] = [];
-
-	/** `true` si los marcadores se pueden arrastrar. */
-	@Input() public MarkersDraggable: boolean = false;
 
 	/** Se emite al hacer clic en el visor, con lo alcanzado en el modelo o sin nada si el clic cae fuera de él. */
 	@Output() public pointClicked: EventEmitter<BimViewerPointClickedEvent> = new EventEmitter<BimViewerPointClickedEvent>();
@@ -189,9 +116,6 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 
 	/** Aspecto de la escena. */
 	@Input() public SceneStyle: BimViewerSceneStyle = new BimViewerSceneStyle();
-
-	/** Identificador del marcador seleccionado, que se pinta destacado. Con `null` no hay ninguno. */
-	@Input() public SelectedMarkerId: string | null = null;
 
 	/** Se emite con la vista de la cámara un momento después de que deje de moverse. */
 	@Output() public viewChanged: EventEmitter<BimViewerView> = new EventEmitter<BimViewerView>();
@@ -222,12 +146,15 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 
 	/** Acciones con las que se opera el visor desde fuera. */
 	private readonly _Access: IBimViewerAccess = {
+		AddLayer: (layer: IBimViewerLayer): void => this._Engine.AddLayer(layer),
 		FocusPoint: (point: BimViewerPoint): Promise<void> => this._Engine.FocusPoint(point),
 		GetCurrentView: (): BimViewerView | null => this._Engine.GetCurrentView(),
 		GetElementCenter: (localId: number): Promise<BimViewerPoint | null> => this._Engine.GetElementCenter(localId),
 		GetElements: (): Promise<BimViewerElement[]> => this._Engine.GetElements(),
+		RemoveLayer: (layer: IBimViewerLayer): void => this._Engine.RemoveLayer(layer),
 		ResetView: (): Promise<void> => this._Engine.ResetView(),
-		SetContent: (content: Blob | null, initialView: BimViewerView | null): Promise<void> => this.setContent(content, initialView)
+		SetContent: (content: Blob | null, initialView: BimViewerView | null): Promise<void> => this.setContent(content, initialView),
+		SetSelectionHighlight: (highlight: BimViewerHighlight | null): void => this._Engine.SetSelectionHighlight(highlight)
 	};
 
 	/** Motor 3D. */
@@ -263,18 +190,6 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 		this.loadStateChanged.emit(state);
 	}
 
-	private emitMarkerClicked(markerId: string): void {
-		this.markerClicked.emit(markerId);
-	}
-
-	private emitMarkerHovered(markerId: string | null, x: number, y: number): void {
-		this.markerHovered.emit(new BimViewerMarkerHoveredEvent(markerId, x, y));
-	}
-
-	private emitMarkerMoved(markerId: string, hit: BimViewerHit): void {
-		this.markerMoved.emit(new BimViewerMarkerMovedEvent(markerId, hit));
-	}
-
 	private emitPointClicked(hit: BimViewerHit | null): void {
 		this.pointClicked.emit(new BimViewerPointClickedEvent(hit));
 	}
@@ -307,19 +222,6 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 				// La vista por defecto no ha cambiado
 			}
 
-			// Los marcadores y el seleccionado suelen cambiar a la vez: se aplican juntos, una sola vez
-			if (!CheckUtils.IsUndefined(changes['Markers']) || !CheckUtils.IsUndefined(changes['SelectedMarkerId'])) {
-				this._Engine.SetMarkers(this.Markers, this.SelectedMarkerId);
-			} else {
-				// Ni los marcadores ni el seleccionado han cambiado
-			}
-
-			if (!CheckUtils.IsUndefined(changes['MarkersDraggable'])) {
-				this._Engine.SetMarkersDraggable(this.MarkersDraggable);
-			} else {
-				// No ha cambiado si se pueden arrastrar
-			}
-
 			if (!CheckUtils.IsUndefined(changes['Highlights'])) {
 				this._Engine.SetHighlights(this.Highlights);
 			} else {
@@ -339,17 +241,11 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 	public ngOnDestroy(): void {
 		this._IsDestroyed = true;
 		this.cancelViewTimer();
-		this._Engine.OnMarkerClicked = null;
-		this._Engine.OnMarkerHovered = null;
-		this._Engine.OnMarkerMoved = null;
 		this._Engine.OnPointClicked = null;
 		this._Engine.OnViewChanged = null;
 		this._Engine.Dispose();
 		this.compiled.complete();
 		this.loadStateChanged.complete();
-		this.markerClicked.complete();
-		this.markerHovered.complete();
-		this.markerMoved.complete();
 		this.pointClicked.complete();
 		this.viewChanged.complete();
 	}
@@ -465,15 +361,6 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 	/** Engancha los avisos del motor, le pasa todo lo recibido hasta ahora, avisa de que el visor está listo y carga el modelo. */
 	private async startViewer(): Promise<void> {
 		// El motor avisa desde fuera de la zona: se vuelve a entrar para que la pantalla se refresque
-		this._Engine.OnMarkerClicked = (markerId: string): void => {
-			this._NgZone.run((): void => this.emitMarkerClicked(markerId));
-		};
-		this._Engine.OnMarkerHovered = (markerId: string | null, x: number, y: number): void => {
-			this._NgZone.run((): void => this.emitMarkerHovered(markerId, x, y));
-		};
-		this._Engine.OnMarkerMoved = (markerId: string, hit: BimViewerHit): void => {
-			this._NgZone.run((): void => this.emitMarkerMoved(markerId, hit));
-		};
 		this._Engine.OnPointClicked = (hit: BimViewerHit | null): void => {
 			this._NgZone.run((): void => this.emitPointClicked(hit));
 		};
@@ -483,8 +370,6 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 		this._IsReady = true;
 		this._Engine.SetDefaultView(this.DefaultView);
 		this._Engine.SetHighlights(this.Highlights);
-		this._Engine.SetMarkersDraggable(this.MarkersDraggable);
-		this._Engine.SetMarkers(this.Markers, this.SelectedMarkerId);
 		this._Engine.SetSceneStyle(this.SceneStyle);
 		this.emitCompiled();
 	}

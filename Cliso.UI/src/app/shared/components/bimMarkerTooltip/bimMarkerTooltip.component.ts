@@ -1,9 +1,8 @@
 import { Component, ElementRef, EventEmitter, OnDestroy, OnInit, Output } from '@angular/core';
 
-import { BimViewerMarkerLinkTarget } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { IBimMarkerTooltipAccess } from 'src/app/shared/definitions/bimModelViewer.definitions';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
+import { VisualizationMarkerLinkTarget, VisualizationPieceTooltip } from 'src/app/shared/definitions/visualization.definitions';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 
 /** La información emergente está lista: trae el acceso con el que se le puede operar. */
@@ -121,7 +120,7 @@ export class BimMarkerTooltipComponent implements OnInit, OnDestroy {
 	/** Acciones con las que se opera la información desde fuera. */
 	private readonly _Access: IBimMarkerTooltipAccess = {
 		Hide: (): void => this.scheduleHide(),
-		Show: (marker: BimViewerMarker, x: number, y: number): void => this.show(marker, x, y)
+		Show: (tooltip: VisualizationPieceTooltip, x: number, y: number): void => this.show(tooltip, x, y)
 	};
 
 	/** Elemento que cubre la zona sobre la que se coloca la información. */
@@ -225,24 +224,24 @@ export class BimMarkerTooltipComponent implements OnInit, OnDestroy {
 	}
 
 	/**
-	 * Muestra la información de un marcador junto al puntero.
-	 * @param marker Marcador bajo el puntero.
+	 * Muestra la información de una pieza junto al puntero.
+	 * @param tooltip Lo que se cuenta de la pieza bajo el puntero.
 	 * @param x Posición horizontal del puntero, relativa a la zona.
 	 * @param y Posición vertical del puntero, relativa a la zona.
 	 */
-	private show(marker: BimViewerMarker, x: number, y: number): void {
+	private show(tooltip: VisualizationPieceTooltip, x: number, y: number): void {
 		const rect: DOMRect = this._Host.nativeElement.getBoundingClientRect();
-		const linkUrl: string = this.getSafeUrl(marker.Link);
+		const linkUrl: string = this.getSafeUrl(tooltip.Link);
 
 		this.cancelHide();
-		this.Title = marker.Label;
-		this.Description = marker.Description;
+		this.Title = tooltip.Title;
+		this.Description = tooltip.Description;
 		this.LinkUrl = linkUrl;
 		this.LinkTarget =
-			marker.LinkTarget === BimViewerMarkerLinkTarget.CURRENT_TAB ? this._TARGET_CURRENT_TAB : this._TARGET_NEW_WINDOW;
-		this.HasDescription = !CheckUtils.IsEmptyString(marker.Description);
+			tooltip.LinkTarget === VisualizationMarkerLinkTarget.CURRENT_TAB ? this._TARGET_CURRENT_TAB : this._TARGET_NEW_WINDOW;
+		this.HasDescription = !CheckUtils.IsEmptyString(tooltip.Description);
 		this.HasLink = !CheckUtils.IsEmptyString(linkUrl);
-		this.HasTitle = !CheckUtils.IsEmptyString(marker.Label);
+		this.HasTitle = !CheckUtils.IsEmptyString(tooltip.Title);
 
 		// Se coloca desde el borde más cercano al puntero hacia dentro, para que no se salga de la zona
 		const isRightHalf: boolean = x > rect.width / 2;

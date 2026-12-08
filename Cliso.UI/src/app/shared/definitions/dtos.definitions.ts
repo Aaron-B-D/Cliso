@@ -51,6 +51,28 @@ type BimModelVisualizationMarkerPieceDto = {
 	z: number;
 };
 
+/** Pieza de multilínea de una visualización (puntos del modelo BIM unidos en orden) tal y como la envía y la recibe el API. */
+type BimModelVisualizationPolylinePieceDto = {
+	color: string;
+	description: string;
+	id: number | null;
+	opacity: number;
+	points: BimModelVisualizationPolylinePointDto[];
+	title: string;
+	type: string;
+	visible_through_model: boolean;
+	width: number;
+};
+
+/** Punto de una multilínea tal y como lo envía y lo recibe el API. */
+type BimModelVisualizationPolylinePointDto = {
+	description: string;
+	name: string;
+	x: number;
+	y: number;
+	z: number;
+};
+
 /** Datos que se envían al API para iniciar sesión. */
 type LoginDto = {
 	nick: string;
@@ -129,6 +151,8 @@ export {
 	type ApplicationParametersDto,
 	type BimModelDto,
 	type BimModelVisualizationMarkerPieceDto,
+	type BimModelVisualizationPolylinePieceDto,
+	type BimModelVisualizationPolylinePointDto,
 	type LoginDto,
 	type PasswordRequirementsDto,
 	type ServerHealthDto,

@@ -1,4 +1,4 @@
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
+import { VisualizationPieceTooltip } from 'src/app/shared/definitions/visualization.definitions';
 import { BimModel } from 'src/app/shared/models/bimModel/bimModel.models';
 import { BimModelViewerConfiguration } from 'src/app/shared/models/bimModelViewer/bimModelViewerConfiguration.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
@@ -56,12 +56,12 @@ interface IBimMarkerTooltipAccess {
 	Hide(): void;
 
 	/**
-	 * Muestra la información de un marcador junto al puntero.
-	 * @param marker Marcador bajo el puntero.
+	 * Muestra la información de una pieza junto al puntero.
+	 * @param tooltip Lo que se cuenta de la pieza bajo el puntero.
 	 * @param x Posición horizontal del puntero, relativa a la zona sobre la que se coloca.
 	 * @param y Posición vertical del puntero, relativa a la zona sobre la que se coloca.
 	 */
-	Show(marker: BimViewerMarker, x: number, y: number): void;
+	Show(tooltip: VisualizationPieceTooltip, x: number, y: number): void;
 }
 
 /**

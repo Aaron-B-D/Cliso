@@ -1,14 +1,22 @@
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
-import { VisualizationPieceType, VisualizationPieceTypeInfo } from 'src/app/shared/definitions/visualization.definitions';
+import {
+	IVisualizationPieceLayer,
+	VisualizationPieceType,
+	VisualizationPieceTypeInfo
+} from 'src/app/shared/definitions/visualization.definitions';
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
 import { TryGetResult } from 'src/app/shared/models/common/tryGetResult.models';
 import { BimModelVisualizationMarkerPiece } from 'src/app/shared/models/visualization/bimModelVisualizationMarkerPiece.models';
+import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
 import { BimModelVisualizationMarkerPieceMapper } from 'src/app/shared/utils/mappers/bimModelVisualizationMarkerPieceMapper.utils';
+import { BimModelVisualizationPolylinePieceMapper } from 'src/app/shared/utils/mappers/bimModelVisualizationPolylinePieceMapper.utils';
+import { ValidationResult } from 'src/app/validators/common/validationResult/validationResult.models';
+import { PolylinePieceValidator } from 'src/app/validators/visualization/polylinePiece.validator';
 
 /**
  * Catálogo de los tipos de pieza que puede llevar una visualización. Para añadir un tipo nuevo se declara aquí con su
@@ -90,12 +98,40 @@ export class VisualizationPieceTypes {
 	private static buildCatalog(): VisualizationPieceTypeInfo[] {
 		return [
 			{
-				Create: (hit: BimViewerHit, title: string): VisualizationPiece => BimModelVisualizationMarkerPiece.CreateAt(hit, title),
+				Create: (hit: BimViewerHit | null, title: string): VisualizationPiece => {
+					let marker: BimModelVisualizationMarkerPiece = BimModelVisualizationMarkerPiece.CreateDefault();
+
+					if (!CheckUtils.IsNull(hit)) {
+						marker = BimModelVisualizationMarkerPiece.CreateAt(hit, title);
+					} else {
+						marker.Title = title;
+					}
+
+					return marker;
+				},
+				// Carga diferida: así `three` (que usa la capa) no entra en el paquete inicial
+				CreateLayer: async (): Promise<IVisualizationPieceLayer> =>
+					new (await import('src/app/shared/utils/visualization/markerPieceLayer.utils')).MarkerPieceLayer(),
 				Description: LanguageManager.GetText('WEB_PIECE_MARKER_DESCRIPTION'),
 				IconUrl: IconsUtils.GetUrl(IconName.LOCATION_ON),
+				IsPlacedByClick: true,
 				Mapper: BimModelVisualizationMarkerPieceMapper,
 				Name: LanguageManager.GetText('WEB_PIECE_MARKER_NAME'),
-				Type: VisualizationPieceType.MARKER
+				Type: VisualizationPieceType.MARKER,
+				Validate: null
+			},
+			{
+				Create: (hit: BimViewerHit | null, title: string): VisualizationPiece => BimModelVisualizationPolylinePiece.CreateEmpty(title),
+				// Carga diferida: así `three` (que usa la capa) no entra en el paquete inicial
+				CreateLayer: async (): Promise<IVisualizationPieceLayer> =>
+					new (await import('src/app/shared/utils/visualization/polylinePieceLayer.utils')).PolylinePieceLayer(),
+				Description: LanguageManager.GetText('WEB_PIECE_POLYLINE_DESCRIPTION'),
+				IconUrl: IconsUtils.GetUrl(IconName.TIMELINE),
+				IsPlacedByClick: false,
+				Mapper: BimModelVisualizationPolylinePieceMapper,
+				Name: LanguageManager.GetText('WEB_PIECE_POLYLINE_NAME'),
+				Type: VisualizationPieceType.POLYLINE,
+				Validate: (piece: VisualizationPiece): ValidationResult => new PolylinePieceValidator().Validate(piece)
 			}
 		];
 	}

@@ -2,7 +2,7 @@ import json;
 from typing import ClassVar, cast;
 
 from app.domain.models import (
-	BIMModelPoint,
+	BIMModelNamedPoint,
 	BIMModelVisualizationMarkerPiece,
 	BIMModelVisualizationPolylinePiece,
 	VisualizationPiece,
@@ -69,12 +69,13 @@ class VisualizationPieceContentMapper:
 			data["title_position"] = piece.title_position;
 			data["visible_through_model"] = piece.visible_through_model;
 		elif isinstance(piece, BIMModelVisualizationPolylinePiece):
-			points: list[dict[str, float]] = [];
+			points: list[dict[str, object]] = [];
 			for point in piece.points:
-				points.append({"x": point.x, "y": point.y, "z": point.z});
+				points.append({"x": point.x, "y": point.y, "z": point.z, "name": point.name, "description": point.description});
 			data["type"] = piece.type.value;
 			data["points"] = points;
 			data["color"] = piece.color;
+			data["description"] = piece.description;
 			data["opacity"] = piece.opacity;
 			data["title"] = piece.title;
 			data["visible_through_model"] = piece.visible_through_model;
@@ -137,16 +138,18 @@ class VisualizationPieceContentMapper:
 		if len(items) < 2:
 			raise ValueError(f"El dato 'points' de la pieza {piece_id} debe tener al menos dos puntos");
 
-		points: list[BIMModelPoint] = [];
+		points: list[BIMModelNamedPoint] = [];
 		for item in items:
 			if not isinstance(item, dict):
 				raise ValueError(f"Un punto de la pieza {piece_id} no es un objeto JSON");
 			point_data = cast(dict[str, object], item);
 			points.append(
-				BIMModelPoint(
+				BIMModelNamedPoint(
 					x=VisualizationPieceContentMapper._read_number(piece_id, point_data, "x"),
 					y=VisualizationPieceContentMapper._read_number(piece_id, point_data, "y"),
 					z=VisualizationPieceContentMapper._read_number(piece_id, point_data, "z"),
+					name=VisualizationPieceContentMapper._read_text(piece_id, point_data, "name", ""),
+					description=VisualizationPieceContentMapper._read_text(piece_id, point_data, "description", ""),
 				)
 			);
 
@@ -154,6 +157,7 @@ class VisualizationPieceContentMapper:
 			id=piece_id,
 			points=points,
 			color=VisualizationPieceContentMapper._read_color(piece_id, data, "color"),
+			description=VisualizationPieceContentMapper._read_text(piece_id, data, "description", ""),
 			opacity=VisualizationPieceContentMapper._read_range(piece_id, data, "opacity", 1.0, 0.0, 1.0, True),
 			title=VisualizationPieceContentMapper._read_text(piece_id, data, "title", ""),
 			visible_through_model=VisualizationPieceContentMapper._read_bool(piece_id, data, "visible_through_model", True),

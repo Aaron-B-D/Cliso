@@ -1,4 +1,9 @@
-import { VisualizationPieceType, VisualizationPieceTypeInfo } from 'src/app/shared/definitions/visualization.definitions';
+import {
+	IVisualizationPieceLayer,
+	VisualizationPieceType,
+	VisualizationPieceTypeInfo
+} from 'src/app/shared/definitions/visualization.definitions';
+import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 import { VisualizationPieceTypes } from 'src/app/shared/utils/visualization/visualizationPieceTypes.utils';
 
 describe('VisualizationPieceTypes', () => {
@@ -23,6 +28,29 @@ describe('VisualizationPieceTypes', () => {
 			expect(info.IconUrl).withContext(info.Type).not.toBe('');
 			expect(info.Mapper).withContext(info.Type).toBeDefined();
 		}
+	});
+
+	it('cada pieza que crea el catálogo es de su tipo y la mapea su propio mapper', () => {
+		for (const info of VisualizationPieceTypes.GetAll()) {
+			const piece: VisualizationPiece = info.Create(null, 'Prueba');
+
+			expect(piece.Type).withContext(info.Type).toBe(info.Type);
+			expect(info.Mapper.ToDto(piece).type).withContext(info.Type).toBe(info.Type);
+		}
+	});
+
+	it('todos los tipos crean su capa sin conocer al espacio de trabajo', async () => {
+		for (const info of VisualizationPieceTypes.GetAll()) {
+			const layer: IVisualizationPieceLayer = await info.CreateLayer();
+
+			expect(layer).withContext(info.Type).toBeDefined();
+			layer.Dispose();
+		}
+
+		const polyline: VisualizationPieceTypeInfo = VisualizationPieceTypes.Get(VisualizationPieceType.POLYLINE);
+
+		expect(polyline.IsPlacedByClick).toBeFalse();
+		expect(VisualizationPieceTypes.Get(VisualizationPieceType.MARKER).IsPlacedByClick).toBeTrue();
 	});
 
 	it('Get lanza un error con un tipo que no está en el catálogo', () => {

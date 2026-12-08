@@ -2,8 +2,10 @@ import * as THREE from 'three';
 
 import {
 	BIM_VIEWER_CLICK_MAX_MOVEMENT_PX,
+	BimViewerLayerContext,
 	BimViewerMarkerLabelPosition,
-	BimViewerWorld
+	BimViewerWorld,
+	IBimViewerLayer
 } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
 import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
@@ -23,7 +25,7 @@ type MarkerDragState = {
  * Capa de marcadores del visor: pinta los marcadores sobre la escena, los agrupa cuando se juntan en pantalla y atiende al
  * puntero sobre ellos (pulsar, pasar por encima y arrastrar). No selecciona nada por sí misma: avisa y quien la usa decide.
  */
-export class BimViewerMarkerLayer {
+export class BimViewerMarkerLayer implements IBimViewerLayer {
 	//#region PRIVATE CONSTANTS
 
 	/** Fracción de su opacidad con la que se pinta un marcador atenuado. */
@@ -71,7 +73,7 @@ export class BimViewerMarkerLayer {
 	private _Canvas: HTMLCanvasElement | null = null;
 
 	/** Elemento donde se dibuja el visor. Es `null` hasta llamar a `Attach`. */
-	private _Container: HTMLDivElement | null = null;
+	private _Container: HTMLElement | null = null;
 
 	/** `true` cuando la capa ya se ha liberado. */
 	private _Destroyed: boolean = false;
@@ -246,28 +248,20 @@ export class BimViewerMarkerLayer {
 
 	/**
 	 * Engancha la capa al visor: empieza a escuchar al puntero y pinta los marcadores que ya tenga.
-	 * @param container Elemento donde se dibuja el visor.
-	 * @param canvas Lienzo WebGL del visor.
-	 * @param world Mundo 3D donde se pintan los marcadores.
-	 * @param raycastModel Busca lo que hay del modelo bajo el puntero (con su identificador global si se pide).
+	 * @param context Lo que el visor da a sus capas: lienzo, contenedor, mundo 3D y búsqueda de lo que hay bajo el puntero.
 	 */
-	public Attach(
-		container: HTMLDivElement,
-		canvas: HTMLCanvasElement,
-		world: BimViewerWorld,
-		raycastModel: (clientX: number, clientY: number, withGuid: boolean) => Promise<BimViewerHit | null>
-	): void {
+	public Attach(context: BimViewerLayerContext): void {
 		if (this._Destroyed) {
 			console.warn('BimViewerMarkerLayer.Attach() => la capa ya se ha liberado');
 		} else {
-			this._Canvas = canvas;
-			this._Container = container;
-			this._RaycastModel = raycastModel;
-			this._World = world;
+			this._Canvas = context.Canvas;
+			this._Container = context.Container;
+			this._RaycastModel = context.Raycast;
+			this._World = context.World;
 			// En captura, para atender antes que la cámara una pulsación sobre un marcador
-			container.addEventListener('pointerdown', this._OnContainerPointerDownCapture, true);
-			container.addEventListener('pointerleave', this._OnContainerPointerLeave);
-			container.addEventListener('pointermove', this._OnContainerPointerMove);
+			context.Container.addEventListener('pointerdown', this._OnContainerPointerDownCapture, true);
+			context.Container.addEventListener('pointerleave', this._OnContainerPointerLeave);
+			context.Container.addEventListener('pointermove', this._OnContainerPointerMove);
 			this.applyMarkers();
 		}
 	}
@@ -301,8 +295,8 @@ export class BimViewerMarkerLayer {
 		this._World = null;
 	}
 
-	/** Pide reagrupar los marcadores según la vista de la cámara. Varias peticiones en el mismo fotograma se juntan en una. */
-	public RequestGroupsUpdate(): void {
+	/** Reagrupa los marcadores según la vista de la cámara. Varios avisos en el mismo fotograma se juntan en uno. */
+	public OnCameraUpdated(): void {
 		if (this._Destroyed || !CheckUtils.IsNull(this._GroupUpdateFrame)) {
 			// La capa ya no existe o ya hay un reagrupamiento pendiente para este fotograma
 		} else {

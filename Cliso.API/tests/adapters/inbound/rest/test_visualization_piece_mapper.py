@@ -1,13 +1,13 @@
 import unittest;
 
 from app.adapters.inbound.rest import (
-	BIMModelPointDto,
+	BIMModelNamedPointDto,
 	BIMModelVisualizationMarkerPieceDto,
 	BIMModelVisualizationPolylinePieceDto,
 	VisualizationPieceMapper,
 );
 from app.domain.models import (
-	BIMModelPoint,
+	BIMModelNamedPoint,
 	BIMModelVisualizationMarkerPiece,
 	BIMModelVisualizationPolylinePiece,
 	VisualizationPiece,
@@ -83,7 +83,7 @@ class TestVisualizationPieceMapper(unittest.TestCase):
 		"""Una multilínea se convierte copiando id, puntos (en su orden) y datos de aspecto."""
 		piece = BIMModelVisualizationPolylinePiece(
 			id=4,
-			points=[BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=-4.0, y=5.5, z=6.0), BIMModelPoint(x=0.0, y=0.0, z=9.0)],
+			points=[BIMModelNamedPoint(x=1.0, y=2.0, z=3.0), BIMModelNamedPoint(x=-4.0, y=5.5, z=6.0), BIMModelNamedPoint(x=0.0, y=0.0, z=9.0)],
 			color="#00FF00",
 			opacity=0.5,
 			title="Ruta",
@@ -107,7 +107,7 @@ class TestVisualizationPieceMapper(unittest.TestCase):
 		"""Un DTO de multilínea se convierte en una multilínea de dominio, sin `id`, con los mismos puntos y datos."""
 		dto = BIMModelVisualizationPolylinePieceDto(
 			id=77,
-			points=[BIMModelPointDto(x=1.0, y=2.0, z=3.0), BIMModelPointDto(x=4.0, y=5.0, z=6.0)],
+			points=[BIMModelNamedPointDto(x=1.0, y=2.0, z=3.0), BIMModelNamedPointDto(x=4.0, y=5.0, z=6.0)],
 			color="#0000FF",
 			opacity=0.25,
 			title="Recorrido",
@@ -120,7 +120,7 @@ class TestVisualizationPieceMapper(unittest.TestCase):
 		assert isinstance(piece, BIMModelVisualizationPolylinePiece);
 		self.assertIsNone(piece.id);
 		self.assertEqual(VisualizationPieceType.POLYLINE, piece.type);
-		self.assertEqual([BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0)], piece.points);
+		self.assertEqual([BIMModelNamedPoint(x=1.0, y=2.0, z=3.0), BIMModelNamedPoint(x=4.0, y=5.0, z=6.0)], piece.points);
 		self.assertEqual("#0000FF", piece.color);
 		self.assertEqual(0.25, piece.opacity);
 		self.assertEqual("Recorrido", piece.title);

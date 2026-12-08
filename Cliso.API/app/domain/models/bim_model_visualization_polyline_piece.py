@@ -1,6 +1,6 @@
 from dataclasses import dataclass;
 
-from app.domain.models.bim_model_point import BIMModelPoint;
+from app.domain.models.bim_model_named_point import BIMModelNamedPoint;
 from app.domain.models.visualization_piece import VisualizationPiece;
 from app.domain.models.visualization_piece_type import VisualizationPieceType;
 
@@ -17,6 +17,9 @@ class BIMModelVisualizationPolylinePiece(VisualizationPiece):
 	opacity: float = 1.0;
 	"""Opacidad de la línea, de 0 (invisible) a 1 (opaca)."""
 
+	description: str = "";
+	"""Descripción de la multilínea."""
+
 	title: str = "";
 	"""Título de la multilínea."""
 
@@ -24,9 +27,9 @@ class BIMModelVisualizationPolylinePiece(VisualizationPiece):
 	"""Si es True, la línea se ve a través del modelo cuando hay elementos del modelo delante."""
 
 	width: float = 1.0;
-	"""Grosor de la línea, como factor del grosor normal (1 es el normal)."""
+	"""Grosor de la línea, en píxeles."""
 
-	points: list[BIMModelPoint];
+	points: list[BIMModelNamedPoint];
 	"""Puntos de la línea, en el orden en que se unen."""
 
 	color: str = "#FF0000";

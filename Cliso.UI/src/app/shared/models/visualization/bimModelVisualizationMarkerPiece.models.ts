@@ -1,17 +1,16 @@
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import {
 	VisualizationMarkerIcon,
 	VisualizationMarkerLinkTarget,
 	VisualizationMarkerTitlePosition,
+	VisualizationPieceTooltip,
 	VisualizationPieceType
 } from 'src/app/shared/definitions/visualization.definitions';
 import { Color } from 'src/app/shared/models/color/color.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
-import { BimModelViewerMarkerMapper } from 'src/app/shared/utils/mappers/bimModelViewerMarkerMapper.utils';
 
 /** Pieza de marcador de una visualización: un icono de un color, con un título, en una coordenada del modelo BIM. */
 export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
@@ -116,8 +115,8 @@ export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
 		return this.Title;
 	}
 
-	public GetViewerMarkers(): BimViewerMarker[] {
-		return [BimModelViewerMarkerMapper.ToViewerMarker(this, this.LocalId)];
+	public GetTooltip(): VisualizationPieceTooltip | null {
+		return { Description: this.Description, Link: this.Link, LinkTarget: this.LinkTarget, Title: this.Title };
 	}
 
 	public Move(point: BimViewerPoint, elementId: number): void {

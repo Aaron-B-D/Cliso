@@ -32,6 +32,14 @@
 				(changed)="OnChanged()"
 			/>
 		}
+		@case (POLYLINE_TYPE) {
+			<app-visualization-polyline-panel
+				[CanEdit]="CanEdit"
+				[Piece]="Piece"
+				[PieceEditorAccess]="PieceEditorAccess"
+				(changed)="OnChanged()"
+			/>
+		}
 		@case (NO_TYPE) {
 			<p class="vpd_empty">{{ EMPTY_TEXT }}</p>
 		}

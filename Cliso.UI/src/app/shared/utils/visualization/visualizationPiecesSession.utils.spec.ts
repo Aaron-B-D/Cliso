@@ -1,5 +1,4 @@
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { LanguageCode } from 'src/app/shared/definitions/language.definitions';
 import { VisualizationPieceListItem, VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
@@ -42,7 +41,6 @@ describe('VisualizationPiecesSession', () => {
 			expect(session.Pieces).toBeNull();
 			expect(session.SelectedPieceId).toBeNull();
 			expect(session.GetItems()).toEqual([]);
-			expect(session.GetMarkers()).toEqual([]);
 			expect(session.GetSelected()).toBeNull();
 		});
 
@@ -255,19 +253,6 @@ describe('VisualizationPiecesSession', () => {
 			session.SetPieces([createPiece('A'), createPiece('')]);
 
 			expect(session.GetItems()[1].Name).toBe('Marcador 2');
-		});
-	});
-
-	describe('GetMarkers', () => {
-		it('reúne los marcadores del visor de todas las piezas, con su identificador local', () => {
-			const first: BimModelVisualizationMarkerPiece = createPiece('A');
-			const second: BimModelVisualizationMarkerPiece = createPiece('B');
-
-			session.SetPieces([first, second]);
-
-			const markers: BimViewerMarker[] = session.GetMarkers();
-
-			expect(markers.map((marker: BimViewerMarker): string => marker.Id)).toEqual([first.LocalId, second.LocalId]);
 		});
 	});
 });

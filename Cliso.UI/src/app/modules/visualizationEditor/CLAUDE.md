@@ -4,7 +4,7 @@ Normas de esta carpeta, además de las de `.ai/directrices-front.md` (vocabulari
 
 ## Pieza y elemento
 
-- **Pieza** (`Piece`): lo que el usuario añade sobre el modelo y forma parte de la visualización. Hoy solo hay marcadores.
+- **Pieza** (`Piece`): lo que el usuario añade sobre el modelo y forma parte de la visualización. Hoy hay marcadores y multilíneas.
 - **Elemento** (`Element`, `BimViewerElement`): una parte del modelo IFC. Una pieza anclada guarda el `AnchorId` de un elemento.
 - No se mezclan ni en el código ni en los textos al usuario.
 
@@ -39,40 +39,50 @@ Normas de esta carpeta, además de las de `.ai/directrices-front.md` (vocabulari
   `bimMarkerTooltip` (información emergente de un marcador, que se opera con `Show` y `Hide`) y `bimModelWorkspace` (las junta y
   traduce nuestro modelo de datos a lo que cada una entiende).
 - El visor 3D tiene dos capas: `bimViewer` (capa 0, agnóstica de la aplicación; ver su `CLAUDE.md`) y `bimModelWorkspace` (capa 1:
-  descarga del modelo, barra, estilos, avisos y traducción de la configuración y los marcadores a la capa 0), que usan las
-  pantallas. Los marcadores de la capa 0 llevan un id `string`: es el `LocalId` de la pieza que representan.
+  descarga del modelo, barra, estilos, avisos y una capa por tipo de pieza, que traduce las piezas a la capa 0), que usan las
+  pantallas. Los marcadores y líneas de la capa 0 llevan un id `string`: es el `LocalId` de la pieza que representan.
 - El editor comprueba que el modelo tenga `FileName` antes de pasarlo a la previsualización.
 - `pieceList`: la lista de piezas de la visualización abierta y el botón de añadir, que abre un panel flotante anclado a él.
 - `piecePicker`: el panel flotante con una ficha por tipo de pieza (sale del catálogo `VisualizationPieceTypes`).
 - `pieceDetail`: el detalle de la pieza seleccionada. **No conoce los datos de ningún tipo**: pone la cabecera común (tipo,
   «ir a la pieza», quitar) y, con un `@switch` sobre el tipo, el subpanel de ese tipo.
-- `markerPanel`: el subpanel del tipo marcador. Es el único que conoce `BimModelVisualizationMarkerPiece`.
+- `markerPanel` y `polylinePanel`: los subpaneles de los tipos marcador y multilínea. Cada uno es el único que conoce la clase de su tipo
+  (`BimModelVisualizationMarkerPiece`, `BimModelVisualizationPolylinePiece`).
 
 ## Añadir un tipo de pieza nuevo
 
 1. **Back:** su clase de dominio (hereda de `VisualizationPiece`), su DTO, su mapper y su lectura/escritura del JSON de `content`
    (ver `directrices-back.md`). No hay cambios de esquema.
 2. **Front, modelo:** una clase que herede de `VisualizationPiece` (`shared/models/visualization/`) e implemente
-   `GetFocusPoint`, `GetLabel`, `Move`, `GetViewerMarkers` y `createCopy` (la copia de sus datos; `Clone` es de la base y ya le pone
+   `GetFocusPoint`, `GetLabel`, `GetTooltip` (lo que dice la información emergente al pasar el puntero, o `null` si no tiene) y
+   `Move`, y `createCopy` (la copia de sus datos; `Clone` es de la base y ya le pone
    el `LocalId`). **La clase no conoce su DTO:** no tiene `ToDto` ni importa nada de `dtos.definitions.ts`. Su DTO (compatible con
    `VisualizationPieceDto`, la base con `id` y `type`) va en `dtos.definitions.ts` y la conversión en un mapper
    (`shared/utils/mappers/`) con `ToDto(pieza)` y `ToModel(dto)`. El mapper de piezas (`VisualizationPieceMapper`) no se toca:
    pregunta al catálogo.
 3. **Catálogo:** el valor en `VisualizationPieceType` (`shared/definitions/visualization.definitions.ts`) y su registro en
-   `VisualizationPieceTypes.buildCatalog()` con nombre, descripción, icono, cómo se crea (`Create`) y el mapper que la convierte con el API
-   (`Mapper`: el mapper estático del tipo, que cumple `IVisualizationPieceMapper` y es el único que conoce el DTO del tipo).
+   `VisualizationPieceTypes.buildCatalog()` con nombre, descripción, icono, cómo se crea (`Create`; recibe el clic o `null`), si se
+   coloca con un clic en el modelo (`IsPlacedByClick`: si es `false`, se añade ya, sin clic, y se completa en su panel), su capa del visor
+   (`CreateLayer`, con `import()` diferido para que `three` no entre en el paquete inicial), el mapper que la convierte con el API
+   (`Mapper`: el mapper estático del tipo, que cumple `IVisualizationPieceMapper` y es el único que conoce el DTO del tipo) y sus
+   reglas al guardar (`Validate`, o `null` si no tiene; `VisualizationValidator` las recoge de todas las piezas).
    Los textos, en las tres hojas de idioma
    (`WEB_PIECE_<TIPO>_NAME` y `_DESCRIPTION`).
+   **La capa** (`<Tipo>PieceLayer`, `shared/utils/visualization/`) implementa `IVisualizationPieceLayer`: se une al visor con
+   `Attach` (que le da el `Access` del visor y dónde avisar de lo que ocurre: `OnPieceClicked`, `OnPieceHovered`, `OnPieceMoved`),
+   recibe solo las piezas de su tipo en `SetPieces`, sabe si se puede editar (`SetEditable`) y se quita con `Dispose`. El espacio de
+   trabajo crea una por tipo del catálogo; el visor no sabe qué tipos hay.
 4. **Detalle:** un subpanel nuevo (`<tipo>Panel`), su import en el `imports` de `pieceDetail.component.ts`, una constante
    pública `<TIPO>_TYPE` en ese componente y su `@case` en `pieceDetail.component.html`. Ese es el único sitio donde
    se distingue el tipo de la pieza. El subpanel recibe `[Piece]` y `[PieceEditorAccess]`
-   (`IVisualizationPieceEditorAccess`: anclar la pieza seleccionada y pedir los elementos del modelo) y usa solo lo que necesita;
+   (`IVisualizationPieceEditorAccess`: anclar la pieza seleccionada, pedir los elementos del modelo y entregar los clics sobre el modelo con
+   `SetPointPicking`) y usa solo lo que necesita;
    si hace falta otra capacidad del visor, se añade a esa interfaz y la implementa `bimModelWorkspace`, sin tocar los
    componentes intermedios.
-5. Nada más: la lista, el selector y el visor no cambian. Si el tipo no se pinta en el visor, `GetViewerMarkers` devuelve vacío.
-6. **Pendiente de diseñar con la primera pieza que lo necesite** (no está resuelto de antemano): colocar una pieza con varios
-   clics (hoy `Create` recibe un solo punto) y pintar en el visor otra cosa que marcadores (hoy el visor solo conoce marcadores).
-   Cada tipo sigue en los ficheros de las carpetas compartidas; no hay una carpeta por tipo.
+5. Nada más: la lista, el selector y el espacio de trabajo no cambian. Cada tipo sigue en los ficheros de las carpetas compartidas; no
+   hay una carpeta por tipo.
+6. **Si el tipo pinta algo que el visor aún no sabe pintar**, se añade una capa genérica al visor (`IBimViewerLayer`, con
+   `Access.AddLayer`; como `BimViewerMarkerLayer` o `BimViewerLineLayer`) sin conceptos de la aplicación, y la capa del tipo la usa.
 
 ## Reglas propias
 

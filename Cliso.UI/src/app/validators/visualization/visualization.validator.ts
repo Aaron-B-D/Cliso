@@ -1,5 +1,11 @@
+import { VisualizationPieceTypeInfo } from 'src/app/shared/definitions/visualization.definitions';
+import { TryGetResult } from 'src/app/shared/models/common/tryGetResult.models';
 import { Visualization } from 'src/app/shared/models/visualization/visualization.models';
+import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
+import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
+import { VisualizationPieceTypes } from 'src/app/shared/utils/visualization/visualizationPieceTypes.utils';
+import { BrokenRule } from 'src/app/validators/common/brokenRule/brokenRule.models';
 import { ValidationResult } from 'src/app/validators/common/validationResult/validationResult.models';
 import { ValidatorBase } from 'src/app/validators/common/validatorBase/validatorBase.validator';
 
@@ -34,13 +40,27 @@ export class VisualizationValidator extends ValidatorBase {
 	/**
 	 * Valida los datos de la visualización.
 	 * @param visualization Visualización a validar.
-	 * @returns Las reglas rotas: el modelo BIM y el nombre son obligatorios.
+	 * @returns Las reglas rotas: el modelo BIM y el nombre son obligatorios, y cada pieza cumple las de su tipo.
 	 */
 	public Validate(visualization: Visualization): ValidationResult {
 		const result: ValidationResult = new ValidationResult();
 
 		this.checkRequiredId(result, VisualizationValidator.MODEL, this._MODEL_TEXT, visualization.BimModelId);
 		this.checkRequired(result, VisualizationValidator.NAME, this._NAME_TEXT, visualization.Name);
+
+		// Cada tipo de pieza aporta sus propias reglas, que declara en el catálogo
+		(visualization.Pieces ?? []).forEach((piece: VisualizationPiece): void => {
+			const info: TryGetResult<VisualizationPieceTypeInfo> = VisualizationPieceTypes.TryGet(piece.Type);
+			const validate: ((piece: VisualizationPiece) => ValidationResult) | null = info.Success
+				? (info.Result as VisualizationPieceTypeInfo).Validate
+				: null;
+
+			if (!CheckUtils.IsNull(validate)) {
+				validate(piece).BrokenRules.forEach((rule: BrokenRule): void => result.Add(rule));
+			} else {
+				// La pieza no tiene reglas propias
+			}
+		});
 
 		return result;
 	}

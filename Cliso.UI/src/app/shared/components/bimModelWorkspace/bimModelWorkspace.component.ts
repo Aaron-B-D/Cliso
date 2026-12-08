@@ -1,4 +1,4 @@
-import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, NgZone, OnChanges, OnDestroy, Output } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
@@ -12,15 +12,12 @@ import { BimModelVisualizationsPanelComponent } from 'src/app/shared/components/
 import {
 	BimViewerCompiledEvent,
 	BimViewerComponent,
-	BimViewerMarkerHoveredEvent,
-	BimViewerMarkerMovedEvent,
 	BimViewerPointClickedEvent
 } from 'src/app/shared/components/bimViewer/bimViewer.component';
 import { IBimViewerAccess } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
 import { BimViewerElement } from 'src/app/shared/components/bimViewer/models/bimViewerElement.models';
 import { BimViewerHighlight } from 'src/app/shared/components/bimViewer/models/bimViewerHighlight.models';
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { BimViewerSceneStyle } from 'src/app/shared/components/bimViewer/models/bimViewerSceneStyle.models';
 import { BimViewerView } from 'src/app/shared/components/bimViewer/models/bimViewerView.models';
@@ -38,9 +35,13 @@ import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import {
 	IVisualizationPieceEditorAccess,
+	IVisualizationPieceLayer,
+	IVisualizationPieceLayerEvents,
 	VisualizationListItem,
 	VisualizationPieceListItem,
-	VisualizationPieceType
+	VisualizationPieceTooltip,
+	VisualizationPieceType,
+	VisualizationPieceTypeInfo
 } from 'src/app/shared/definitions/visualization.definitions';
 import { BimModel } from 'src/app/shared/models/bimModel/bimModel.models';
 import { BimModelViewerConfiguration } from 'src/app/shared/models/bimModelViewer/bimModelViewerConfiguration.models';
@@ -58,7 +59,14 @@ import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
 import { BimModelViewerMapper } from 'src/app/shared/utils/mappers/bimModelViewerMapper.utils';
 import { RequestUtils } from 'src/app/shared/utils/request.utils';
+import { VisualizationPieceTypes } from 'src/app/shared/utils/visualization/visualizationPieceTypes.utils';
 import { VisualizationPiecesSession } from 'src/app/shared/utils/visualization/visualizationPiecesSession.utils';
+
+/** Capa de pieza con el tipo de pieza del que pinta las piezas. */
+type PieceLayerEntry = {
+	Layer: IVisualizationPieceLayer;
+	Type: VisualizationPieceType;
+};
 
 /** El espacio de trabajo del modelo está listo: trae el acceso con el que se le puede operar. */
 export class BimModelWorkspaceCompiledEvent {
@@ -160,6 +168,9 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	/** Desplegar o plegar el panel integrado en el visor. */
 	public readonly PANEL_TEXT: string = LanguageManager.GetText('BMW_PANEL');
 
+	/** Indicación de que cada clic en el modelo añade un punto a la pieza seleccionada. */
+	public readonly PICKING_TEXT: string = LanguageManager.GetText('BMW_PICKING');
+
 	/** Indicación de que el siguiente clic en el modelo coloca la pieza elegida. */
 	public readonly PLACING_TEXT: string = LanguageManager.GetText('BMW_PLACING');
 
@@ -191,6 +202,9 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 
 	/** Activar o desactivar el resaltado de elementos al hacer clic. */
 	private readonly _HIGHLIGHT_TEXT: string = LanguageManager.GetText('BMW_HIGHLIGHT');
+
+	/** Aviso de que no se ha podido preparar el dibujo de un tipo de pieza en el visor. */
+	private readonly _LAYERS_ERROR_TEXT: string = LanguageManager.GetText('BMW_LAYERS_ERROR');
 
 	/** Aviso de que no se ha podido llevar la vista a la pieza. */
 	private readonly _LOCATE_ERROR_TEXT: string = LanguageManager.GetText('BMW_LOCATE_ERROR');
@@ -231,6 +245,9 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	/** `true` mientras está abierto el panel flotante para elegir el tipo de pieza que se añade. */
 	public IsPickerOpen: boolean = false;
 
+	/** `true` si cada clic en el modelo se entrega a quien pidió añadir puntos. */
+	public IsPicking: boolean = false;
+
 	/** `true` si el siguiente clic en el modelo coloca una pieza. */
 	public IsPlacing: boolean = false;
 
@@ -246,9 +263,6 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	/** Modelo que se está abriendo, para el panel de descarga. Sin identificador si no se abre ninguno guardado. */
 	public LoadingModel: BimModel = this._NO_MODEL;
 
-	/** Marcadores de las piezas, listos para pintarlos en el visor. */
-	public Markers: BimViewerMarker[] = [];
-
 	/** Icono del botón del panel plegable. */
 	public PanelIcon: string = IconsUtils.GetUrl(IconName.LIST);
 
@@ -256,14 +270,12 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	public readonly PieceEditorAccess: IVisualizationPieceEditorAccess = {
 		AnchorSelectedPiece: (elementId: number): Promise<void> => this.anchorSelectedPiece(elementId),
 		GetLoadedModelElements: (): BimViewerElement[] => this._ModelElements,
-		GetModelElements: (): Promise<BimViewerElement[]> => this.getModelElements()
+		GetModelElements: (): Promise<BimViewerElement[]> => this.getModelElements(),
+		SetPointPicking: (onPicked: ((hit: BimViewerHit) => void) | null): void => this.setPointPicking(onPicked)
 	};
 
 	/** Aspecto de la escena del visor 3D. */
 	public SceneStyle: BimViewerSceneStyle = new BimViewerSceneStyle();
-
-	/** Identificador, para el visor, del marcador de la pieza seleccionada. Es `null` si no hay ninguna. */
-	public SelectedMarkerId: string | null = null;
 
 	/** Pieza seleccionada, para su panel de detalle. Es `null` si no hay ninguna. */
 	public SelectedPiece: VisualizationPiece | null = null;
@@ -335,8 +347,22 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	/** Modelo guardado puesto en el visor. Es `null` si no hay ninguno o lo que se muestra es un fichero suelto. */
 	private _OpenedModel: BimModel | null = null;
 
+	/** Lo que las capas de pieza pueden avisar al espacio de trabajo. */
+	private readonly _LayerEvents: IVisualizationPieceLayerEvents = {
+		OnPieceClicked: (localId: string): void => this._Zone.run((): void => this.selectPieceFromViewer(localId)),
+		OnPieceHovered: (localId: string | null, x: number, y: number): void =>
+			this._Zone.run((): void => this.showPieceTooltip(localId, x, y)),
+		OnPieceMoved: (localId: string, hit: BimViewerHit): void => this._Zone.run((): void => this.movePieceFromViewer(localId, hit))
+	};
+
+	/** Capas de pieza, una por tipo que se pinta con capa. Vacío mientras el visor no está listo. */
+	private _PieceLayers: PieceLayerEntry[] = [];
+
 	/** Tipo de la pieza que se colocará con el siguiente clic en el modelo. Es `null` si no se está colocando ninguna. */
 	private _PlacingType: VisualizationPieceType | null = null;
+
+	/** Quien recibe lo alcanzado con cada clic en el modelo mientras se añaden puntos. Es `null` si no se añaden. */
+	private _PointPicker: ((hit: BimViewerHit) => void) | null = null;
 
 	/** Piezas con las que se trabaja y cuál está seleccionada. */
 	private readonly _Session: VisualizationPiecesSession = new VisualizationPiecesSession();
@@ -349,6 +375,9 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 
 	/** Contenido del fichero IFC que se muestra en el visor 3D. Es `null` mientras no hay ninguno. */
 	private _ViewerContent: Blob | null = null;
+
+	/** Zona de Angular, para que los avisos que llegan de fuera de ella actualicen la pantalla. */
+	private readonly _Zone: NgZone;
 
 	//#endregion PRIVATE PROPERTIES
 
@@ -377,10 +406,12 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	/**
 	 * @param dataAccess Acceso al API.
 	 * @param notification Avisa al usuario de los fallos.
+	 * @param zone Zona de Angular.
 	 */
-	constructor(dataAccess: DataAccessService, notification: NotificationService) {
+	constructor(dataAccess: DataAccessService, notification: NotificationService, zone: NgZone) {
 		this._DataAccess = dataAccess;
 		this._Notification = notification;
+		this._Zone = zone;
 		this.refreshStyleFields();
 		this.refreshToolbar();
 	}
@@ -393,10 +424,12 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 		if (!this.CanEdit) {
 			this.IsPickerOpen = false;
 			this.setPlacing(null);
+			this.setPointPicking(null);
 		} else {
 			// Al editar se pueden seguir colocando piezas
 		}
 
+		this._PieceLayers.forEach((entry: PieceLayerEntry): void => entry.Layer.SetEditable(this.CanEdit));
 		// Sin barra de herramientas, el panel se abre con un botón suelto sobre el visor
 		this.ShowPanelButton = this.ShowPanel && !this.ShowToolbar;
 		this.refreshToolbar();
@@ -404,6 +437,8 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 
 	public ngOnDestroy(): void {
 		this._IsDestroyed = true;
+		this.disposePieceLayers();
+		this._PointPicker = null;
 		this._ViewerAccess = null;
 		this._TooltipAccess = null;
 		this._Canceller.Destroy();
@@ -432,33 +467,6 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 		this.setDownload(BimModelDownloadState.STOPPED, null);
 	}
 
-	public OnMarkerClicked(markerId: string): void {
-		const piece: VisualizationPiece | undefined = this._Session.Find(markerId);
-
-		this._Session.Select(CheckUtils.IsUndefined(piece) ? null : piece.LocalId);
-		this.refreshPieces();
-	}
-
-	public OnMarkerHovered(event: BimViewerMarkerHoveredEvent): void {
-		const marker: BimViewerMarker | undefined = CheckUtils.IsNull(event.MarkerId)
-			? undefined
-			: this.Markers.find((item: BimViewerMarker): boolean => item.Id === event.MarkerId);
-
-		if (CheckUtils.IsUndefined(marker)) {
-			this._TooltipAccess?.Hide();
-		} else {
-			this._TooltipAccess?.Show(marker, event.X, event.Y);
-		}
-	}
-
-	public OnMarkerMoved(event: BimViewerMarkerMovedEvent): void {
-		if (this.CanEdit && this._Session.Move(event.MarkerId, event.Hit.Point, event.Hit.LocalId)) {
-			this.markChanged();
-		} else {
-			// Las piezas ya no se pueden cambiar, o ya no existe la movida
-		}
-	}
-
 	public OnPanelButtonClicked(): void {
 		this.setSidePanelOpen(this.IsSidePanelClosed);
 	}
@@ -469,8 +477,17 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 
 	public OnPickerTypeChosen(type: VisualizationPieceType): void {
 		this.IsPickerOpen = false;
-		// Las piezas de este tipo se colocan con un clic en el modelo
-		this.setPlacing(type);
+
+		const found: TryGetResult<VisualizationPieceTypeInfo> = VisualizationPieceTypes.TryGet(type);
+
+		if (found.Success && !(found.Result as VisualizationPieceTypeInfo).IsPlacedByClick) {
+			// Este tipo se crea sin colocarlo: se añade ya y sus datos se completan en su panel
+			this.setPlacing(null);
+			this.createPieceWithoutPlacing(type);
+		} else {
+			// Las piezas de este tipo se colocan con un clic en el modelo
+			this.setPlacing(type);
+		}
 	}
 
 	public OnPieceChanged(): void {
@@ -479,6 +496,7 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 
 	public OnPieceDeleted(): void {
 		if (this.CanEdit && this._Session.DeleteSelected()) {
+			this.setPointPicking(null);
 			this._TooltipAccess?.Hide();
 			this.markChanged();
 		} else {
@@ -503,6 +521,13 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	}
 
 	public OnPieceSelected(pieceId: string): void {
+		if (pieceId !== this._Session.SelectedPieceId) {
+			// Al pasar a otra pieza se sale del modo de añadir puntos, que era de la anterior
+			this.setPointPicking(null);
+		} else {
+			// Sigue la misma pieza: el modo de añadir puntos continúa
+		}
+
 		this._Session.Select(pieceId);
 		this.refreshPieces();
 	}
@@ -514,6 +539,9 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 
 		if (!CheckUtils.IsNull(event.Hit) && this.IsPlacing && this.CanEdit) {
 			this.placePiece(event.Hit);
+		} else if (!CheckUtils.IsNull(event.Hit) && !CheckUtils.IsNull(this._PointPicker) && this.CanEdit) {
+			// Se están añadiendo puntos: el clic se entrega a quien los pidió
+			this._PointPicker(event.Hit);
 		} else {
 			// No se está colocando ninguna pieza: el clic solo mueve el modelo
 		}
@@ -585,6 +613,7 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 
 	public OnViewerCompiled(event: BimViewerCompiledEvent): void {
 		this._ViewerAccess = event.Access;
+		void this.createPieceLayers(event.Access);
 		this.refreshToolbar();
 		this.emitCompiled();
 	}
@@ -658,6 +687,72 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 		}
 	}
 
+	/**
+	 * Crea una pieza del tipo indicado sin colocarla con un clic, la añade a la lista y la selecciona. Si falla, avisa al usuario.
+	 * @param type Tipo de la pieza a crear.
+	 */
+	private createPieceWithoutPlacing(type: VisualizationPieceType): void {
+		if (this.CanEdit && this._Session.HasPieces()) {
+			if (CheckUtils.IsNull(this._Session.Add(type, null))) {
+				this._Notification.Send(this._PIECE_CREATE_ERROR_TEXT, NotificationLevel.DANGER);
+				console.warn('BimModelWorkspaceComponent.createPieceWithoutPlacing() => no se ha podido crear la pieza del tipo elegido');
+			} else {
+				this.markChanged();
+			}
+		} else {
+			// No se puede editar o las piezas aún no están cargadas: no hay dónde ponerla
+		}
+	}
+
+	/**
+	 * Crea una capa por cada tipo de pieza del catálogo que se pinta con capa y la une al visor. Las piezas del tipo las pinta ella.
+	 * Si falla la de un tipo, las demás se crean igual y se avisa una sola vez al usuario.
+	 * @param viewer Acceso al visor 3D.
+	 */
+	private async createPieceLayers(viewer: IBimViewerAccess): Promise<void> {
+		let failedCount: number = 0;
+
+		this.disposePieceLayers();
+
+		for (const info of VisualizationPieceTypes.GetAll()) {
+			let layer: IVisualizationPieceLayer | null = null;
+
+			try {
+				layer = await info.CreateLayer();
+
+				if (!this._IsDestroyed && this._ViewerAccess === viewer) {
+					layer.Attach(viewer, this._LayerEvents);
+					layer.SetEditable(this.CanEdit);
+					this._PieceLayers.push({ Layer: layer, Type: info.Type });
+				} else {
+					// El visor ya no es este (o el componente se ha destruido) mientras se cargaba la capa: se descarta
+					layer.Dispose();
+				}
+			} catch (error) {
+				if (!CheckUtils.IsNull(layer) && !this._PieceLayers.some((item: PieceLayerEntry): boolean => item.Layer === layer)) {
+					// La capa se creó pero no llegó a registrarse: se libera para no dejar recursos colgados
+					layer.Dispose();
+				} else {
+					// No llegó a crearse, o ya está registrada y se libera con las demás
+				}
+
+				failedCount++;
+				console.warn(
+					`BimModelWorkspaceComponent.createPieceLayers() => no se ha podido crear la capa del tipo ${info.Type}`,
+					error
+				);
+			}
+		}
+
+		if (failedCount > 0 && !this._IsDestroyed) {
+			this._Notification.Send(this._LAYERS_ERROR_TEXT, NotificationLevel.DANGER);
+		} else {
+			// Todas las capas se han creado, o el espacio de trabajo ya se ha cerrado
+		}
+
+		this.refreshPieceLayers();
+	}
+
 	/** Crea el botón del panel plegable, si el espacio de trabajo lo lleva; si no, la lista queda vacía. */
 	private createPanelItems(): BimModelViewerToolbarItem[] {
 		const result: BimModelViewerToolbarItem[] = [];
@@ -675,6 +770,12 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 		}
 
 		return result;
+	}
+
+	/** Suelta las capas de pieza: se quitan del visor. */
+	private disposePieceLayers(): void {
+		this._PieceLayers.forEach((entry: PieceLayerEntry): void => entry.Layer.Dispose());
+		this._PieceLayers = [];
 	}
 
 	/**
@@ -797,13 +898,27 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 		}
 	}
 
-	/** Deja calculado lo que la plantilla necesita de las piezas: su lista, la pieza seleccionada y los marcadores del visor. */
+	/** Deja calculado lo que la plantilla necesita de las piezas, y las capas del visor al día. */
 	private refreshPieces(): void {
 		this.HasPieces = this._Session.HasPieces();
 		this.Items = this._Session.GetItems();
 		this.SelectedPiece = this._Session.GetSelected();
-		this.SelectedMarkerId = CheckUtils.IsNull(this.SelectedPiece) ? null : this.SelectedPiece.LocalId;
-		this.Markers = this._Session.GetMarkers();
+		this.refreshPieceLayers();
+	}
+
+	/** Pasa a cada capa de pieza las piezas de su tipo y cuál de ellas está seleccionada. */
+	private refreshPieceLayers(): void {
+		const pieces: VisualizationPiece[] = this._Session.Pieces ?? [];
+
+		this._PieceLayers.forEach((entry: PieceLayerEntry): void => {
+			const selected: VisualizationPiece | null = this._Session.GetSelected();
+			const selectedId: string | null = !CheckUtils.IsNull(selected) && selected.Type === entry.Type ? selected.LocalId : null;
+
+			entry.Layer.SetPieces(
+				pieces.filter((piece: VisualizationPiece): boolean => piece.Type === entry.Type),
+				selectedId
+			);
+		});
 	}
 
 	/** Deja calculado lo que la plantilla necesita para saber qué mostrar: el panel de descarga o el visor. */
@@ -913,6 +1028,49 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	}
 
 	/**
+	 * Mueve la pieza que se ha soltado en el visor tras arrastrarla.
+	 * @param localId Identificador local de la pieza movida.
+	 * @param hit Punto del modelo y elemento donde se ha soltado.
+	 */
+	private movePieceFromViewer(localId: string, hit: BimViewerHit): void {
+		if (this.CanEdit && this._Session.Move(localId, hit.Point, hit.LocalId)) {
+			this.markChanged();
+		} else {
+			// Las piezas ya no se pueden cambiar, o ya no existe la movida
+		}
+	}
+
+	/**
+	 * Selecciona la pieza que se ha pulsado en el visor. Mientras se añaden puntos, los clics sobre las piezas no la cambian.
+	 * @param localId Identificador local de la pieza pulsada.
+	 */
+	private selectPieceFromViewer(localId: string): void {
+		if (this.IsPicking) {
+			// Los clics son para añadir puntos a la pieza seleccionada
+		} else {
+			this._Session.Select(localId);
+			this.refreshPieces();
+		}
+	}
+
+	/**
+	 * Muestra la información emergente de la pieza bajo el puntero, o la oculta si ya no hay ninguna o no tiene información.
+	 * @param localId Identificador local de la pieza bajo el puntero. Es `null` si el puntero ya no está sobre ninguna.
+	 * @param x Posición horizontal del puntero, relativa al visor.
+	 * @param y Posición vertical del puntero, relativa al visor.
+	 */
+	private showPieceTooltip(localId: string | null, x: number, y: number): void {
+		const piece: VisualizationPiece | undefined = CheckUtils.IsNull(localId) ? undefined : this._Session.Find(localId);
+		const tooltip: VisualizationPieceTooltip | null = CheckUtils.IsUndefined(piece) ? null : piece.GetTooltip();
+
+		if (CheckUtils.IsNull(tooltip)) {
+			this._TooltipAccess?.Hide();
+		} else {
+			this._TooltipAccess?.Show(tooltip, x, y);
+		}
+	}
+
+	/**
 	 * Muestra un fichero IFC que no es de ningún modelo guardado, cortando lo que estuviera descargándose.
 	 * @param content Contenido del fichero IFC.
 	 * @param configuration Aspecto y vistas con los que se muestra.
@@ -983,6 +1141,7 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 			this._Session.SetPieces(pieces);
 			this._TooltipAccess?.Hide();
 			this.setPlacing(null);
+			this.setPointPicking(null);
 			this.refreshPieces();
 		} else {
 			// El espacio de trabajo ya se ha cerrado: no hay nada que mostrar
@@ -996,6 +1155,15 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 	private setPlacing(type: VisualizationPieceType | null): void {
 		this._PlacingType = type;
 		this.IsPlacing = !CheckUtils.IsNull(type);
+	}
+
+	/**
+	 * Entra o sale del modo de añadir puntos: cada clic en el modelo se entrega a quien lo pidió.
+	 * @param onPicked Quien recibe lo alcanzado en cada clic. Con `null`, se sale del modo.
+	 */
+	private setPointPicking(onPicked: ((hit: BimViewerHit) => void) | null): void {
+		this._PointPicker = this.CanEdit ? onPicked : null;
+		this.IsPicking = !CheckUtils.IsNull(this._PointPicker);
 	}
 
 	/**

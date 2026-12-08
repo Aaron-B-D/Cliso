@@ -3,6 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { VisualizationMarkerPanelComponent } from 'src/app/shared/components/markerPanel/markerPanel.component';
+import { VisualizationPolylinePanelComponent } from 'src/app/shared/components/polylinePanel/polylinePanel.component';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import {
@@ -23,7 +24,7 @@ import { VisualizationPieceTypes } from 'src/app/shared/utils/visualization/visu
  */
 @Component({
 	selector: 'app-visualization-piece-detail',
-	imports: [MatButtonModule, MatTooltipModule, VisualizationMarkerPanelComponent],
+	imports: [MatButtonModule, MatTooltipModule, VisualizationMarkerPanelComponent, VisualizationPolylinePanelComponent],
 	templateUrl: './pieceDetail.component.html',
 	styleUrl: './pieceDetail.component.scss'
 })
@@ -57,6 +58,9 @@ export class VisualizationPieceDetailComponent implements OnChanges, OnDestroy {
 
 	/** «Sin tipo»: no hay ninguna pieza seleccionada. */
 	public readonly NO_TYPE: VisualizationPieceType | null = null;
+
+	/** Tipo de pieza multilínea, para elegir su panel. */
+	public readonly POLYLINE_TYPE: VisualizationPieceType = VisualizationPieceType.POLYLINE;
 
 	//#region LANGUAGE TEXTS
 

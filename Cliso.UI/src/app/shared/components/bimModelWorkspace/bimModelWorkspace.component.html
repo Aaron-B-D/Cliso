@@ -29,15 +29,9 @@
 				[EmptyText]="EMPTY_TEXT"
 				[ErrorText]="ERROR_TEXT"
 				[Highlights]="Highlights"
-				[Markers]="Markers"
-				[MarkersDraggable]="CanEdit"
 				[ProcessingText]="PROCESSING_TEXT"
 				[SceneStyle]="SceneStyle"
-				[SelectedMarkerId]="SelectedMarkerId"
 				(compiled)="OnViewerCompiled($event)"
-				(markerClicked)="OnMarkerClicked($event)"
-				(markerHovered)="OnMarkerHovered($event)"
-				(markerMoved)="OnMarkerMoved($event)"
 				(pointClicked)="OnPointClicked($event)"
 				(viewChanged)="OnViewChanged($event)"
 			/>
@@ -84,5 +78,8 @@
 	</div>
 	@if (IsPlacing) {
 		<p class="bmw_hint bmw_hint-floating">{{ PLACING_TEXT }}</p>
+	}
+	@if (IsPicking) {
+		<p class="bmw_hint bmw_hint-floating">{{ PICKING_TEXT }}</p>
 	}
 </div>

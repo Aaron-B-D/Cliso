@@ -168,11 +168,11 @@ regiones, una clase por fichero...) **no se aplican aquí**.
   Material que ya traen su valor (`selectionChange`, `change` de un checkbox).
 - **Las piezas de una visualización son polimórficas:** quien trabaja con piezas no usa `instanceof`, ni `switch` por tipo,
   ni propiedades que solo existan en algunos tipos. La base (`VisualizationPiece`) fija los métodos comunes (`Clone`, `GetFocusPoint`,
-  `GetLabel`, `Move`, `GetViewerMarkers`) y cada tipo implementa los suyos (`Clone` es de la base, que copia lo común y pide a cada
+  `GetLabel`, `GetTooltip`, `Move`) y cada tipo implementa los suyos (`Clone` es de la base, que copia lo común y pide a cada
   tipo la copia de sus datos con `createCopy`); el DTO no es de la clase, es de su mapper. Solo el panel de detalle conoce el
   tipo de la pieza seleccionada para elegir el subpanel de ese tipo.
 - **Vocabulario: pieza y elemento (como en el back).** Una **pieza** (`Piece`) es lo que el usuario añade sobre el modelo
-  BIM y forma parte de una visualización; cada una es de un tipo (hoy, el marcador) y el catálogo de tipos es
+  BIM y forma parte de una visualización; cada una es de un tipo (hoy, el marcador y la multilínea) y el catálogo de tipos es
   `VisualizationPieceTypes`. Un **elemento** (`Element`, `BimViewerElement`) es una parte del propio modelo IFC (un muro, una
   puerta...), a la que se puede anclar una pieza. En el código y en los textos al usuario no se mezclan: «pieza» nunca
   nombra una parte del modelo ni «elemento» una pieza de la visualización. Los nombres de los componentes del editor

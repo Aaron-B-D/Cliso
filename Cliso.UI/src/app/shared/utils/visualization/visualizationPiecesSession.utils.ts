@@ -1,5 +1,4 @@
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import {
@@ -40,12 +39,12 @@ class VisualizationPiecesSession {
 	//#region PUBLIC METHODS
 
 	/**
-	 * Crea una pieza del tipo elegido donde se ha hecho clic en el modelo, la añade a la lista y la selecciona.
+	 * Crea una pieza del tipo elegido, la añade a la lista y la selecciona.
 	 * @param type Tipo de la pieza a crear. Con `null`, no se crea ninguna.
-	 * @param hit Lo alcanzado en el modelo con el clic.
+	 * @param hit Lo alcanzado en el modelo con el clic, si el tipo se coloca con un clic; `null` si no.
 	 * @returns La pieza creada, o `null` si no hay lista de piezas o no se sabe crear el tipo.
 	 */
-	public Add(type: VisualizationPieceType | null, hit: BimViewerHit): VisualizationPiece | null {
+	public Add(type: VisualizationPieceType | null, hit: BimViewerHit | null): VisualizationPiece | null {
 		const info: VisualizationPieceTypeInfo | null = CheckUtils.IsNull(type) ? null : this.getTypeInfo(type);
 		let result: VisualizationPiece | null = null;
 
@@ -116,18 +115,6 @@ class VisualizationPiecesSession {
 				TypeName: typeName
 			};
 		});
-	}
-
-	/** Devuelve los marcadores con los que se pintan las piezas en el visor; las que no se pintan no aportan ninguno. */
-	public GetMarkers(): BimViewerMarker[] {
-		const pieces: VisualizationPiece[] = CheckUtils.IsNull(this.Pieces) ? [] : this.Pieces;
-		const result: BimViewerMarker[] = [];
-
-		pieces.forEach((piece: VisualizationPiece): void => {
-			result.push(...piece.GetViewerMarkers());
-		});
-
-		return result;
 	}
 
 	/** Devuelve la pieza seleccionada, o `null` si no hay ninguna. */

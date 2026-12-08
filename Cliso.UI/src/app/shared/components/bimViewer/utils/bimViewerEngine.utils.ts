@@ -2,34 +2,28 @@ import * as OBC from '@thatopen/components';
 import { FragmentsModel, ItemAttribute, ItemData, RaycastResult, RenderedFaces } from '@thatopen/fragments';
 import * as THREE from 'three';
 
-import { BIM_VIEWER_CLICK_MAX_MOVEMENT_PX, BimViewerWorld } from 'src/app/shared/components/bimViewer/bimViewer.definitions';
+import {
+	BIM_VIEWER_CLICK_MAX_MOVEMENT_PX,
+	BimViewerLayerContext,
+	BimViewerWorld,
+	IBimViewerLayer
+} from 'src/app/shared/components/bimViewer/bimViewer.definitions';
 import { BimViewerElement } from 'src/app/shared/components/bimViewer/models/bimViewerElement.models';
 import { BimViewerEngineAssets } from 'src/app/shared/components/bimViewer/models/bimViewerEngineAssets.models';
 import { BimViewerHighlight } from 'src/app/shared/components/bimViewer/models/bimViewerHighlight.models';
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { BimViewerSceneStyle } from 'src/app/shared/components/bimViewer/models/bimViewerSceneStyle.models';
 import { BimViewerView } from 'src/app/shared/components/bimViewer/models/bimViewerView.models';
-import { BimViewerMarkerLayer } from 'src/app/shared/components/bimViewer/utils/bimViewerMarkerLayer.utils';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 
 /**
  * Motor 3D que representa un modelo IFC: crea la escena y la cámara, carga el modelo, resalta elementos y avisa de los clics
- * sobre él. Los marcadores los pinta su capa de marcadores.
+ * sobre él. Lo que se pinta encima del modelo lo ponen las capas que se le añaden.
  */
 export class BimViewerEngine {
 	//#region PUBLIC PROPERTIES
-
-	/** Se llama con el identificador de un marcador cuando se pulsa sobre él. */
-	public OnMarkerClicked: ((markerId: string) => void) | null = null;
-
-	/** Se llama con el marcador bajo el puntero (`null` si ya no hay ninguno) y la posición del puntero relativa al visor. */
-	public OnMarkerHovered: ((markerId: string | null, x: number, y: number) => void) | null = null;
-
-	/** Se llama con el identificador de un marcador y lo alcanzado en el modelo donde se suelta tras arrastrarlo. */
-	public OnMarkerMoved: ((markerId: string, hit: BimViewerHit) => void) | null = null;
 
 	/** Se llama al hacer clic en el visor con lo alcanzado en el modelo, o con `null` si el clic no cae sobre el modelo. */
 	public OnPointClicked: ((hit: BimViewerHit | null) => void) | null = null;
@@ -74,7 +68,7 @@ export class BimViewerEngine {
 	/** Cola que serializa las actualizaciones del resaltado: cada una espera a que termine la anterior. */
 	private _HighlightQueue: Promise<void> = Promise.resolve();
 
-	/** Elementos que se resaltan, salvo que el marcador seleccionado resalte su anclaje. */
+	/** Elementos que se resaltan, salvo que haya un resaltado de selección. */
 	private _Highlights: BimViewerHighlight[] = [];
 
 	/** `true` cuando los componentes de ThatOpen ya se han liberado, para no liberarlos dos veces. */
@@ -86,11 +80,11 @@ export class BimViewerEngine {
 	/** Contenido de la última carga pedida, o `null` si se vació el visor. Una carga de otro contenido ya no es la vigente y descarta su resultado. */
 	private _LoadingContent: Blob | null = null;
 
-	/** Capa que pinta los marcadores y atiende al puntero sobre ellos. */
-	private readonly _MarkerLayer: BimViewerMarkerLayer = new BimViewerMarkerLayer();
+	/** Lo que se entrega a las capas al unirlas. Es `null` hasta que se crea el mundo. */
+	private _LayerContext: BimViewerLayerContext | null = null;
 
-	/** Marcadores pintados, para saber qué anclaje resaltar del seleccionado. */
-	private _Markers: BimViewerMarker[] = [];
+	/** Capas añadidas desde fuera, en el orden en que se añadieron. */
+	private readonly _Layers: IBimViewerLayer[] = [];
 
 	/** Escuchador del cambio de la cámara. Es `null` hasta que se crea el mundo. */
 	private _OnCameraUpdate: (() => void) | null = null;
@@ -145,8 +139,8 @@ export class BimViewerEngine {
 	/** Aspecto de la escena. Es `null` hasta que se recibe con `Init`. */
 	private _SceneStyle: BimViewerSceneStyle | null = null;
 
-	/** Identificador del marcador seleccionado. Es `null` si no hay ninguno. */
-	private _SelectedMarkerId: string | null = null;
+	/** Resaltado de selección: mientras no es `null`, es el único que se pinta. */
+	private _SelectionHighlight: BimViewerHighlight | null = null;
 
 	/** Mundo 3D (escena, cámara y renderer). Es `null` hasta que se crea. */
 	private _World: BimViewerWorld | null = null;
@@ -154,6 +148,25 @@ export class BimViewerEngine {
 	//#endregion PRIVATE PROPERTIES
 
 	//#region PUBLIC METHODS
+
+	/**
+	 * Añade una capa al visor. Si el mundo 3D ya existe, la une al momento; si no, en cuanto se cree.
+	 * @param layer Capa a añadir.
+	 */
+	public AddLayer(layer: IBimViewerLayer): void {
+		if (this._Destroyed) {
+			// El visor ya no existe: la capa no tiene dónde ir
+			layer.Dispose();
+		} else {
+			this._Layers.push(layer);
+
+			if (CheckUtils.IsNull(this._LayerContext)) {
+				// El mundo aún no existe: la capa se une al crearlo
+			} else {
+				layer.Attach(this._LayerContext);
+			}
+		}
+	}
 
 	/** Quita el modelo cargado, si lo hay, y descarta las cargas que estén en curso. */
 	public async Clear(): Promise<void> {
@@ -171,10 +184,8 @@ export class BimViewerEngine {
 	/** Libera el motor 3D. El visor no puede volver a usarse después. */
 	public Dispose(): void {
 		this._Destroyed = true;
-		this._MarkerLayer.OnMarkerClicked = null;
-		this._MarkerLayer.OnMarkerHovered = null;
-		this._MarkerLayer.OnMarkerMoved = null;
-		this._MarkerLayer.Dispose();
+		this._Layers.splice(0).forEach((layer: IBimViewerLayer): void => layer.Dispose());
+		this._LayerContext = null;
 		this._DisposeController.abort();
 		this._Container?.removeEventListener('pointercancel', this._OnContainerPointerCancel);
 		this._Container?.removeEventListener('pointerdown', this._OnContainerPointerDown);
@@ -333,6 +344,21 @@ export class BimViewerEngine {
 		}
 	}
 
+	/**
+	 * Quita una capa del visor y la libera.
+	 * @param layer Capa a quitar.
+	 */
+	public RemoveLayer(layer: IBimViewerLayer): void {
+		const index: number = this._Layers.indexOf(layer);
+
+		if (index >= 0) {
+			this._Layers.splice(index, 1);
+			layer.Dispose();
+		} else {
+			// La capa no estaba añadida: no hay nada que quitar
+		}
+	}
+
 	/** Devuelve la cámara a la vista por defecto: la pedida con `SetDefaultView` o, sin ella, la del encuadre del modelo. */
 	public async ResetView(): Promise<void> {
 		if (CheckUtils.IsNull(this._World) || CheckUtils.IsNull(this._DefaultView)) {
@@ -357,7 +383,7 @@ export class BimViewerEngine {
 	}
 
 	/**
-	 * Cambia los elementos resaltados. Mientras el marcador seleccionado resalte su anclaje, solo se ve ese resaltado.
+	 * Cambia los elementos resaltados. Mientras haya un resaltado de selección, solo se ve ese.
 	 * @param highlights Resaltados a pintar.
 	 */
 	public SetHighlights(highlights: BimViewerHighlight[]): void {
@@ -366,23 +392,12 @@ export class BimViewerEngine {
 	}
 
 	/**
-	 * Cambia los marcadores que se pintan sobre el modelo y el seleccionado.
-	 * @param markers Marcadores a pintar.
-	 * @param selectedMarkerId Identificador del marcador seleccionado. Con `null`, ninguno.
+	 * Pone o quita el resaltado de selección, que tiene preferencia sobre los demás.
+	 * @param highlight Elementos a resaltar y su color. Con `null`, vuelven a verse los recibidos con `SetHighlights`.
 	 */
-	public SetMarkers(markers: BimViewerMarker[], selectedMarkerId: string | null): void {
-		this._Markers = markers;
-		this._SelectedMarkerId = selectedMarkerId;
-		this._MarkerLayer.SetMarkers(markers, selectedMarkerId);
+	public SetSelectionHighlight(highlight: BimViewerHighlight | null): void {
+		this._SelectionHighlight = highlight;
 		this.requestHighlightRefresh();
-	}
-
-	/**
-	 * Indica si los marcadores se pueden arrastrar con el puntero.
-	 * @param draggable `true` para poder arrastrarlos.
-	 */
-	public SetMarkersDraggable(draggable: boolean): void {
-		this._MarkerLayer.SetMarkersDraggable(draggable);
 	}
 
 	/**
@@ -531,26 +546,23 @@ export class BimViewerEngine {
 	}
 
 	/**
-	 * Decide qué se resalta: el anclaje del marcador seleccionado, con su color, si este lo pide; si no, los resaltados recibidos.
+	 * Decide qué se resalta: el resaltado de selección, si lo hay; si no, los resaltados recibidos.
 	 * @returns Los resaltados a pintar.
 	 */
 	private getHighlightTargets(): BimViewerHighlight[] {
-		const selected: BimViewerMarker | undefined = this._Markers.find(
-			(marker: BimViewerMarker): boolean => marker.Id === this._SelectedMarkerId
-		);
 		let result: BimViewerHighlight[] = this._Highlights;
 
-		if (!CheckUtils.IsUndefined(selected) && selected.HighlightAnchorWhenSelected && !CheckUtils.IsNull(selected.AnchorLocalId)) {
-			result = [new BimViewerHighlight([selected.AnchorLocalId], selected.Color)];
+		if (CheckUtils.IsNull(this._SelectionHighlight)) {
+			// No hay resaltado de selección: valen los resaltados recibidos
 		} else {
-			// Ningún marcador seleccionado resalta su anclaje: valen los resaltados recibidos
+			result = [this._SelectionHighlight];
 		}
 
 		return result;
 	}
 
 	/**
-	 * Crea el mundo 3D, engancha la capa de marcadores y prepara el cargador de IFC.
+	 * Crea el mundo 3D, engancha las capas ya añadidas y prepara el cargador de IFC.
 	 * @param container Elemento donde se dibuja el visor.
 	 * @param assets Dónde se sirven los recursos del motor.
 	 */
@@ -574,18 +586,14 @@ export class BimViewerEngine {
 		this._World = world;
 		this.applySceneStyle();
 
-		// La capa avisa al motor, y el motor a quien lo escuche
-		this._MarkerLayer.OnMarkerClicked = (markerId: string): void => this.OnMarkerClicked?.(markerId);
-		this._MarkerLayer.OnMarkerHovered = (markerId: string | null, x: number, y: number): void =>
-			this.OnMarkerHovered?.(markerId, x, y);
-		this._MarkerLayer.OnMarkerMoved = (markerId: string, hit: BimViewerHit): void => this.OnMarkerMoved?.(markerId, hit);
-		this._MarkerLayer.Attach(
-			container,
-			this._Canvas,
-			world,
-			(clientX: number, clientY: number, withGuid: boolean): Promise<BimViewerHit | null> =>
-				this.raycastModel(clientX, clientY, withGuid)
-		);
+		this._LayerContext = {
+			Canvas: this._Canvas,
+			Container: container,
+			Raycast: (clientX: number, clientY: number, withGuid: boolean): Promise<BimViewerHit | null> =>
+				this.raycastModel(clientX, clientY, withGuid),
+			World: world
+		};
+		this._Layers.forEach((layer: IBimViewerLayer): void => layer.Attach(this._LayerContext as BimViewerLayerContext));
 
 		const fragments: OBC.FragmentsManager = this._Components.get(OBC.FragmentsManager);
 
@@ -596,7 +604,7 @@ export class BimViewerEngine {
 				// El visor ya se ha liberado: no hay nada que repintar
 			} else {
 				fragments.core.update();
-				this._MarkerLayer.RequestGroupsUpdate();
+				this._Layers.forEach((layer: IBimViewerLayer): void => layer.OnCameraUpdated());
 				this.notifyViewChanged();
 			}
 		};

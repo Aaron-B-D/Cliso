@@ -21,6 +21,8 @@ enum IconName {
 	SAVE = 'save',
 	UNDO = 'undo',
 	ARROW_BACK = 'arrow-back',
+	ARROW_DOWNWARD = 'arrow-downward',
+	ARROW_UPWARD = 'arrow-upward',
 	CHEVRON_RIGHT = 'chevron-right',
 	DEPLOYED_CODE = 'deployed-code',
 	FIT_SCREEN = 'fit-screen',
@@ -34,6 +36,7 @@ enum IconName {
 	SHARE = 'share',
 	LIST = 'list',
 	LOCK = 'lock',
+	TIMELINE = 'timeline',
 	VISIBILITY = 'visibility',
 	VISIBILITY_OFF = 'visibility-off',
 	WARNING = 'warning'

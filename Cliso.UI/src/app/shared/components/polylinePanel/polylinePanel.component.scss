@@ -1,0 +1,111 @@
+.visualizationPolylinePanelDir {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+}
+
+.vlp_color {
+	align-items: center;
+	display: flex;
+	gap: var(--space-2);
+}
+
+.vlp_color_input {
+	background-color: transparent;
+	border: 0;
+	height: var(--touch-target);
+	padding: 0;
+	width: var(--touch-target);
+
+	// En solo lectura el cursor lo pone la directiva (`colorReadOnlyDir`), que no puede ganar a un selector de este componente
+	&:not(.colorReadOnlyDir) {
+		cursor: pointer;
+	}
+}
+
+.vlp_detail {
+	border: var(--border);
+	border-radius: var(--radius-item);
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-3);
+	padding: var(--space-3);
+}
+
+.vlp_detail_title {
+	color: var(--color-muted);
+	font-size: var(--font-size-small);
+	margin: 0;
+}
+
+.vlp_empty {
+	color: var(--color-muted);
+	margin: 0;
+	padding: var(--space-3);
+	text-align: center;
+}
+
+.vlp_icon {
+	height: 1.25rem;
+	width: 1.25rem;
+}
+
+.vlp_item {
+	align-items: center;
+	border: var(--border);
+	border-radius: var(--radius-item);
+	display: flex;
+	gap: var(--space-1);
+	padding-left: var(--space-3);
+}
+
+.vlp_item-selected {
+	border-color: var(--color-white);
+}
+
+.vlp_item_name {
+	background-color: transparent;
+	border: 0;
+	color: var(--color-text);
+	cursor: pointer;
+	flex: 1;
+	font: inherit;
+	min-height: var(--touch-target);
+	min-width: 0;
+	overflow: hidden; // Los nombres largos se recortan para no desbordar la fila
+	padding: 0;
+	text-align: left;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.vlp_list {
+	display: flex;
+	flex-direction: column;
+	gap: var(--space-2);
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.vlp_row {
+	align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	gap: var(--space-3);
+
+	mat-form-field {
+		flex: 1;
+		min-width: 6rem;
+	}
+}
+
+.vlp_section {
+	background-color: var(--color-hover);
+	color: var(--color-muted);
+	font-size: var(--font-size-small);
+	font-weight: 600;
+	margin: 0;
+	padding: var(--space-2) var(--space-3);
+	text-transform: uppercase;
+}

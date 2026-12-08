@@ -1,4 +1,4 @@
-from app.domain.models import BIMModelPoint, BIMModelVisualizationPolylinePiece;
+from app.domain.models import BIMModelNamedPoint, BIMModelVisualizationPolylinePiece;
 
 
 class PolylinePieceBuilder:
@@ -11,7 +11,7 @@ class PolylinePieceBuilder:
 
 	@staticmethod
 	def build(
-		id: int | None = None, points: list[BIMModelPoint] | None = None, color: str = "#FF0000"
+		id: int | None = None, points: list[BIMModelNamedPoint] | None = None, color: str = "#FF0000"
 	) -> BIMModelVisualizationPolylinePiece:
 		"""Crea una multilínea de ejemplo.
 
@@ -23,9 +23,9 @@ class PolylinePieceBuilder:
 		Returns:
 			La pieza multilínea.
 		"""
-		line_points: list[BIMModelPoint];
+		line_points: list[BIMModelNamedPoint];
 		if points is None:
-			line_points = [BIMModelPoint(x=0.0, y=0.0, z=0.0), BIMModelPoint(x=1.0, y=2.0, z=3.0)];
+			line_points = [BIMModelNamedPoint(x=0.0, y=0.0, z=0.0), BIMModelNamedPoint(x=1.0, y=2.0, z=3.0)];
 		else:
 			line_points = points;
 		return BIMModelVisualizationPolylinePiece(id=id, points=line_points, color=color);
@@ -41,8 +41,13 @@ class PolylinePieceBuilder:
 			La pieza multilínea, sin `id`.
 		"""
 		return BIMModelVisualizationPolylinePiece(
-			points=[BIMModelPoint(x=1.0, y=-2.0, z=3.25), BIMModelPoint(x=0.0, y=0.0, z=0.0), BIMModelPoint(x=9.0, y=8.0, z=7.0)],
+			points=[
+				BIMModelNamedPoint(x=1.0, y=-2.0, z=3.25, name="Puerta", description="Entrada principal"),
+				BIMModelNamedPoint(x=0.0, y=0.0, z=0.0, name="Pasillo"),
+				BIMModelNamedPoint(x=9.0, y=8.0, z=7.0),
+			],
 			color="#123456",
+			description="Recorrido de evacuación",
 			opacity=0.5,
 			title="Ruta",
 			visible_through_model=False,

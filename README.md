@@ -375,6 +375,12 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     centro de su elemento. Los marcadores muy cercanos en pantalla se agrupan en un círculo con su número y, al pulsarlo,
     la cámara se acerca a ellos; al pasar el ratón por un marcador sale una información emergente con su título, su
     descripción y su enlace.
+  - **Multilínea:** une con una línea, en orden, una serie de puntos del modelo: título, descripción, color, grosor, opacidad y si
+    se ve a través del modelo (`polylinePanel`), y su lista de puntos, cada uno con nombre, descripción y coordenadas, que se
+    pueden añadir (con el modo *Añadir puntos*, que entrega al panel los clics sobre el modelo; hasta un máximo de 500, tras el
+    cual avisa), reordenar, editar y quitar. La
+    multilínea no se coloca con un clic al elegir el tipo: nace vacía y se le van añadiendo puntos. Se pinta en el visor con
+    un trazado del grosor y la opacidad indicados y, al pasar el ratón o pulsar, se selecciona.
   - **Edición:** se trabaja sobre una copia de la visualización y solo se guarda al pulsar guardar; con cambios sin
     guardar se pide confirmación antes de cerrar, volver o cambiar de ficha. Las piezas se piden al abrir la
     visualización (`depth=1`), en una petición aparte que se cancela al abrir otra; mientras no están cargadas, o si la
@@ -389,20 +395,21 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   lados, al cargar y cuando cambia su tamaño o lo que lleva dentro.
 - **Visor 3D reutilizable** (`shared/components/bimViewer`, capa 0; el motor es `BimViewerEngine`, una clase sin
   Angular): carga un IFC (`Blob`) con ThatOpen, lo encuadra, permite orbitar y acercar y emite lo que se alcanza al hacer
-  clic sobre el modelo (`BimViewerHit`: el punto en coordenadas del mundo y el elemento que hay bajo él). Pinta los
-  marcadores (`BimViewerMarker`, con icono, título, tamaño, opacidad, color y más): cada uno es una figura que mira
-  siempre a la cámara, dibujada en un lienzo (`BimViewerMarkerPainter`, clase estática sin Angular), se puede arrastrar y
-  se agrupa con los cercanos (`BimViewerMarkerLayer`). Es **agnóstico de la aplicación**: la carpeta lleva dentro sus
+  clic sobre el modelo (`BimViewerHit`: el punto en coordenadas del mundo y el elemento que hay bajo él). Lo que se pinta
+  encima lo ponen capas que se le añaden con el `Access` (`AddLayer` y `RemoveLayer`): la de marcadores
+  (`BimViewerMarkerLayer`; `BimViewerMarker`, con icono, título, tamaño, opacidad, color y más: cada uno es una figura que
+  mira siempre a la cámara, dibujada en un lienzo con `BimViewerMarkerPainter`, clase estática sin Angular, que se puede
+  arrastrar y se agrupa con los cercanos) y la de líneas (`BimViewerLineLayer`, con `BimViewerLine`). Es **agnóstico de la aplicación**: la carpeta lleva dentro sus
   definiciones, modelos y utilidades, sin i18n, sin Material, sin tokens CSS y sin conceptos de dominio (piezas,
   visualizaciones), y una regla de ESLint (`no-restricted-imports`) le impide importar nada de fuera salvo dos utilidades,
   de modo que se pueda copiar a otra aplicación (su `CLAUDE.md` lo explica). Pinta los avisos de su propio estado
   (sin modelo, procesando y error) con los textos que le llegan por entrada y los colores de dos variables CSS. El aspecto
   (`BimViewerSceneStyle`: el motor 3D no lee variables CSS, así que quien lo usa le pasa los colores ya resueltos),
-  los marcadores, los resaltados (`BimViewerHighlight`, ya calculados), el marcador seleccionado y la vista por defecto
-  entran como `@Input`. Las acciones y los cambios de contenido no se piden con entradas: el visor emite `compiled`
+  los resaltados (`BimViewerHighlight`, ya calculados) y la vista por defecto entran como `@Input`. Las acciones y los cambios de contenido no se piden con entradas: el visor emite `compiled`
   (`BimViewerCompiledEvent`) cuando está listo, con un `Access` (`IBimViewerAccess`) para operarlo: `SetContent` (pone el
   IFC, o lo vacía con `null`, con su vista inicial; termina al acabar la carga y lanza el fallo si no se pudo cargar),
-  `ResetView`, `GetCurrentView`, `FocusPoint`, `GetElements` y `GetElementCenter`. Emite `loadStateChanged`
+  `ResetView`, `GetCurrentView`, `FocusPoint`, `GetElements`, `GetElementCenter`, `AddLayer`, `RemoveLayer` y
+  `SetSelectionHighlight` (el resaltado de lo seleccionado). Emite `loadStateChanged`
   (`EMPTY`, `PROCESSING`, `READY`, `ERROR`) y `viewChanged` con la posición de la cámara 500 ms después de que deje de
   moverse. Una carga nueva descarta la anterior comparando su contenido, sin contadores. Los colores se manejan con la
   clase `Color` (`shared/models/color`, hexadecimal por dentro y hex, rgb, rgba, hsl y hsla por fuera). El `.wasm` de
@@ -421,10 +428,10 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     (`pieceList`, `piecePicker` y `pieceDetail`, que viven en `shared/components` porque también los usa Home en solo
     lectura). Las pestañas se identifican por un enumerado y se pintan con `mat-tab-nav-bar`. No sabe de dónde salen los
     datos: pinta lo que recibe y avisa de lo que se pide.
-  - `bimMarkerTooltip`: la información emergente de un marcador (título, descripción y enlace), que cubre el visor sin
-    quitarle el puntero y se coloca junto a él sin salirse; se opera con `Show` y `Hide`.
+  - `bimMarkerTooltip`: la información emergente de una pieza (título, descripción y enlace, lo que devuelve su `GetTooltip`),
+    que cubre el visor sin quitarle el puntero y se coloca junto a él sin salirse; se opera con `Show` y `Hide`.
   - `VisualizationPiecesSession` (`shared/utils/visualization`, sin Angular): la lista de piezas con la que se trabaja y
-    la seleccionada; añade, mueve y quita piezas y calcula las fichas de la lista y los marcadores del visor.
+    la seleccionada; añade, mueve y quita piezas y calcula las fichas de la lista.
   - **Cómo se opera:** el espacio de trabajo emite `compiled` con un `Access` (`IBimModelWorkspaceAccess`):
     `SetModel` (descarga y muestra un modelo guardado; si ya es el que está puesto no hace nada, salvo que su descarga se
     haya parado o fallado), `SetContent` (un IFC suelto), `ClearModel` y `SetPieces`. Las entradas `ShowToolbar` y
@@ -441,7 +448,7 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   las listas de los editores), `ValidationAlert` (botón de alerta y panel con los errores de un formulario),
   `ConfirmDialog`, el visor 3D (`BimViewer`) y el espacio de trabajo del modelo con sus piezas (`BimModelWorkspace`,
   `BimModelDownloadPanel`, `BimModelViewerToolbar`, `BimModelVisualizationsPanel`, `BimModelVisualizationsList` y
-  `BimMarkerTooltip`), más los componentes de piezas (`PieceList`, `PiecePicker`, `PieceDetail` y `MarkerPanel`).
+  `BimMarkerTooltip`), más los componentes de piezas (`PieceList`, `PiecePicker`, `PieceDetail`, `MarkerPanel` y `PolylinePanel`).
 - **Acceso al API:** `DataAccessService` agrupa las llamadas por concepto; hoy `Auth` (iniciar y cerrar sesión, y
   consultar la actual), `BimModels` (listar, obtener, crear, modificar, borrar, y subir y descargar el IFC, con
   progreso), `ApplicationSettings` (listar los parámetros y modificar el valor de uno), `Users` (listar, crear,
@@ -456,7 +463,7 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
 - **Textos multidioma:** gallego, castellano e inglés (`LanguageGl`, `LanguageEs`, `LanguageEn`), con `LanguageManager`,
   que además da los idiomas que se pueden elegir (`GetOptions`, cada uno con su nombre en su idioma) y el preferido
   del navegador (`GetBrowserLanguage`).
-- **Pendiente** (según los diagramas): más tipos de pieza además del marcador, los permisos de los usuarios en su
+- **Pendiente** (según los diagramas): más tipos de pieza además del marcador y la multilínea, los permisos de los usuarios en su
   editor, Configuración y las portadas de los modelos. Con `ng serve` (front en `localhost:4200`, API en
   `localhost:8000`) el navegador solo deja pasar las llamadas, y guarda la cookie de la sesión, si el API autoriza ese
   origen (CORS, con credenciales): en modo demo acepta todos y, si no, solo los de `allowed_origins` (ver
@@ -503,13 +510,14 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   que no tiene valor o que falla; en solo lectura se lee igual que al editar y solo cambia el cursor. Para el
   selector no basta con `[readonly]` (Material no lo admite), así que su directiva bloquea el ratón con estilos y las
   teclas que lo abrirían; las casillas y los interruptores siguen el mismo patrón.
-- **Piezas polimórficas, con un catálogo de tipos:** una visualización lleva piezas de distintos tipos (hoy, el marcador; la API ya
-  guarda también multilíneas, que el front aún no pinta: al cargar una visualización salta las piezas de un tipo que no está en
+- **Piezas polimórficas, con un catálogo de tipos:** una visualización lleva piezas de distintos tipos (hoy, el marcador y la multilínea;
+  al cargar una visualización salta las piezas de un tipo que no está en
   el catálogo y avisa por consola, sin impedir ver las demás).
-  La clase base (`VisualizationPiece`) fija lo común (`Clone`, `GetFocusPoint`, `GetLabel`, `Move` y `GetViewerMarkers`) y cada
+  La clase base (`VisualizationPiece`) fija lo común (`Clone`, `GetFocusPoint`, `GetLabel`, `GetTooltip` y `Move`) y cada
   tipo lo implementa, así que ni la lista, ni el visor, ni el editor usan `instanceof` ni un `switch`
   por tipo: solo el panel de detalle conoce el tipo para elegir su subpanel. El catálogo (`VisualizationPieceTypes`)
-  declara cada tipo con su nombre, descripción, icono, cómo se crea y el mapper que la convierte con el API (`Mapper`,
+  declara cada tipo con su nombre, descripción, icono, cómo se crea, si se coloca con un clic (`IsPlacedByClick`), su capa
+  (`CreateLayer`, que se carga bajo demanda con `import()` para que three.js no entre en el bundle inicial) y el mapper que la convierte con el API (`Mapper`,
   con la forma `IVisualizationPieceMapper`): el DTO lo gestiona solo el mapper, nunca la clase de la pieza ni el catálogo, y el mapper de piezas tampoco
   distingue tipos, porque todas comparten un DTO base (`id` y `type`). Para consultarlo hay dos métodos con el mismo
   comportamiento: `Get`, que lanza un error si el tipo no está (lo usa el mapper), y `TryGet`, que devuelve un `TryGetResult`
@@ -535,6 +543,13 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
 - **Tooltips que aportan:** un tooltip que repite el texto que ya se ve no se pone; el de una ficha dice qué abre, o
   da el dato que no enseña (el fichero del modelo, la descripción de cada visualización). Solo los controles de
   icono llevan siempre el suyo.
+- **El visor se amplía con capas, y cada tipo de pieza trae la suya:** el visor agnóstico (capa 0) no conoce ni marcadores ni
+  líneas: guarda un registro de capas (`IBimViewerLayer`, con `Access.AddLayer` y `RemoveLayer`) a las que da un contexto
+  (lienzo, contenedor, búsqueda bajo el puntero y mundo 3D). Las capas que pinta hoy son la de marcadores
+  (`BimViewerMarkerLayer`) y la de líneas (`BimViewerLineLayer`, con `BimViewerScreenLine` y `BimViewerScreenPoint`). El espacio
+  de trabajo crea una capa de pieza (`IVisualizationPieceLayer`: `MarkerPieceLayer` y `PolylinePieceLayer`) por cada tipo del
+  catálogo; cada una traduce sus piezas al lenguaje del visor y convierte lo que ocurre (pulsar, pasar el puntero, arrastrar) en
+  eventos de la pieza. Así marcadores y multilíneas siguen el mismo canal y un tipo nuevo no toca el visor.
 - **Los marcadores se pintan en un lienzo:** el motor 3D (three.js) no lee las variables CSS,
   así que cada marcador es una figura (`Sprite`) con una imagen que se dibuja en un lienzo (`BimViewerMarkerPainter`) y
   siempre mira a la cámara; los colores y medidas del lienzo van como constantes de esa clase.
@@ -544,9 +559,9 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
 - **Las reglas del API se replican en el front solo como ayuda:** las longitudes máximas y el usuario protegido están
   copiados en el front para avisar antes de enviar; el API los vuelve a comprobar y es quien manda. Los requisitos de
   la contraseña los comprueba solo el API, y el front muestra los que no se cumplen.
-- **Tamaño del bundle:** el inicial (≈ 999 kB) lo forman Angular, Material y el CDK, no el visor; los avisos del
-  presupuesto están en 1 MB (aviso) y 1,5 MB (error). Para no pasarlo, el visor 3D (`@defer`) y los editores (`import()`)
-  se descargan aparte, bajo demanda.
+- **Tamaño del bundle:** el inicial (≈ 1,01 MB) lo forman Angular, Material y el CDK, no el visor; los avisos del
+  presupuesto están en 1 MB (aviso) y 1,5 MB (error), y hoy el aviso salta por unos 7 kB. Para no pasar del error, el
+  visor 3D (`@defer`), los editores y las capas de pieza (`import()`) se descargan aparte, bajo demanda.
 
 ## Clases: objetos de dominio y DTO
 
@@ -555,7 +570,7 @@ Cada concepto (`BIMModel`, `User`, `Visualization`, `VisualizationPiece`, `Appli
 | Clase | Ubicación | Qué es |
 |---|---|---|
 | **Objeto de dominio** (dataclass) | `app/domain/models/` | Representa una fila de la base de datos dentro de la aplicación. Lo usan los casos de uso y lo devuelven los repositorios. |
-| **DTO** (Pydantic) | `app/adapters/inbound/rest/dtos/` | Lo que entra y sale por la API (`BIMModelDto`, `UserDto`, `UserCreationDto`, `UserModificationDto`, `VisualizationDto`, `BIMModelVisualizationMarkerPieceDto`, `BIMModelVisualizationPolylinePieceDto`, `BIMModelPointDto`, `ApplicationParameterDto`, `ApplicationParametersDto`, `LoginDto`, `SessionDto`), sin campos internos: el de usuario nunca lleva la contraseña, ni siquiera hasheada. |
+| **DTO** (Pydantic) | `app/adapters/inbound/rest/dtos/` | Lo que entra y sale por la API (`BIMModelDto`, `UserDto`, `UserCreationDto`, `UserModificationDto`, `VisualizationDto`, `BIMModelVisualizationMarkerPieceDto`, `BIMModelVisualizationPolylinePieceDto`, `BIMModelPointDto`, `BIMModelNamedPointDto`, `ApplicationParameterDto`, `ApplicationParametersDto`, `LoginDto`, `SessionDto`), sin campos internos: el de usuario nunca lleva la contraseña, ni siquiera hasheada. |
 | **Mapper** (clase estática) | `app/adapters/inbound/rest/mappers/` | Convierte, campo a campo y de forma explícita, entre dominio y DTO (`to_dto`, `to_domain`). Sin conversión automática. |
 
 Además, un **wrapper** (`app/domain/wrappers/`) es un objeto de dominio con datos extra calculados al consultarlo:
@@ -652,14 +667,15 @@ guardaron, una serie de puntos del modelo BIM (un recorrido, una ruta...):
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `points` | `list[BIMModelPoint]` | Puntos de la línea, en orden. Cada `BIMModelPoint` tiene `x`, `y` y `z` (`float`). La API exige de 2 a 500. |
+| `points` | `list[BIMModelNamedPoint]` | Puntos de la línea, en orden. Un `BIMModelNamedPoint` es un `BIMModelPoint` (`x`, `y` y `z`, `float`) con un `name` (hasta 100 caracteres) y una `description` (hasta 1000), ambos vacíos por defecto. La API exige de 2 a 500. |
 | `color` | `str` | Color de la línea, `#RRGGBB`. Por defecto `#FF0000`. |
 | `title` | `str` | Título (hasta 100 caracteres). Por defecto vacío. |
-| `width` | `float` | Grosor (mayor que 0 y hasta 10). Por defecto `1`. |
+| `description` | `str` | Descripción (hasta 1000 caracteres). Por defecto vacía. |
+| `width` | `float` | Grosor de la línea, en píxeles (mayor que 0 y hasta 10). Por defecto `1`. |
 | `opacity` | `float` | Opacidad, de 0 a 1. Por defecto `1`. |
 | `visible_through_model` | `bool` | Si se ve a través del modelo cuando hay elementos delante. Por defecto `True`. |
 
-> De momento solo la API conoce la multilínea: el front todavía no la pinta ni la edita.
+El front ya la pinta y la edita (ver «Estado del front»).
 
 ### `ApplicationParameter` (implementado: `Cliso.API/app/domain/models/application_parameter.py`)
 
@@ -750,7 +766,7 @@ Decisiones de diseño (para la memoria):
 - `visualization_piece.content` es un JSON con la estructura de la pieza (por ejemplo, un marcador:
   `{"type": "MARKER", "x": 0.0, "y": 0.0, "z": 0.0, "color": "#FF0000", "title": "Entrada", "icon": "PIN", ...}`, con
   los campos de la tabla de `BIMModelVisualizationMarkerPiece`; una multilínea guarda `"type": "POLYLINE"` y su lista
-  `points`, de objetos `{"x", "y", "z"}`); el tipo va dentro del JSON y no es una columna. Como los
+  `points`, de objetos `{"x", "y", "z", "name", "description"}`); el tipo va dentro del JSON y no es una columna. Como los
   campos viven en el JSON, añadir uno nuevo no cambia el esquema: al leer, lo que falta en una pieza guardada antes toma su
   valor por defecto (solo `x`, `y`, `z` y `color` son obligatorios) y lo que sí está se valida (listas permitidas,
   rangos y color), con un error claro si no es válido. Al leer, el JSON se deserializa en la clase de dominio que indica su tipo antes de llegar al front; el
@@ -794,7 +810,7 @@ Cliso.API/app/
 ├── initializer/                  # DatabaseInitializer (prepara la base de datos al arrancar), DemoData (usuarios y modelos demo) y DemoVisualizationData (visualizaciones demo), como objetos de dominio
 │
 ├── domain/                       # NÚCLEO: conceptos del negocio, sin dependencias externas
-│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, BIMModelPoint, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement, VisualizationPieceType y ServerHealthCode
+│   ├── models/                   #   BIMModel, User, Visualization, VisualizationPiece, BIMModelVisualizationMarkerPiece, BIMModelVisualizationPolylinePiece, BIMModelPoint, BIMModelNamedPoint, ApplicationParameter, Session (dataclasses) y los enumerados ApplicationParameterType, UserRole, Permission, PasswordRequirement, VisualizationPieceType y ServerHealthCode
 │   └── wrappers/                 #   Objetos de dominio con datos calculados (BIMModelWrapper)
 │
 ├── application/                  # NÚCLEO: casos de uso y puertos
@@ -1054,10 +1070,11 @@ los parámetros de arranque, y se llama a `DatabaseInitializer` (`app/initialize
   repositorios de la API, sin ficheros ni sentencias SQL aparte: cuatro modelos (con su fichero IFC, que se copia desde
   `app/initializer/demo_models/` a la carpeta de modelos del parámetro `BIM_MODELS_DIRECTORY`, con nombre fijo: casa de
   muestra, edificio dúplex, Digital Hub y centro de bienestar Sama), tres usuarios, `operator` y `operator2` (rol
-  `OPERATOR`) y `viewer` (rol `VIEWER`), cuya contraseña es su propio nick, y trece visualizaciones repartidas entre
+  `OPERATOR`) y `viewer` (rol `VIEWER`), cuya contraseña es su propio nick, y catorce visualizaciones repartidas entre
   `admin` y los dos operadores (cada modelo tiene al menos tres; unas públicas y otras privadas, con marcadores libres y
-  anclados y con las distintas opciones de aspecto y comportamiento, para probar el editor y el visor). Los anclajes y
-  las coordenadas de los marcadores demo (y los puntos de la multilínea «Ruta de acceso» de la casa de muestra) dependen de los identificadores de los elementos de esos IFC: si se cambia
+  anclados, multilíneas (recorridos, rutas, instalaciones, alguna oculta tras el modelo) y las distintas opciones de aspecto y
+  comportamiento, para probar el editor y el visor). Los anclajes y
+  las coordenadas de los marcadores demo (y los puntos de las multilíneas, que reutilizan coordenadas de esos marcadores) dependen de los identificadores de los elementos de esos IFC: si se cambia
   un fichero, hay que revisarlos. Estos usuarios iniciales no pasan por las reglas de contraseña del servicio.
 - Si algo falla después de crearla, **la borra**, para no dejar una base de datos a medias que el siguiente arranque
   daría por buena. Aparte de la demo, que se rehace a propósito, el arranque solo borra una base de datos que acaba de
@@ -1358,8 +1375,9 @@ Notas de diseño:
   `BIMModelVisualizationMarkerPiece`) y `POLYLINE` (`BIMModelVisualizationPolylinePieceDto`). El campo `type` es
   **obligatorio** en cada pieza y decide qué DTO la valida (unión discriminada de Pydantic, que OpenAPI publica como
   `oneOf`). Un tipo desconocido o ausente en la entrada responde 400. La multilínea exige de 2 a 500 `points` con
-  coordenadas finitas, `color` `#RRGGBB`, `opacity` de 0 a 1, `width` mayor que 0 y hasta 10 y `title` de hasta 100
-  caracteres. El DTO del marcador valida cada campo de
+  coordenadas finitas, `color` `#RRGGBB`, `opacity` de 0 a 1, `width` mayor que 0 y hasta 10, `title` de hasta 100
+  caracteres, `description` de hasta 1000 y, en cada punto (`BIMModelNamedPointDto`), `name` de hasta 100 y `description`
+  de hasta 1000. El DTO del marcador valida cada campo de
   entrada: listas cerradas (`icon`, `link_target` y `title_position`), rangos (`opacity` de 0 a 1, `size` mayor que 0
   y hasta 10, `anchor_id` mayor o igual que 0), longitudes máximas, los colores del marcador y de su título
   (`color` y `text_color`, ambos `#RRGGBB`) y el enlace (solo `http://` o `https://` con algo detrás, o vacío); lo que

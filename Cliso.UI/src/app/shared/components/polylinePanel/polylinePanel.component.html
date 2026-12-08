@@ -1,0 +1,171 @@
+<div class="visualizationPolylinePanelDir">
+	<h4 class="vlp_section">{{ SECTION_CONTENT_TEXT }}</h4>
+	<mat-form-field appearance="outline" subscriptSizing="dynamic">
+		<mat-label>{{ TITLE_TEXT }}</mat-label>
+		<input matInput
+			[appReadOnly]="IsReadOnly"
+			[maxlength]="MAX_TITLE_LENGTH"
+			[ngModel]="Polyline.Title"
+			[ngModelOptions]="BLUR_OPTIONS"
+			(ngModelChange)="OnTitleChanged($event)"
+		/>
+	</mat-form-field>
+	<mat-form-field appearance="outline" subscriptSizing="dynamic">
+		<mat-label>{{ DESCRIPTION_TEXT }}</mat-label>
+		<textarea matInput rows="3"
+			[appReadOnly]="IsReadOnly"
+			[maxlength]="MAX_DESCRIPTION_LENGTH"
+			[ngModel]="Polyline.Description"
+			[ngModelOptions]="BLUR_OPTIONS"
+			(ngModelChange)="OnDescriptionChanged($event)"
+		></textarea>
+	</mat-form-field>
+
+	<h4 class="vlp_section">{{ SECTION_APPEARANCE_TEXT }}</h4>
+	<div class="vlp_row">
+		<label class="vlp_color">
+			<span>{{ COLOR_TEXT }}</span>
+			<input class="vlp_color_input" type="color"
+				[appColorReadOnly]="IsReadOnly"
+				[ngModel]="Polyline.Color.HexColor"
+				(ngModelChange)="OnColorChanged($event)"
+			/>
+		</label>
+		<mat-form-field appearance="outline" subscriptSizing="dynamic">
+			<mat-label>{{ WIDTH_TEXT }}</mat-label>
+			<input matInput type="number"
+				[appReadOnly]="IsReadOnly"
+				[max]="MAX_WIDTH"
+				[min]="MIN_WIDTH"
+				[ngModel]="WidthValue"
+				[ngModelOptions]="BLUR_OPTIONS"
+				[step]="WIDTH_STEP"
+				(ngModelChange)="OnWidthChanged($event)"
+			/>
+		</mat-form-field>
+		<mat-form-field appearance="outline" subscriptSizing="dynamic">
+			<mat-label>{{ OPACITY_TEXT }}</mat-label>
+			<input matInput type="number"
+				[appReadOnly]="IsReadOnly"
+				[max]="MAX_OPACITY_PERCENT"
+				[min]="MIN_OPACITY_PERCENT"
+				[ngModel]="OpacityPercent"
+				[ngModelOptions]="BLUR_OPTIONS"
+				[step]="OPACITY_STEP"
+				(ngModelChange)="OnOpacityChanged($event)"
+			/>
+		</mat-form-field>
+	</div>
+	<mat-slide-toggle
+		[appCheckboxReadOnly]="IsReadOnly"
+		[checked]="Polyline.VisibleThroughModel"
+		(change)="OnVisibleThroughModelChanged($event.checked)"
+	>{{ VISIBLE_THROUGH_MODEL_TEXT }}</mat-slide-toggle>
+
+	<h4 class="vlp_section">{{ SECTION_POINTS_TEXT }}</h4>
+	@if (CanEdit) {
+		<mat-slide-toggle
+			matTooltip="{{ ADD_POINTS_TIP_TEXT }}"
+			[checked]="IsPicking"
+			(change)="OnAddPointsChanged($event.checked)"
+		>{{ ADD_POINTS_TEXT }}</mat-slide-toggle>
+	}
+	@if (HasNoPoints) {
+		<p class="vlp_empty">{{ NO_POINTS_TEXT }}</p>
+	} @else {
+		<ul class="vlp_list">
+			@for (item of PointItems; track item.Index) {
+				<li class="vlp_item"
+					[class.vlp_item-selected]="item.IsSelected"
+				>
+					<button class="vlp_item_name" type="button"
+						[attr.aria-pressed]="item.IsSelected"
+						(click)="OnPointClicked(item.Index)"
+					>{{ item.Name }}</button>
+					@if (CanEdit) {
+						<button mat-icon-button type="button"
+							matTooltip="{{ MOVE_UP_TEXT }}"
+							[attr.aria-label]="MOVE_UP_TEXT"
+							[disabled]="item.IsMoveUpDisabled"
+							(click)="OnMovePointClicked(item.Index, -1)"
+						>
+							<img class="vlp_icon" alt="" [src]="UpIcon" />
+						</button>
+						<button mat-icon-button type="button"
+							matTooltip="{{ MOVE_DOWN_TEXT }}"
+							[attr.aria-label]="MOVE_DOWN_TEXT"
+							[disabled]="item.IsMoveDownDisabled"
+							(click)="OnMovePointClicked(item.Index, 1)"
+						>
+							<img class="vlp_icon" alt="" [src]="DownIcon" />
+						</button>
+						<button mat-icon-button type="button"
+							matTooltip="{{ DELETE_POINT_TEXT }}"
+							[attr.aria-label]="DELETE_POINT_TEXT"
+							(click)="OnDeletePointClicked(item.Index)"
+						>
+							<img class="vlp_icon" alt="" [src]="DeleteIcon" />
+						</button>
+					}
+				</li>
+			}
+		</ul>
+	}
+	@if (SelectedPoint) {
+		<section class="vlp_detail">
+			<h5 class="vlp_detail_title">{{ SELECTED_POINT_TEXT }}</h5>
+			<mat-form-field appearance="outline" subscriptSizing="dynamic">
+				<mat-label>{{ POINT_NAME_TEXT }}</mat-label>
+				<input matInput
+					[appReadOnly]="IsReadOnly"
+					[maxlength]="MAX_POINT_NAME_LENGTH"
+					[ngModel]="SelectedPoint.Name"
+					[ngModelOptions]="BLUR_OPTIONS"
+					(ngModelChange)="OnPointNameChanged($event)"
+				/>
+			</mat-form-field>
+			<mat-form-field appearance="outline" subscriptSizing="dynamic">
+				<mat-label>{{ POINT_DESCRIPTION_TEXT }}</mat-label>
+				<textarea matInput rows="2"
+					[appReadOnly]="IsReadOnly"
+					[maxlength]="MAX_DESCRIPTION_LENGTH"
+					[ngModel]="SelectedPoint.Description"
+					[ngModelOptions]="BLUR_OPTIONS"
+					(ngModelChange)="OnPointDescriptionChanged($event)"
+				></textarea>
+			</mat-form-field>
+			<div class="vlp_row">
+				<mat-form-field appearance="outline" subscriptSizing="dynamic">
+					<mat-label>{{ AXIS_X }}</mat-label>
+					<input matInput type="number"
+						[appReadOnly]="IsReadOnly"
+						[ngModel]="SelectedPoint.X"
+						[ngModelOptions]="BLUR_OPTIONS"
+						[step]="POSITION_STEP"
+						(ngModelChange)="OnXChanged($event)"
+					/>
+				</mat-form-field>
+				<mat-form-field appearance="outline" subscriptSizing="dynamic">
+					<mat-label>{{ AXIS_Y }}</mat-label>
+					<input matInput type="number"
+						[appReadOnly]="IsReadOnly"
+						[ngModel]="SelectedPoint.Y"
+						[ngModelOptions]="BLUR_OPTIONS"
+						[step]="POSITION_STEP"
+						(ngModelChange)="OnYChanged($event)"
+					/>
+				</mat-form-field>
+				<mat-form-field appearance="outline" subscriptSizing="dynamic">
+					<mat-label>{{ AXIS_Z }}</mat-label>
+					<input matInput type="number"
+						[appReadOnly]="IsReadOnly"
+						[ngModel]="SelectedPoint.Z"
+						[ngModelOptions]="BLUR_OPTIONS"
+						[step]="POSITION_STEP"
+						(ngModelChange)="OnZChanged($event)"
+					/>
+				</mat-form-field>
+			</div>
+		</section>
+	}
+</div>

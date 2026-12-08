@@ -3,7 +3,7 @@ import unittest;
 
 from app.adapters.outbound.persistence import VisualizationPieceContentMapper;
 from app.domain.models import (
-	BIMModelPoint,
+	BIMModelNamedPoint,
 	BIMModelVisualizationMarkerPiece,
 	BIMModelVisualizationPolylinePiece,
 	VisualizationPiece,
@@ -202,23 +202,59 @@ class TestVisualizationPieceContentMapper(unittest.TestCase):
 		"""`to_content` de una multilínea escribe el tipo, los puntos en su orden y los datos de aspecto, sin el `id`."""
 		piece = BIMModelVisualizationPolylinePiece(
 			id=5,
-			points=[BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0)],
+			points=[BIMModelNamedPoint(x=1.0, y=2.0, z=3.0), BIMModelNamedPoint(x=4.0, y=5.0, z=6.0)],
 			color="#00FF00",
 		);
 
 		data = json.loads(VisualizationPieceContentMapper.to_content(piece));
 
 		self.assertEqual("POLYLINE", data["type"]);
-		self.assertEqual([{"x": 1.0, "y": 2.0, "z": 3.0}, {"x": 4.0, "y": 5.0, "z": 6.0}], data["points"]);
+		self.assertEqual(
+			[
+				{"x": 1.0, "y": 2.0, "z": 3.0, "name": "", "description": ""},
+				{"x": 4.0, "y": 5.0, "z": 6.0, "name": "", "description": ""},
+			],
+			data["points"],
+		);
 		self.assertEqual("#00FF00", data["color"]);
 		self.assertNotIn("id", data);
-		self.assertEqual(7, len(data));
+		self.assertEqual(8, len(data));
+
+	def test_polyline_round_trip_keeps_the_names_and_descriptions(self) -> None:
+		"""Ida y vuelta de una multilínea con descripción y puntos con nombre y descripción: no se pierde ninguno."""
+		original = BIMModelVisualizationPolylinePiece(
+			id=None,
+			points=[
+				BIMModelNamedPoint(x=1.0, y=2.0, z=3.0, name="Puerta", description="Entrada principal"),
+				BIMModelNamedPoint(x=4.0, y=5.0, z=6.0),
+			],
+			description="Recorrido de evacuación",
+		);
+
+		result = VisualizationPieceContentMapper.to_piece(7, VisualizationPieceContentMapper.to_content(original));
+
+		assert isinstance(result, BIMModelVisualizationPolylinePiece);
+		self.assertEqual("Recorrido de evacuación", result.description);
+		self.assertEqual("Puerta", result.points[0].name);
+		self.assertEqual("Entrada principal", result.points[0].description);
+		self.assertEqual("", result.points[1].name);
+
+	def test_polyline_saved_before_names_existed_is_read_with_empty_names(self) -> None:
+		"""Un JSON guardado antes de existir el nombre y la descripción de los puntos se lee con ambos vacíos."""
+		content = json.dumps({"type": "POLYLINE", "points": [{"x": 0, "y": 0, "z": 0}, {"x": 1, "y": 1, "z": 1}], "color": "#112233"});
+
+		piece = VisualizationPieceContentMapper.to_piece(3, content);
+
+		assert isinstance(piece, BIMModelVisualizationPolylinePiece);
+		self.assertEqual("", piece.description);
+		self.assertEqual("", piece.points[0].name);
+		self.assertEqual("", piece.points[0].description);
 
 	def test_polyline_round_trip_keeps_every_field(self) -> None:
 		"""Ida y vuelta de una multilínea: mismos puntos, mismo orden y mismos datos, con el `id` que se pasa."""
 		original = BIMModelVisualizationPolylinePiece(
 			id=None,
-			points=[BIMModelPoint(x=1.0, y=-2.0, z=3.25), BIMModelPoint(x=0.0, y=0.0, z=0.0), BIMModelPoint(x=9.0, y=8.0, z=7.0)],
+			points=[BIMModelNamedPoint(x=1.0, y=-2.0, z=3.25), BIMModelNamedPoint(x=0.0, y=0.0, z=0.0), BIMModelNamedPoint(x=9.0, y=8.0, z=7.0)],
 			color="#ABCDEF",
 			opacity=0.5,
 			title="Ruta",

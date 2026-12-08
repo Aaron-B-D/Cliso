@@ -12,6 +12,7 @@ from app.domain.models.user import User;
 from app.domain.models.visualization_piece_type import VisualizationPieceType;
 from app.domain.models.visualization_piece import VisualizationPiece;
 from app.domain.models.bim_model_point import BIMModelPoint;
+from app.domain.models.bim_model_named_point import BIMModelNamedPoint;
 from app.domain.models.bim_model_visualization_marker_piece import BIMModelVisualizationMarkerPiece;
 from app.domain.models.bim_model_visualization_polyline_piece import BIMModelVisualizationPolylinePiece;
 from app.domain.models.visualization import Visualization;
@@ -20,6 +21,7 @@ __all__ = [
 	"ApplicationParameter",
 	"ApplicationParameterType",
 	"BIMModel",
+	"BIMModelNamedPoint",
 	"BIMModelPoint",
 	"BIMModelVisualizationMarkerPiece",
 	"BIMModelVisualizationPolylinePiece",

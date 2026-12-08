@@ -13,7 +13,7 @@ from app.adapters.outbound.persistence import (
 	VisualizationPieceContentMapper,
 );
 from app.application.exceptions import PersistenceError, VisualizationNotFoundError;
-from app.domain.models import BIMModelPoint, BIMModelVisualizationPolylinePiece, VisualizationPiece;
+from app.domain.models import BIMModelNamedPoint, BIMModelVisualizationPolylinePiece, VisualizationPiece;
 from tests.builders import MarkerPieceBuilder, PolylinePieceBuilder, VisualizationBuilder;
 
 
@@ -117,7 +117,7 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 
 	def test_get_all_with_depth_reads_a_polyline_stored_as_json(self) -> None:
 		"""Con depth 1, una fila de pieza con JSON de multilínea se lee como una multilínea con sus puntos."""
-		points = [BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0)];
+		points = [BIMModelNamedPoint(x=1.0, y=2.0, z=3.0), BIMModelNamedPoint(x=4.0, y=5.0, z=6.0)];
 		content = VisualizationPieceContentMapper.to_content(PolylinePieceBuilder.build(points=points));
 		self._cursor.fetchall.side_effect = [
 			[self._row(1, "A")],
@@ -232,14 +232,20 @@ class TestMySQLVisualizationRepository(unittest.TestCase):
 	def test_add_stores_a_polyline_as_json_with_its_type_and_points_in_order(self) -> None:
 		"""add guarda una multilínea como JSON en `content`, con su tipo y sus puntos en el orden en que se unen."""
 		self._cursor.lastrowid = 42;
-		points = [BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0)];
+		points = [BIMModelNamedPoint(x=1.0, y=2.0, z=3.0), BIMModelNamedPoint(x=4.0, y=5.0, z=6.0)];
 		visualization = VisualizationBuilder.build(pieces=[PolylinePieceBuilder.build(points=points)]);
 
 		self._repository.add(visualization);
 
 		content = json.loads(self._cursor.execute.call_args_list[1].args[1][1]);
 		self.assertEqual("POLYLINE", content["type"]);
-		self.assertEqual([{"x": 1.0, "y": 2.0, "z": 3.0}, {"x": 4.0, "y": 5.0, "z": 6.0}], content["points"]);
+		self.assertEqual(
+			[
+				{"x": 1.0, "y": 2.0, "z": 3.0, "name": "", "description": ""},
+				{"x": 4.0, "y": 5.0, "z": 6.0, "name": "", "description": ""},
+			],
+			content["points"],
+		);
 		self._connection.commit.assert_called_once();
 
 	def test_add_without_pieces_inserts_only_the_visualization(self) -> None:

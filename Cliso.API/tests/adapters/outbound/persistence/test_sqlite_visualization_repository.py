@@ -3,7 +3,7 @@ import unittest;
 from app.adapters.outbound.persistence import SQLiteBIMModelRepository, SQLiteUserRepository, SQLiteVisualizationRepository;
 from app.application.exceptions import PersistenceError, VisualizationNotFoundError;
 from app.domain.models import (
-	BIMModelPoint,
+	BIMModelNamedPoint,
 	BIMModelVisualizationMarkerPiece,
 	BIMModelVisualizationPolylinePiece,
 	Visualization,
@@ -65,7 +65,7 @@ class TestSQLiteVisualizationRepository(unittest.TestCase):
 
 	def test_add_saves_a_polyline_mixed_with_markers_and_keeps_the_order(self) -> None:
 		"""Una multilínea se guarda junto a marcadores y se recupera igual, con sus puntos y el orden de añadido."""
-		points = [BIMModelPoint(x=1.0, y=2.0, z=3.0), BIMModelPoint(x=4.0, y=5.0, z=6.0), BIMModelPoint(x=7.0, y=8.0, z=9.0)];
+		points = [BIMModelNamedPoint(x=1.0, y=2.0, z=3.0), BIMModelNamedPoint(x=4.0, y=5.0, z=6.0), BIMModelNamedPoint(x=7.0, y=8.0, z=9.0)];
 		visualization = VisualizationBuilder.build(
 			user_id=self._user_a_id,
 			bim_model_id=self._model_a_id,

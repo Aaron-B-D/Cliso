@@ -1,6 +1,5 @@
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
-import { VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
+import { VisualizationPieceTooltip, VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
 
 /** Pieza mínima, solo para probar lo que la clase base resuelve por sí misma. */
@@ -15,8 +14,8 @@ class StubPiece extends VisualizationPiece {
 		return '';
 	}
 
-	public GetViewerMarkers(): BimViewerMarker[] {
-		return [];
+	public GetTooltip(): VisualizationPieceTooltip | null {
+		return null;
 	}
 
 	public Move(): void {

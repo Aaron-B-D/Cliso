@@ -1,6 +1,8 @@
 import * as OBC from '@thatopen/components';
 
 import { BimViewerElement } from 'src/app/shared/components/bimViewer/models/bimViewerElement.models';
+import { BimViewerHighlight } from 'src/app/shared/components/bimViewer/models/bimViewerHighlight.models';
+import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { BimViewerView } from 'src/app/shared/components/bimViewer/models/bimViewerView.models';
 
@@ -44,12 +46,44 @@ enum BimViewerMarkerLinkTarget {
 /** Mundo 3D de ThatOpen con el que trabaja el visor: escena, cámara y renderer. */
 type BimViewerWorld = OBC.SimpleWorld<OBC.SimpleScene, OBC.OrthoPerspectiveCamera, OBC.SimpleRenderer>;
 
+/** Lo que el visor entrega a una capa al añadirla: el mundo 3D, el lienzo y su contenedor, y cómo buscar el modelo bajo el puntero. */
+type BimViewerLayerContext = {
+	Canvas: HTMLCanvasElement;
+	Container: HTMLElement;
+	Raycast: (clientX: number, clientY: number, withGuid: boolean) => Promise<BimViewerHit | null>;
+	World: BimViewerWorld;
+};
+
 //#endregion TYPES
 
 //#region INTERFACES
 
+/**
+ * Capa que pinta algo propio sobre el modelo (líneas, por ejemplo). El visor solo la conoce por este contrato: la une al mundo 3D,
+ * le avisa de los cambios de cámara y la libera con él.
+ */
+interface IBimViewerLayer {
+	/**
+	 * Une la capa al mundo 3D del visor. Se llama una sola vez, cuando el mundo ya existe.
+	 * @param context Mundo, lienzo y utilidades del visor.
+	 */
+	Attach(context: BimViewerLayerContext): void;
+
+	/** Quita de la escena lo que la capa pintó y suelta sus recursos. */
+	Dispose(): void;
+
+	/** Avisa de que la cámara se ha movido. */
+	OnCameraUpdated(): void;
+}
+
 /** Contrato con el que el visor 3D deja operar desde fuera: quien lo recibe al estar listo el visor puede pedirle acciones. */
 interface IBimViewerAccess {
+	/**
+	 * Añade una capa al visor. Si el mundo 3D aún no existe, la une en cuanto exista.
+	 * @param layer Capa a añadir.
+	 */
+	AddLayer(layer: IBimViewerLayer): void;
+
 	/**
 	 * Lleva la vista a un punto del modelo: la cámara se centra en él sin cambiar desde dónde mira ni a qué distancia.
 	 * @param point Punto en coordenadas del mundo.
@@ -75,6 +109,12 @@ interface IBimViewerAccess {
 	 */
 	GetElements(): Promise<BimViewerElement[]>;
 
+	/**
+	 * Quita una capa del visor y la libera.
+	 * @param layer Capa a quitar.
+	 */
+	RemoveLayer(layer: IBimViewerLayer): void;
+
 	/** Devuelve la cámara a la vista por defecto: la recibida en `DefaultView` o, sin ella, la del encuadre del modelo. */
 	ResetView(): Promise<void>;
 
@@ -85,6 +125,12 @@ interface IBimViewerAccess {
 	 * @param initialView Vista en la que se coloca la cámara al terminar de cargar. Con `null` se queda en la vista por defecto.
 	 */
 	SetContent(content: Blob | null, initialView: BimViewerView | null): Promise<void>;
+
+	/**
+	 * Pone un resaltado de selección: mientras lo haya, es el único que se ve, por encima de los recibidos en `Highlights`.
+	 * @param highlight Elementos a resaltar y su color. Con `null`, vuelven a verse los recibidos en `Highlights`.
+	 */
+	SetSelectionHighlight(highlight: BimViewerHighlight | null): void;
 }
 
 //#endregion INTERFACES
@@ -110,6 +156,8 @@ export {
 	BimViewerMarkerIcon,
 	BimViewerMarkerLabelPosition,
 	BimViewerMarkerLinkTarget,
+	type BimViewerLayerContext,
 	type BimViewerWorld,
-	type IBimViewerAccess
+	type IBimViewerAccess,
+	type IBimViewerLayer
 };

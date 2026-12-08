@@ -1,5 +1,4 @@
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
-import { BimViewerMarker } from 'src/app/shared/components/bimViewer/models/bimViewerMarker.models';
 import { BimViewerPoint } from 'src/app/shared/components/bimViewer/models/bimViewerPoint.models';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import {
@@ -126,13 +125,21 @@ describe('BimModelVisualizationMarkerPiece', () => {
 		});
 	});
 
-	describe('GetViewerMarkers', () => {
-		it('devuelve un único marcador del visor con el identificador local de la pieza', () => {
+	describe('GetTooltip', () => {
+		it('devuelve el título, la descripción y el enlace del marcador', () => {
 			const piece: BimModelVisualizationMarkerPiece = BimModelVisualizationMarkerPiece.CreateDefault();
-			const markers: BimViewerMarker[] = piece.GetViewerMarkers();
 
-			expect(markers.length).toBe(1);
-			expect(markers[0].Id).toBe(piece.LocalId);
+			piece.Description = 'Puerta doble';
+			piece.Link = 'https://example.com';
+			piece.LinkTarget = VisualizationMarkerLinkTarget.CURRENT_TAB;
+			piece.Title = 'Entrada';
+
+			expect(piece.GetTooltip()).toEqual({
+				Description: 'Puerta doble',
+				Link: 'https://example.com',
+				LinkTarget: VisualizationMarkerLinkTarget.CURRENT_TAB,
+				Title: 'Entrada'
+			});
 		});
 	});
 

@@ -1,10 +1,10 @@
 from app.adapters.inbound.rest import (
-	BIMModelPointDto,
+	BIMModelNamedPointDto,
 	BIMModelVisualizationMarkerPieceDto,
 	BIMModelVisualizationPolylinePieceDto,
 );
 from app.domain.models import (
-	BIMModelPoint,
+	BIMModelNamedPoint,
 	BIMModelVisualizationMarkerPiece,
 	BIMModelVisualizationPolylinePiece,
 	VisualizationPiece,
@@ -55,13 +55,14 @@ class VisualizationPieceMapper:
 				visible_through_model=piece.visible_through_model,
 			);
 		elif isinstance(piece, BIMModelVisualizationPolylinePiece):
-			points: list[BIMModelPointDto] = [];
+			points: list[BIMModelNamedPointDto] = [];
 			for point in piece.points:
-				points.append(BIMModelPointDto(x=point.x, y=point.y, z=point.z));
+				points.append(BIMModelNamedPointDto(x=point.x, y=point.y, z=point.z, name=point.name, description=point.description));
 			result = BIMModelVisualizationPolylinePieceDto(
 				id=piece.id,
 				points=points,
 				color=piece.color,
+				description=piece.description,
 				opacity=piece.opacity,
 				title=piece.title,
 				visible_through_model=piece.visible_through_model,
@@ -105,12 +106,17 @@ class VisualizationPieceMapper:
 				visible_through_model=dto.visible_through_model,
 			);
 		else:
-			points: list[BIMModelPoint] = [];
+			points: list[BIMModelNamedPoint] = [];
 			for point_dto in dto.points:
-				points.append(BIMModelPoint(x=point_dto.x, y=point_dto.y, z=point_dto.z));
+				points.append(
+					BIMModelNamedPoint(
+						x=point_dto.x, y=point_dto.y, z=point_dto.z, name=point_dto.name, description=point_dto.description
+					)
+				);
 			result = BIMModelVisualizationPolylinePiece(
 				points=points,
 				color=dto.color,
+				description=dto.description,
 				opacity=dto.opacity,
 				title=dto.title,
 				visible_through_model=dto.visible_through_model,

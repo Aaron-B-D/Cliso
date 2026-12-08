@@ -1,5 +1,7 @@
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
+import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
 import { Visualization } from 'src/app/shared/models/visualization/visualization.models';
+import { PolylinePieceValidator } from 'src/app/validators/visualization/polylinePiece.validator';
 import { ValidationResult } from 'src/app/validators/common/validationResult/validationResult.models';
 import { VisualizationValidator } from 'src/app/validators/visualization/visualization.validator';
 
@@ -75,6 +77,23 @@ describe('VisualizationValidator', () => {
 			const result: ValidationResult = validator.Validate(visualization);
 
 			expect(result.BrokenRules.length).toBe(2);
+		});
+
+		it('rompe las reglas de los puntos si una multilínea tiene menos de dos', () => {
+			const visualization: Visualization = new Visualization(
+				ID_NUMERIC_UNDEFINED,
+				ID_NUMERIC_UNDEFINED,
+				1,
+				'Visualización',
+				'Descripción',
+				'Observaciones',
+				false,
+				[BimModelVisualizationPolylinePiece.CreateEmpty('Ruta')]
+			);
+
+			const result: ValidationResult = validator.Validate(visualization);
+
+			expect(result.HasField(PolylinePieceValidator.POINTS)).toBeTrue();
 		});
 
 		it('no rompe reglas con modelo y nombre', () => {
