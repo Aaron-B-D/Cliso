@@ -1,9 +1,9 @@
 import { HttpErrorResponse, HttpStatusCode } from '@angular/common/http';
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatTabsModule } from '@angular/material/tabs';
 
@@ -16,7 +16,12 @@ import { BimModelViewerConfiguration } from 'src/app/shared/models/bimModelViewe
 import { EditorCardComponent } from 'src/app/shared/components/editorCard/editorCard.component';
 import { EditorShellComponent } from 'src/app/shared/components/editorShell/editorShell.component';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
-import { ConfirmDialogType } from 'src/app/shared/definitions/dialogs.definitions';
+import {
+	BimModelEditorArgs,
+	BimModelEditorResult,
+	ConfirmDialogType,
+	EditorCloseAction
+} from 'src/app/shared/definitions/dialogs.definitions';
 import { InvalidDirective } from 'src/app/shared/directives/invalid.directive';
 import { ReadOnlyDirective } from 'src/app/shared/directives/readOnly.directive';
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
@@ -154,6 +159,9 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	/** Aviso de que no se ha podido guardar el modelo. */
 	private readonly _SAVE_ERROR_TEXT: string = LanguageManager.GetText('BME_SAVE_ERROR');
 
+	/** Pregunta de confirmación antes de cerrar el editor para ver el modelo en Inicio, con su nombre en `{0}`. */
+	private readonly _SHOW_IN_HOME_CONFIRM_TEXT: string = LanguageManager.GetText('BME_SHOW_IN_HOME_CONFIRM');
+
 	/** Aviso de que el modelo se ha guardado pero no se ha podido subir su fichero. */
 	private readonly _UPLOAD_ERROR_TEXT: string = LanguageManager.GetText('BME_UPLOAD_ERROR');
 
@@ -174,6 +182,9 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 	/** `true` si el usuario puede borrar modelos: si no, el editor no muestra el botón de borrar. */
 	public CanDelete: boolean = LoggedUserManager.HasPermission(Permission.BIM_MODELS_DELETE);
+
+	/** `true` si el modelo seleccionado tiene fichero IFC: sin él, Inicio no puede mostrarlo. */
+	public CanShowSelectionInHome: boolean = false;
 
 	/** Datos del modelo abierto: son los que se editan, y solo se guardan al pulsar guardar. */
 	public Draft: BimModel = this.createEmptyModel();
@@ -243,10 +254,13 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	private readonly _DataAccess: DataAccessService;
 
 	/** Diálogo que contiene el editor, para cerrarlo. */
-	private readonly _DialogRef: MatDialogRef<BimModelEditorComponent>;
+	private readonly _DialogRef: MatDialogRef<BimModelEditorComponent, BimModelEditorResult>;
 
 	/** Hace las preguntas de confirmación. */
 	private readonly _Confirm: ConfirmDialogService;
+
+	/** Identificador del modelo que se abre al cargar la lista. Es `ID_NUMERIC_UNDEFINED` si no hay que abrir ninguno. */
+	private _InitialId: number;
 
 	/** `true` si hay cambios sin guardar en el detalle. */
 	private _IsDirty: boolean = false;
@@ -293,16 +307,19 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	 * @param dialogRef Diálogo que contiene el editor.
 	 * @param confirm Hace las preguntas de confirmación.
 	 * @param notification Avisa al usuario de los fallos.
+	 * @param data Datos con los que se abre el editor.
 	 */
 	constructor(
 		dataAccess: DataAccessService,
-		dialogRef: MatDialogRef<BimModelEditorComponent>,
+		dialogRef: MatDialogRef<BimModelEditorComponent, BimModelEditorResult>,
 		confirm: ConfirmDialogService,
-		notification: NotificationService
+		notification: NotificationService,
+		@Inject(MAT_DIALOG_DATA) data: BimModelEditorArgs
 	) {
 		this._Confirm = confirm;
 		this._DataAccess = dataAccess;
 		this._DialogRef = dialogRef;
+		this._InitialId = data.Id;
 		this._Notification = notification;
 		this.setTab(BimModelEditorTab.GENERAL);
 	}
@@ -456,6 +473,24 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		this.refreshList();
 	}
 
+	public async OnShowInHomeClicked(): Promise<void> {
+		if (!this.IsBusy && !CheckUtils.IsNull(this._Selected)) {
+			const model: BimModel = this._Selected;
+
+			// Se pregunta primero para que un clic sin querer no cierre el editor; si hay cambios sin guardar, después se pregunta por ellos
+			if (
+				(await this._Confirm.Show(StringUtils.Format(this._SHOW_IN_HOME_CONFIRM_TEXT, [model.Name]), ConfirmDialogType.QUESTION)) &&
+				(await this.confirmDiscard())
+			) {
+				this._DialogRef.close({ Action: EditorCloseAction.SHOW_IN_HOME, Id: model.Id });
+			} else {
+				// El usuario prefiere seguir en el editor
+			}
+		} else {
+			// Hay una operación en curso o no hay ningún modelo seleccionado
+		}
+	}
+
 	public OnTabSelected(tab: BimModelEditorTab): void {
 		this.setTab(tab);
 	}
@@ -524,6 +559,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 			if (result.Success) {
 				this._Models = result.Result as BimModel[];
 				this.refreshList();
+				this.openInitialModel();
 			} else {
 				// Petición cancelada: no hay nada que hacer
 			}
@@ -533,6 +569,21 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
 			this.IsLoadingList = false;
+		}
+	}
+
+	/** Abre el modelo con el que se abrió el editor, si existe y el usuario aún no ha empezado a editar, y no vuelve a hacerlo. */
+	private openInitialModel(): void {
+		const model: BimModel | undefined = this._Models.find((item: BimModel): boolean => item.Id === this._InitialId);
+
+		this._InitialId = ID_NUMERIC_UNDEFINED;
+
+		if (CheckUtils.IsUndefined(model)) {
+			// No había ninguno que abrir o ya no existe
+		} else if (this.IsEditing || this._IsNew || this._IsDirty) {
+			// La lista llegó cuando el usuario ya había empezado a añadir o editar: abrir otro modelo le haría perder sus cambios
+		} else {
+			this.openModel(model);
 		}
 	}
 
@@ -570,6 +621,7 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 	private refreshDetail(): void {
 		this.HasDetail = !CheckUtils.IsNull(this._Selected) || this._IsNew;
 		this.HasSelection = !CheckUtils.IsNull(this._Selected);
+		this.CanShowSelectionInHome = !CheckUtils.IsNull(this._Selected) && this._Selected.FileName !== STRING_UNDEFINED;
 	}
 
 	/** Deja calculadas las fichas de la lista: ordenadas por nombre y filtradas por el buscador. */

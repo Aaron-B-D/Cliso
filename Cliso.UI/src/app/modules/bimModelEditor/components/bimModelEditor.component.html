@@ -1,5 +1,6 @@
 <app-editor-shell class="bimModelEditorDir"
 	[CanDelete]="CanDelete"
+	[CanShowInHome]="CanShowSelectionInHome"
 	[ErrorMessages]="ErrorMessages"
 	[HasSelection]="HasSelection"
 	[IsBusy]="IsBusy"
@@ -15,6 +16,7 @@
 	(editClicked)="OnEditClicked()"
 	(saveClicked)="OnSaveClicked()"
 	(searchChanged)="OnSearchChanged($event)"
+	(showInHomeClicked)="OnShowInHomeClicked()"
 >
 	<div editorList>
 		@if (IsLoadingList) {
@@ -106,17 +108,11 @@
 					<div class="bme_preview"
 						[hidden]="IsPreviewHidden"
 					>
-						@defer (on immediate) {
-							<app-bim-model-workspace
-								[ShowPanel]="false"
-								[ShowToolbar]="false"
-								(compiled)="OnPreviewCompiled($event)"
-							/>
-						} @placeholder {
-							<p class="bme_empty">{{ LOADING_TEXT }}</p>
-						} @loading {
-							<p class="bme_empty">{{ LOADING_TEXT }}</p>
-						}
+						<app-bim-model-workspace
+							[ShowPanel]="false"
+							[ShowToolbar]="false"
+							(compiled)="OnPreviewCompiled($event)"
+						/>
 					</div>
 				}
 			</mat-tab-nav-panel>

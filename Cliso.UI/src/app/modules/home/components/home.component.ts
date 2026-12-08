@@ -4,20 +4,24 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatTooltipModule } from '@angular/material/tooltip';
 
 import { HomeModelCardComponent, HomeModelItem } from 'src/app/modules/home/components/modelCard/modelCard.component';
 import {
 	HomeVisualizationCardComponent,
 	HomeVisualizationItem
 } from 'src/app/modules/home/components/visualizationCard/visualizationCard.component';
-// El componente va en su propio import para que Angular lo cargue aparte con el `@defer` (el motor 3D no entra en el paquete inicial)
-import { BimModelWorkspaceComponent } from 'src/app/shared/components/bimModelWorkspace/bimModelWorkspace.component';
-import { BimModelWorkspaceCompiledEvent } from 'src/app/shared/components/bimModelWorkspace/bimModelWorkspace.component';
+import {
+	BimModelWorkspaceCompiledEvent,
+	BimModelWorkspaceComponent
+} from 'src/app/shared/components/bimModelWorkspace/bimModelWorkspace.component';
 import { IBimModelWorkspaceAccess } from 'src/app/shared/definitions/bimModelViewer.definitions';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import { ConfirmDialogType } from 'src/app/shared/definitions/dialogs.definitions';
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
+import { IHomeAccess } from 'src/app/shared/definitions/quickAccess.definitions';
+import { Permission } from 'src/app/shared/definitions/user.definitions';
 import {
 	VISUALIZATION_DEPTH_WITH_PIECES,
 	VISUALIZATION_DEPTH_WITHOUT_PIECES,
@@ -33,6 +37,7 @@ import { OverflowDirective } from 'src/app/shared/directives/overflow.directive'
 import { ConfirmDialogService } from 'src/app/shared/services/confirmDialog.service';
 import { DataAccessService } from 'src/app/shared/services/dataAccess.service';
 import { NotificationService } from 'src/app/shared/services/notification.service';
+import { QuickAccessService } from 'src/app/shared/services/quickAccess.service';
 import { ApplicationSettingsManager } from 'src/app/shared/utils/applicationSettings/applicationSettingsManager.utils';
 import { BimModelUtils } from 'src/app/shared/utils/bimModel/bimModelUtils.utils';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
@@ -58,6 +63,7 @@ import { VisualizationListUtils } from 'src/app/shared/utils/visualization/visua
 		MatFormFieldModule,
 		MatInputModule,
 		MatProgressBarModule,
+		MatTooltipModule,
 		OverflowDirective
 	],
 	templateUrl: './home.component.html',
@@ -93,6 +99,21 @@ export class HomeComponent implements OnDestroy, OnInit {
 	private readonly _REFRESH_INTERVAL: number = ApplicationSettingsManager.GetBimModelsRefreshInterval();
 
 	//#region LANGUAGE TEXTS
+
+	/** Pregunta de confirmación antes de abrir el modelo en su editor, con su nombre en `{0}`. */
+	private readonly _EDIT_MODEL_CONFIRM_TEXT: string = LanguageManager.GetText('HOME_EDIT_MODEL_CONFIRM');
+
+	/** Tooltip del botón que abre el modelo en su editor, con su nombre en `{0}`. */
+	private readonly _EDIT_MODEL_TOOLTIP_TEXT: string = LanguageManager.GetText('HOME_EDIT_MODEL_TOOLTIP');
+
+	/** Pregunta de confirmación antes de abrir la visualización en su editor, con su nombre en `{0}`. */
+	private readonly _EDIT_VISUALIZATION_CONFIRM_TEXT: string = LanguageManager.GetText('HOME_EDIT_VISUALIZATION_CONFIRM');
+
+	/** Tooltip del botón que abre la visualización en su editor, con su nombre en `{0}`. */
+	private readonly _EDIT_VISUALIZATION_TOOLTIP_TEXT: string = LanguageManager.GetText('HOME_EDIT_VISUALIZATION_TOOLTIP');
+
+	/** Aviso de que no se ha podido abrir el editor. */
+	private readonly _EDITOR_ERROR_TEXT: string = LanguageManager.GetText('WEB_EDITOR_ERROR');
 
 	/** Botón que vuelve un grupo del catálogo a una sola fila. */
 	private readonly _GROUP_COLLAPSE_TEXT: string = LanguageManager.GetText('HOME_GROUP_COLLAPSE');
@@ -136,11 +157,17 @@ export class HomeComponent implements OnDestroy, OnInit {
 	/** Aviso de que no se han podido cargar las piezas de la visualización elegida. */
 	private readonly _PIECES_LOAD_ERROR_TEXT: string = LanguageManager.GetText('WEB_PIECES_LOAD_ERROR');
 
+	/** Aviso de que la lista no tiene lo que se pide mostrar porque no se ha podido actualizar. */
+	private readonly _REFRESH_ERROR_TEXT: string = LanguageManager.GetText('WEB_HOME_REFRESH_ERROR');
+
 	/** Aviso de que algunas piezas de la visualización no se han cargado por ser de un tipo desconocido, con su número en `{0}`. */
 	private readonly _PIECES_SKIPPED_TEXT: string = LanguageManager.GetText('WEB_PIECES_SKIPPED_WARNING');
 
 	/** Pregunta de si se recupera la sesión anterior (modelo abierto, visualización elegida y aspecto del visor). */
 	private readonly _RESTORE_CONFIRM_TEXT: string = LanguageManager.GetText('HOME_RESTORE_CONFIRM');
+
+	/** Aviso de que la visualización que se estaba viendo ya no existe y se muestra el modelo general. */
+	private readonly _VISUALIZATION_REMOVED_TEXT: string = LanguageManager.GetText('HOME_VISUALIZATION_REMOVED');
 
 	/** Aviso de que no se han podido cargar las visualizaciones del modelo. */
 	private readonly _VISUALIZATIONS_LOAD_ERROR_TEXT: string = LanguageManager.GetText('WEB_VISUALIZATIONS_LOAD_ERROR');
@@ -159,6 +186,15 @@ export class HomeComponent implements OnDestroy, OnInit {
 
 	/** `true` si el panel del visor deja elegir otra visualización: no cuando se abrió una sola desde el catálogo. */
 	public CanChooseVisualization: boolean = true;
+
+	/** `true` si el usuario puede abrir en su editor lo que se ve en el visor: si no, el visor no muestra el botón. */
+	public CanOpenEditor: boolean = false;
+
+	/** Icono del botón que abre en su editor lo que se ve en el visor. */
+	public EditorIcon: string = IconsUtils.GetUrl(IconName.PICTURE_IN_PICTURE);
+
+	/** Tooltip del botón que abre en su editor lo que se ve en el visor: dice qué se abre. */
+	public EditorTooltip: string = STRING_UNDEFINED;
 
 	/** Mensaje que se muestra cuando no hay fichas que enseñar. */
 	public EmptyText: string = STRING_UNDEFINED;
@@ -236,6 +272,14 @@ export class HomeComponent implements OnDestroy, OnInit {
 
 	//#region PRIVATE PROPERTIES
 
+	// Las funciones llaman a métodos privados que se declaran más abajo: se ejecutan cuando alguien las usa, no al crear el objeto
+	/** Acciones que la pantalla deja hacer desde fuera. */
+	private readonly _Access: IHomeAccess = {
+		Refresh: (reopen: boolean): Promise<void> => this.reload(reopen),
+		ShowModel: (modelId: number): void => this.showModel(modelId),
+		ShowVisualization: (visualizationId: number): void => this.showVisualization(visualizationId)
+	};
+
 	/** `true` si las visualizaciones se han recuperado del API (y por tanto se sabe cuáles existen). */
 	private _AreVisualizationsLoaded: boolean = false;
 
@@ -254,6 +298,9 @@ export class HomeComponent implements OnDestroy, OnInit {
 	/** `true` si el grupo de modelos, en una fila, tiene fichas fuera de la vista. */
 	private _IsModelsOverflowing: boolean = false;
 
+	/** `true` mientras se confirma o se tiene abierto un editor desde el visor: evita apilar dos confirmaciones con un doble clic. */
+	private _IsOpeningEditor: boolean = false;
+
 	/** `true` mientras hay una comprobación de modelos nuevos en curso. */
 	private _IsRefreshing: boolean = false;
 
@@ -271,6 +318,9 @@ export class HomeComponent implements OnDestroy, OnInit {
 
 	/** Corta la carga de las piezas al elegir otra visualización, al volver a la lista y al cerrar la pantalla. */
 	private readonly _PiecesCanceller: HttpRequestCanceller = new HttpRequestCanceller();
+
+	/** Abre los editores y deja que se actúe sobre esta pantalla desde ellos. */
+	private readonly _QuickAccess: QuickAccessService;
 
 	/** Temporizador de la comprobación periódica de modelos nuevos. Es `null` si no está en marcha. */
 	private _RefreshTimer: number | null = null;
@@ -304,11 +354,18 @@ export class HomeComponent implements OnDestroy, OnInit {
 	 * @param confirm Hace preguntas al usuario.
 	 * @param dataAccess Acceso al API.
 	 * @param notification Avisa al usuario de los fallos.
+	 * @param quickAccess Abre los editores y deja que se actúe sobre esta pantalla desde ellos.
 	 */
-	constructor(confirm: ConfirmDialogService, dataAccess: DataAccessService, notification: NotificationService) {
+	constructor(
+		confirm: ConfirmDialogService,
+		dataAccess: DataAccessService,
+		notification: NotificationService,
+		quickAccess: QuickAccessService
+	) {
 		this._Confirm = confirm;
 		this._DataAccess = dataAccess;
 		this._Notification = notification;
+		this._QuickAccess = quickAccess;
 	}
 
 	//#endregion CONSTRUCTOR
@@ -325,6 +382,7 @@ export class HomeComponent implements OnDestroy, OnInit {
 
 		// Salir de Home por la aplicación no es recargar la página: la sesión solo se recupera tras una recarga
 		LocalStorageManager.ClearLastBimModelConfiguration();
+		this._QuickAccess.UnregisterHome(this._Access);
 		this._Canceller.Destroy();
 		this._PiecesCanceller.Destroy();
 		this._Pieces = null;
@@ -332,6 +390,7 @@ export class HomeComponent implements OnDestroy, OnInit {
 	}
 
 	public ngOnInit(): void {
+		this._QuickAccess.RegisterHome(this._Access);
 		this.start();
 		this._RefreshTimer = window.setInterval((): void => {
 			this.refreshModels();
@@ -388,6 +447,46 @@ export class HomeComponent implements OnDestroy, OnInit {
 		configuration.VisualizationId = this._Configuration.VisualizationId;
 		this._Configuration = configuration;
 		LocalStorageManager.SetLastBimModelConfiguration(this._Configuration);
+	}
+
+	public async OnEditorClicked(): Promise<void> {
+		// Es lo mismo que enseña la cabecera del visor: la visualización si se ve una sola y, si no, el modelo
+		const visualization: Visualization | null = this.IsFocused ? this._SelectedVisualization : null;
+
+		if (this._IsOpeningEditor) {
+			// Ya hay una confirmación o un editor abierto desde aquí: un segundo clic no apila otra
+		} else {
+			this._IsOpeningEditor = true;
+
+			try {
+				if (!CheckUtils.IsNull(visualization)) {
+					if (
+						await this._Confirm.Show(
+							StringUtils.Format(this._EDIT_VISUALIZATION_CONFIRM_TEXT, [visualization.Name]),
+							ConfirmDialogType.QUESTION
+						)
+					) {
+						await this._QuickAccess.OpenVisualizationInEditor(visualization.Id);
+					} else {
+						// El usuario cancela: no hay nada que hacer
+					}
+				} else if (
+					await this._Confirm.Show(
+						StringUtils.Format(this._EDIT_MODEL_CONFIRM_TEXT, [this._SelectedModel.Name]),
+						ConfirmDialogType.QUESTION
+					)
+				) {
+					await this._QuickAccess.OpenModelInEditor(this._SelectedModel.Id);
+				} else {
+					// El usuario cancela: no hay nada que hacer
+				}
+			} catch (error) {
+				this._Notification.Send(this._EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
+				console.warn(`HomeComponent.OnEditorClicked() => ${ErrorUtils.GetMessage(error)}`);
+			} finally {
+				this._IsOpeningEditor = false;
+			}
+		}
 	}
 
 	public async OnModelSelected(model: BimModel): Promise<void> {
@@ -548,6 +647,24 @@ export class HomeComponent implements OnDestroy, OnInit {
 		style.HighlightEnabled = true;
 
 		return new BimModelViewerConfiguration(modelId, style);
+	}
+
+	/**
+	 * Crea la configuración con la que se muestra un modelo que viene de fuera de Home (un editor). Si ese modelo ya está en el visor,
+	 * se conserva su aspecto actual: el visor no lo vuelve a cargar, y una configuración nueva no coincidiría con lo que se ve.
+	 * @param modelId Identificador del modelo.
+	 * @param visualizationId Visualización elegida, o `ID_NUMERIC_UNDEFINED` para ver el modelo con todas ellas.
+	 * @returns La configuración de apertura.
+	 */
+	private createShowConfiguration(modelId: number, visualizationId: number): BimModelViewerConfiguration {
+		const configuration: BimModelViewerConfiguration =
+			this.ShowViewer && this._SelectedModel.Id === modelId
+				? this._Configuration.Clone()
+				: this.createOpeningConfiguration(modelId);
+
+		configuration.VisualizationId = visualizationId;
+
+		return configuration;
 	}
 
 	/**
@@ -745,6 +862,8 @@ export class HomeComponent implements OnDestroy, OnInit {
 		this.ShowViewer = true;
 		this.resetSelection();
 		LocalStorageManager.SetLastBimModelConfiguration(configuration);
+		// Con el visor ya abierto no se crea otro espacio de trabajo que reciba el modelo: se le pasa aquí
+		this._WorkspaceAccess?.SetModel(model, this._Configuration);
 		this.refreshVisualizationLists();
 
 		const chosen: Visualization | undefined = this.getModelVisualization(this._Configuration.VisualizationId);
@@ -863,9 +982,13 @@ export class HomeComponent implements OnDestroy, OnInit {
 		if (this.IsFocused && !CheckUtils.IsNull(this._SelectedVisualization)) {
 			this.ViewerTitle = this._SelectedVisualization.Name;
 			this.ViewerSubtitle = StringUtils.Format(this._MODEL_OF_TEXT, [this._SelectedModel.Name]);
+			this.CanOpenEditor = LoggedUserManager.HasPermission(Permission.VISUALIZATIONS_CREATE);
+			this.EditorTooltip = StringUtils.Format(this._EDIT_VISUALIZATION_TOOLTIP_TEXT, [this._SelectedVisualization.Name]);
 		} else {
 			this.ViewerTitle = this._SelectedModel.Name;
 			this.ViewerSubtitle = STRING_UNDEFINED;
+			this.CanOpenEditor = LoggedUserManager.HasPermission(Permission.BIM_MODELS_EDIT);
+			this.EditorTooltip = StringUtils.Format(this._EDIT_MODEL_TOOLTIP_TEXT, [this._SelectedModel.Name]);
 		}
 	}
 
@@ -885,6 +1008,49 @@ export class HomeComponent implements OnDestroy, OnInit {
 		this.SharedVisualizations = ofModel
 			.filter((item: Visualization): boolean => item.UserId !== userId)
 			.map((item: Visualization): VisualizationListItem => VisualizationListUtils.CreateItem(item, selectedId));
+	}
+
+	/**
+	 * Vuelve a pedir los modelos y las visualizaciones y, si hay un modelo abierto en el visor, lo reabre con los datos nuevos.
+	 * @param reopen `false` para no reabrir el modelo del visor (porque a continuación se va a mostrar otra cosa).
+	 */
+	private async reload(reopen: boolean): Promise<void> {
+		const isFocused: boolean = this.IsFocused;
+		const modelId: number = this._SelectedModel.Id;
+		const wasViewing: boolean = this.ShowViewer;
+		const areModelsLoaded: boolean = await this.loadModels();
+
+		await this.loadVisualizations();
+
+		// Mientras se pedían las listas el usuario pudo volver o abrir otro modelo: solo se reabre el que seguía en el visor al empezar
+		if (reopen && wasViewing && this.ShowViewer && this._SelectedModel.Id === modelId && areModelsLoaded) {
+			const model: BimModel | null = this.findOpenableModel(modelId);
+
+			if (CheckUtils.IsNull(model)) {
+				// El modelo se ha borrado o ya no tiene fichero: se avisa y se vuelve a la lista
+				this._Notification.Send(this._NO_FILE_TEXT, NotificationLevel.WARNING);
+				this.OnBackClicked();
+			} else {
+				const visualizationId: number = this._Configuration.VisualizationId;
+				const hadVisualization: boolean = visualizationId !== ID_NUMERIC_UNDEFINED;
+
+				// Se conserva el aspecto y la visualización elegida; si el modelo es el mismo, el visor no lo descarga otra vez
+				this.openModel(model, this._Configuration, isFocused);
+
+				if (
+					hadVisualization &&
+					this._AreVisualizationsLoaded &&
+					CheckUtils.IsUndefined(this.getModelVisualization(visualizationId))
+				) {
+					// La visualización elegida se ha borrado (por ejemplo, en el editor): se muestra el modelo general y se avisa
+					this._Notification.Send(this._VISUALIZATION_REMOVED_TEXT, NotificationLevel.WARNING);
+				} else {
+					// Se conserva la visualización elegida o no había ninguna
+				}
+			}
+		} else {
+			// No había un modelo abierto, no se pide reabrirlo o no se han podido recuperar: las listas ya están al día o se quedan como estaban
+		}
 	}
 
 	/** Olvida la visualización elegida del modelo anterior y corta lo que estuviera cargándose de ella. */
@@ -939,6 +1105,42 @@ export class HomeComponent implements OnDestroy, OnInit {
 	private setPieces(pieces: VisualizationPiece[] | null): void {
 		this._Pieces = pieces;
 		this._WorkspaceAccess?.SetPieces(pieces);
+	}
+
+	/**
+	 * Abre un modelo en el visor con todas sus visualizaciones, sin preguntar.
+	 * @param modelId Identificador del modelo.
+	 */
+	private showModel(modelId: number): void {
+		const model: BimModel | null = this.findOpenableModel(modelId);
+
+		if (CheckUtils.IsNull(model)) {
+			this._Notification.Send(this._NO_FILE_TEXT, NotificationLevel.WARNING);
+		} else {
+			this.openModel(model, this.createShowConfiguration(model.Id, ID_NUMERIC_UNDEFINED), false);
+		}
+	}
+
+	/**
+	 * Abre una visualización en el visor, sola sobre su modelo y sin preguntar.
+	 * @param visualizationId Identificador de la visualización.
+	 */
+	private showVisualization(visualizationId: number): void {
+		const visualization: Visualization | undefined = this._Visualizations.find(
+			(item: Visualization): boolean => item.Id === visualizationId
+		);
+		const model: BimModel | null = CheckUtils.IsUndefined(visualization)
+			? null
+			: this.findOpenableModel(visualization.BimModelId);
+
+		if (CheckUtils.IsUndefined(visualization)) {
+			// La visualización no está en la lista de Inicio: no se ha podido actualizar y se avisa de eso, no de un fichero que falte
+			this._Notification.Send(this._REFRESH_ERROR_TEXT, NotificationLevel.WARNING);
+		} else if (CheckUtils.IsNull(model)) {
+			this._Notification.Send(this._NO_FILE_TEXT, NotificationLevel.WARNING);
+		} else {
+			this.openModel(model, this.createShowConfiguration(model.Id, visualization.Id), true);
+		}
 	}
 
 	/** Recupera los modelos y las visualizaciones y, si se recargó la página con un modelo abierto, ofrece volver a él. */

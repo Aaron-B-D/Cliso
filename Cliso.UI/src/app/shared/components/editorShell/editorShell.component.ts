@@ -43,6 +43,12 @@ export class EditorShellComponent implements OnChanges, OnDestroy {
 	/** `true` si el usuario puede editar: si no, el pie no muestra el botón de editar. */
 	@Input() public CanEdit: boolean = true;
 
+	/**
+	 * `true` si el editor ofrece cerrarse para mostrar el elemento seleccionado en otra pantalla (hoy, Inicio): si no, el pie no muestra
+	 * ese botón. Quien contiene el editor lo pone a `true` solo cuando lo seleccionado se puede mostrar allí.
+	 */
+	@Input() public CanShowInHome: boolean = false;
+
 	/** Se emite al pedir cerrar el editor: quien lo contiene decide si se cierra. */
 	@Output() public closeRequested: EventEmitter<void> = new EventEmitter<void>();
 
@@ -81,6 +87,9 @@ export class EditorShellComponent implements OnChanges, OnDestroy {
 
 	/** `true` si, en móvil, hay que mostrar el detalle en vez de la lista. */
 	@Input() public ShowDetail: boolean = false;
+
+	/** Se emite al pulsar cerrar el editor y ver la selección en Inicio. */
+	@Output() public showInHomeClicked: EventEmitter<void> = new EventEmitter<void>();
 
 	/** Título del editor. */
 	@Input() public Title: string = '';
@@ -132,6 +141,9 @@ export class EditorShellComponent implements OnChanges, OnDestroy {
 
 	/** Texto del botón de guardar. */
 	public readonly SAVE_TEXT: string = LanguageManager.GetText('ES_SAVE');
+
+	/** Texto del botón que cierra el editor y muestra la selección en Inicio. */
+	public readonly SHOW_IN_HOME_TEXT: string = LanguageManager.GetText('ES_SHOW_IN_HOME');
 
 	//#endregion LANGUAGE TEXTS
 
@@ -205,6 +217,9 @@ export class EditorShellComponent implements OnChanges, OnDestroy {
 	/** Ancho actual de la lista, como valor CSS. */
 	public SelectorWidthCss: string = this._DEFAULT_SELECTOR_WIDTH + 'px';
 
+	/** Icono del botón que cierra el editor y muestra la selección en Inicio. */
+	public ShowInHomeIcon: string = IconsUtils.GetUrl(IconName.SHORTCUT);
+
 	//#endregion PUBLIC PROPERTIES
 
 	//#region PRIVATE PROPERTIES
@@ -254,6 +269,10 @@ export class EditorShellComponent implements OnChanges, OnDestroy {
 		this.searchChanged.emit(text);
 	}
 
+	private emitShowInHomeClicked(): void {
+		this.showInHomeClicked.emit();
+	}
+
 	//#endregion EMITTERS
 
 	//#region ANGULAR LIFECYCLE
@@ -272,6 +291,7 @@ export class EditorShellComponent implements OnChanges, OnDestroy {
 		this.editClicked.complete();
 		this.saveClicked.complete();
 		this.searchChanged.complete();
+		this.showInHomeClicked.complete();
 	}
 
 	//#endregion ANGULAR LIFECYCLE
@@ -316,6 +336,10 @@ export class EditorShellComponent implements OnChanges, OnDestroy {
 
 	public OnSearchChanged(text: string): void {
 		this.emitSearchChanged(text);
+	}
+
+	public OnShowInHomeClicked(): void {
+		this.emitShowInHomeClicked();
 	}
 
 	public OnSplitterKeyDown(event: KeyboardEvent): void {

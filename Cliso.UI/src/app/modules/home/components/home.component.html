@@ -110,24 +110,28 @@
 						(click)="OnShowAllClicked()"
 					>{{ SHOW_ALL_TEXT }}</button>
 				}
+				@if (CanOpenEditor) {
+					<button mat-icon-button type="button"
+						matTooltip="{{ EditorTooltip }}"
+						[attr.aria-label]="EditorTooltip"
+						(click)="OnEditorClicked()"
+					>
+						<img class="hom_icon" alt="" [src]="EditorIcon" />
+					</button>
+				}
 			</header>
 			<div class="hom_viewer">
-				<!-- El visor arrastra el motor 3D: se descarga aparte, solo al abrir un modelo, para que Home abra enseguida -->
-				@defer (on immediate) {
-					<app-bim-model-workspace
-						[CanEdit]="false"
-						[IsLoadingVisualizations]="IsLoadingVisualizations"
-						[LoadingVisualizationId]="LoadingVisualizationId"
-						[MineVisualizations]="MineVisualizations"
-						[SharedVisualizations]="SharedVisualizations"
-						[ShowVisualizations]="CanChooseVisualization"
-						(compiled)="OnWorkspaceCompiled($event)"
-						(configurationChanged)="OnConfigurationChanged($event)"
-						(visualizationSelected)="OnVisualizationSelected($event)"
-					/>
-				} @placeholder {
-					<p class="hom_empty">{{ LOADING_TEXT }}</p>
-				}
+				<app-bim-model-workspace
+					[CanEdit]="false"
+					[IsLoadingVisualizations]="IsLoadingVisualizations"
+					[LoadingVisualizationId]="LoadingVisualizationId"
+					[MineVisualizations]="MineVisualizations"
+					[SharedVisualizations]="SharedVisualizations"
+					[ShowVisualizations]="CanChooseVisualization"
+					(compiled)="OnWorkspaceCompiled($event)"
+					(configurationChanged)="OnConfigurationChanged($event)"
+					(visualizationSelected)="OnVisualizationSelected($event)"
+				/>
 			</div>
 		</section>
 	}

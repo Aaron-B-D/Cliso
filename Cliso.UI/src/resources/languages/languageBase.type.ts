@@ -138,6 +138,9 @@ export type LanguageBase = {
 	/** Texto de ayuda del buscador de modelos (BimModelEditor). */
 	BME_SEARCH: string;
 
+	/** Pregunta de confirmación antes de cerrar el editor para ver un modelo en Inicio, con su nombre en `{0}` (BimModelEditor). */
+	BME_SHOW_IN_HOME_CONFIRM: string;
+
 	/** Aviso de que el modelo se ha modificado correctamente (BimModelEditor). */
 	BME_UPDATED: string;
 
@@ -270,8 +273,23 @@ export type LanguageBase = {
 	/** Botón de guardar del pie del editor (EditorShell). */
 	ES_SAVE: string;
 
+	/** Tooltip y nombre accesible del botón del pie del editor que lo cierra y muestra la selección en Inicio (EditorShell). */
+	ES_SHOW_IN_HOME: string;
+
 	/** Tooltip del botón de la ficha de un modelo que abre sus visualizaciones (HomeModelCard). */
 	HMC_VISUALIZATIONS_TOOLTIP: string;
+
+	/** Pregunta de confirmación antes de abrir un modelo en su editor, con su nombre en `{0}` (Home). */
+	HOME_EDIT_MODEL_CONFIRM: string;
+
+	/** Tooltip y nombre accesible del botón del visor que abre el modelo en su editor, con su nombre en `{0}` (Home). */
+	HOME_EDIT_MODEL_TOOLTIP: string;
+
+	/** Pregunta de confirmación antes de abrir una visualización en su editor, con su nombre en `{0}` (Home). */
+	HOME_EDIT_VISUALIZATION_CONFIRM: string;
+
+	/** Tooltip y nombre accesible del botón del visor que abre la visualización en su editor, con su nombre en `{0}` (Home). */
+	HOME_EDIT_VISUALIZATION_TOOLTIP: string;
 
 	/** Botón que vuelve un grupo del catálogo a una sola fila de fichas (Home). */
 	HOME_GROUP_COLLAPSE: string;
@@ -312,6 +330,9 @@ export type LanguageBase = {
 	/** Botón que pasa de ver una sola visualización a ver el modelo con todas las suyas (Home). */
 	HOME_SHOW_ALL: string;
 
+	/** Aviso de que la visualización que se estaba viendo ya no existe y se muestra el modelo general (Home). */
+	HOME_VISUALIZATION_REMOVED: string;
+
 	/** Tooltip de la ficha de una visualización: qué abre (HomeVisualizationCard). */
 	HVC_OPEN_TOOLTIP: string;
 
@@ -347,9 +368,6 @@ export type LanguageBase = {
 
 	/** Botón de la barra lateral que abre el panel de edición (Sidebar). */
 	SIDEBAR_EDITION: string;
-
-	/** Aviso de que no se ha podido abrir el editor (Sidebar). */
-	SIDEBAR_EDITOR_ERROR: string;
 
 	/** Botón que cierra la sesión (Sidebar). */
 	SIDEBAR_LOGOUT: string;
@@ -530,6 +548,9 @@ export type LanguageBase = {
 
 	/** Texto de ayuda del buscador de visualizaciones (VisualizationEditor). */
 	VE_SEARCH: string;
+
+	/** Pregunta de confirmación antes de cerrar el editor para ver una visualización en Inicio, con su nombre en `{0}` (VisualizationEditor). */
+	VE_SHOW_IN_HOME_CONFIRM: string;
 
 	/** Aviso de que la visualización se ha modificado correctamente (VisualizationEditor). */
 	VE_UPDATED: string;
@@ -741,11 +762,17 @@ export type LanguageBase = {
 	/** Pregunta de confirmación para descartar cambios sin guardar (se usa en más de un sitio). */
 	WEB_DISCARD_CONFIRM: string;
 
+	/** Aviso de que no se ha podido abrir el editor (se usa en más de un sitio). */
+	WEB_EDITOR_ERROR: string;
+
 	/** Pestaña con los datos generales de un elemento (se usa en más de un sitio). */
 	WEB_GENERAL: string;
 
 	/** Inicio: botón de la barra lateral y título de la pantalla principal (se usa en más de un sitio). */
 	WEB_HOME: string;
+
+	/** Aviso de que Inicio no se ha podido actualizar y puede no tener lo último (se usa en más de un sitio). */
+	WEB_HOME_REFRESH_ERROR: string;
 
 	/** Nombre del idioma inglés, en inglés (se usa en más de un sitio). */
 	WEB_LANGUAGE_EN: string;

@@ -1,5 +1,5 @@
 import { CdkConnectedOverlay, CdkOverlayOrigin, ConnectedPosition } from '@angular/cdk/overlay';
-import { Component, OnDestroy, OnInit, Type } from '@angular/core';
+import { Component, OnDestroy, OnInit } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { MatListModule } from '@angular/material/list';
@@ -8,10 +8,10 @@ import { MatTooltipModule } from '@angular/material/tooltip';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 
 import { ApplicationSettingsEditorComponent } from 'src/app/modules/applicationSettingsEditor/components/applicationSettingsEditor.component';
-import { BimModelEditorComponent } from 'src/app/modules/bimModelEditor/components/bimModelEditor.component';
 import { UserEditorComponent } from 'src/app/modules/userEditor/components/userEditor.component';
-import { VisualizationEditorComponent } from 'src/app/modules/visualizationEditor/components/visualizationEditor.component';
 import { ServerStatusIndicatorComponent } from 'src/app/shared/components/serverStatusIndicator/serverStatusIndicator.component';
+import { ID_NUMERIC_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
+import { EDITOR_MAX_HEIGHT, EDITOR_MAX_WIDTH } from 'src/app/shared/definitions/dialogs.definitions';
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import { AppRoute } from 'src/app/shared/definitions/routes.definitions';
@@ -19,7 +19,7 @@ import { Permission } from 'src/app/shared/definitions/user.definitions';
 import { TryGetResult } from 'src/app/shared/models/common/tryGetResult.models';
 import { DataAccessService } from 'src/app/shared/services/dataAccess.service';
 import { NotificationService } from 'src/app/shared/services/notification.service';
-import { CheckUtils } from 'src/app/shared/utils/check.utils';
+import { QuickAccessService } from 'src/app/shared/services/quickAccess.service';
 import { ErrorUtils } from 'src/app/shared/utils/error.utils';
 import { HttpRequestCanceller } from 'src/app/shared/utils/httpRequestCanceller.utils';
 import { IconsUtils } from 'src/app/shared/utils/icons.utils';
@@ -52,22 +52,13 @@ export class SidebarComponent implements OnDestroy, OnInit {
 	/** Separación, en píxeles, entre el botón de edición y su panel. */
 	public readonly EDITION_PANEL_GAP: number = 0;
 
-	/** Milisegundos que se espera, tras mostrar la barra, para descargar los editores en segundo plano. */
-	public readonly PRELOAD_DELAY: number = 1000;
-
-	/** Ancho máximo del editor: ocupa toda la pantalla en móvil. */
-	public readonly EDITOR_MAX_WIDTH: string = '100vw';
-
-	/** Alto máximo del editor: ocupa toda la pantalla en móvil. */
-	public readonly EDITOR_MAX_HEIGHT: string = '100dvh';
-
 	//#region LANGUAGE TEXTS
 
 	/** Texto del botón del panel de edición. */
 	public readonly EDITION_TEXT: string = LanguageManager.GetText('SIDEBAR_EDITION');
 
 	/** Aviso de que no se ha podido abrir el editor. */
-	public readonly EDITOR_ERROR_TEXT: string = LanguageManager.GetText('SIDEBAR_EDITOR_ERROR');
+	public readonly EDITOR_ERROR_TEXT: string = LanguageManager.GetText('WEB_EDITOR_ERROR');
 
 	/** Texto del botón de inicio. */
 	public readonly HOME_TEXT: string = LanguageManager.GetText('WEB_HOME');
@@ -169,8 +160,8 @@ export class SidebarComponent implements OnDestroy, OnInit {
 	/** Avisa al usuario de los fallos. */
 	private readonly _Notification: NotificationService;
 
-	/** Temporizador de la descarga del editor en segundo plano. Es `null` si no hay ninguno pendiente. */
-	private _PreloadTimeout: number | null = null;
+	/** Abre los editores de modelos y de visualizaciones. */
+	private readonly _QuickAccess: QuickAccessService;
 
 	/** Navegación entre pantallas. */
 	private readonly _Router: Router;
@@ -183,12 +174,20 @@ export class SidebarComponent implements OnDestroy, OnInit {
 	 * @param dataAccess Acceso al API.
 	 * @param dialog Servicio de diálogos de Angular Material.
 	 * @param notification Avisa al usuario de los fallos.
+	 * @param quickAccess Abre los editores de modelos y de visualizaciones.
 	 * @param router Navegación entre pantallas.
 	 */
-	constructor(dataAccess: DataAccessService, dialog: MatDialog, notification: NotificationService, router: Router) {
+	constructor(
+		dataAccess: DataAccessService,
+		dialog: MatDialog,
+		notification: NotificationService,
+		quickAccess: QuickAccessService,
+		router: Router
+	) {
 		this._DataAccess = dataAccess;
 		this._Dialog = dialog;
 		this._Notification = notification;
+		this._QuickAccess = quickAccess;
 		this._Router = router;
 	}
 
@@ -199,31 +198,11 @@ export class SidebarComponent implements OnDestroy, OnInit {
 	public ngOnDestroy(): void {
 		this._HttpRequestCanceller.Destroy();
 		this._Notification.UnwatchServer();
-
-		if (!CheckUtils.IsNull(this._PreloadTimeout)) {
-			window.clearTimeout(this._PreloadTimeout);
-			this._PreloadTimeout = null;
-		} else {
-			// No hay nada pendiente
-		}
 	}
 
 	public ngOnInit(): void {
 		// Con la aplicación ya en pantalla, se empieza a avisar de los problemas del servidor
 		this._Notification.WatchServer();
-		// Con la barra ya en pantalla, se descargan los editores (ligeros: el visor 3D va aparte) para que abran sin espera al pulsarlos
-		this._PreloadTimeout = window.setTimeout((): void => {
-			import('src/app/modules/bimModelEditor/components/bimModelEditor.component').catch((error: unknown): void => {
-				console.warn(
-					`SidebarComponent.ngOnInit() => no se ha podido precargar el editor de modelos: ${ErrorUtils.GetMessage(error)}`
-				);
-			});
-			import('src/app/modules/visualizationEditor/components/visualizationEditor.component').catch((error: unknown): void => {
-				console.warn(
-					`SidebarComponent.ngOnInit() => no se ha podido precargar el editor de visualizaciones: ${ErrorUtils.GetMessage(error)}`
-				);
-			});
-		}, this.PRELOAD_DELAY);
 	}
 
 	//#endregion ANGULAR LIFECYCLE
@@ -234,21 +213,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 		this.IsEditionPanelOpen = false;
 
 		try {
-			// El editor no se descarga al arrancar la aplicación (aquí o, antes, en segundo plano): es ligero, y su visor 3D va aparte
-			const editorClass: Type<BimModelEditorComponent> =
-				await import('src/app/modules/bimModelEditor/components/bimModelEditor.component').then(
-					(editorModule: { BimModelEditorComponent: Type<BimModelEditorComponent> }): Type<BimModelEditorComponent> =>
-						editorModule.BimModelEditorComponent
-				);
-
-			// El botón del menú conserva el foco mientras el diálogo oculta la página a los lectores de pantalla: se le quita para que el foco pase al diálogo
-			(document.activeElement as HTMLElement).blur();
-
-			this._Dialog.open(editorClass, {
-				ariaLabel: this.MODELS_TEXT,
-				maxHeight: this.EDITOR_MAX_HEIGHT,
-				maxWidth: this.EDITOR_MAX_WIDTH
-			});
+			await this._QuickAccess.OpenModelInEditor(ID_NUMERIC_UNDEFINED);
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`SidebarComponent.OnBimModelsClicked() => ${ErrorUtils.GetMessage(error)}`);
@@ -305,12 +270,16 @@ export class SidebarComponent implements OnDestroy, OnInit {
 
 		try {
 			// El botón del menú conserva el foco mientras el diálogo oculta la página a los lectores de pantalla: se le quita para que el foco pase al diálogo
-			(document.activeElement as HTMLElement).blur();
+			if (document.activeElement instanceof HTMLElement) {
+				document.activeElement.blur();
+			} else {
+				// Ningún elemento tiene el foco: no hay nada que quitar
+			}
 
 			this._Dialog.open(ApplicationSettingsEditorComponent, {
 				ariaLabel: this.SETTINGS_TEXT,
-				maxHeight: this.EDITOR_MAX_HEIGHT,
-				maxWidth: this.EDITOR_MAX_WIDTH
+				maxHeight: EDITOR_MAX_HEIGHT,
+				maxWidth: EDITOR_MAX_WIDTH
 			});
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
@@ -339,12 +308,16 @@ export class SidebarComponent implements OnDestroy, OnInit {
 
 		try {
 			// El botón del menú conserva el foco mientras el diálogo oculta la página a los lectores de pantalla: se le quita para que el foco pase al diálogo
-			(document.activeElement as HTMLElement).blur();
+			if (document.activeElement instanceof HTMLElement) {
+				document.activeElement.blur();
+			} else {
+				// Ningún elemento tiene el foco: no hay nada que quitar
+			}
 
 			this._Dialog.open(UserEditorComponent, {
 				ariaLabel: this.USERS_TEXT,
-				maxHeight: this.EDITOR_MAX_HEIGHT,
-				maxWidth: this.EDITOR_MAX_WIDTH
+				maxHeight: EDITOR_MAX_HEIGHT,
+				maxWidth: EDITOR_MAX_WIDTH
 			});
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
@@ -356,22 +329,7 @@ export class SidebarComponent implements OnDestroy, OnInit {
 		this.IsEditionPanelOpen = false;
 
 		try {
-			// El editor ya se precargó al arrancar la barra: el import se resuelve al momento
-			const editorClass: Type<VisualizationEditorComponent> =
-				await import('src/app/modules/visualizationEditor/components/visualizationEditor.component').then(
-					(editorModule: {
-						VisualizationEditorComponent: Type<VisualizationEditorComponent>;
-					}): Type<VisualizationEditorComponent> => editorModule.VisualizationEditorComponent
-				);
-
-			// El botón del menú conserva el foco mientras el diálogo oculta la página a los lectores de pantalla: se le quita para que el foco pase al diálogo
-			(document.activeElement as HTMLElement).blur();
-
-			this._Dialog.open(editorClass, {
-				ariaLabel: this.VISUALIZATIONS_TEXT,
-				maxHeight: this.EDITOR_MAX_HEIGHT,
-				maxWidth: this.EDITOR_MAX_WIDTH
-			});
+			await this._QuickAccess.OpenVisualizationInEditor(ID_NUMERIC_UNDEFINED);
 		} catch (error) {
 			this._Notification.Send(this.EDITOR_ERROR_TEXT, NotificationLevel.DANGER);
 			console.warn(`SidebarComponent.OnVisualizationsClicked() => ${ErrorUtils.GetMessage(error)}`);

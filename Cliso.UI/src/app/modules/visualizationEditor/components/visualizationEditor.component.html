@@ -1,6 +1,7 @@
 <app-editor-shell class="visualizationEditorDir"
 	[CanDelete]="CanDelete"
 	[CanEdit]="CanEdit"
+	[CanShowInHome]="CanShowSelectionInHome"
 	[ErrorMessages]="ErrorMessages"
 	[HasSelection]="HasSelection"
 	[IsBusy]="IsBusy"
@@ -16,6 +17,7 @@
 	(editClicked)="OnEditClicked()"
 	(saveClicked)="OnSaveClicked()"
 	(searchChanged)="OnSearchChanged($event)"
+	(showInHomeClicked)="OnShowInHomeClicked()"
 >
 	<div editorList>
 		@if (IsLoadingList) {

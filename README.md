@@ -325,6 +325,9 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     no se recuerda que se viera una sola); al volver a la lista, al salir de Home por la aplicación o al cerrar sesión,
     esa sesión se borra. Va ligada al usuario que la guardó: si al volver a entrar es otro usuario, no se le ofrece y se
     descarta; si es el mismo (por ejemplo, tras caducar la sesión), sí. Aún no hay portadas de los modelos.
+  - **Editar:** con el visor abierto, un botón del encabezado (icono de mini modal en una esquina) abre en su editor lo que se
+    está viendo: la visualización, si se ve una sola, o el modelo (ver «Acceso rápido entre Home y los editores»). Solo
+    aparece con permiso: `VISUALIZATIONS_CREATE` para una visualización y `BIM_MODELS_EDIT` para un modelo.
 - **Editor de modelos BIM** (`modules/bimModelEditor`, se abre desde *Edición → Modelos*): lista de modelos con
   buscador (con una barra de carga mientras llegan, y vacía si no se pueden recuperar), detalle con las pestañas
   *General* (nombre, descripción, observaciones y carga del fichero IFC, que se sube al guardar con su porcentaje; si supera el tamaño máximo del parámetro, se avisa al elegirlo, sin llamar a la API, y un 413 del API muestra el mismo aviso) y
@@ -332,13 +335,13 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   aunque aún no se haya subido, por ejemplo al añadir un modelo). Añadir (que abre la pestaña *General*), editar y
   borrar (borrado lógico, con confirmación), con un aviso de éxito en cada caso. Mientras se guarda o se borra, el
   diálogo no se puede cerrar (ni con Escape ni pulsando fuera), para no cancelar la operación a medias. Las fichas de la lista llevan borde
-  y sombra sólida; la lista tiene su propio scroll vertical. El editor
-  se descarga aparte al mostrarse la barra lateral, y el visor 3D, que es lo pesado, solo al abrir *Previsualización*
-  (`@defer`), para que el modal abra sin esperas. La previsualización es el espacio de trabajo del modelo
+  y sombra sólida; la lista tiene su propio scroll vertical. El editor va en el bundle principal, con el visor 3D incluido
+  (no hay carga diferida), para que el modal abra sin esperas. La previsualización es el espacio de trabajo del modelo
   (`BimModelWorkspace`, sin barra de herramientas ni panel): se crea la primera vez que se abre la pestaña y desde
   entonces solo se oculta (`[hidden]`), igual que *General*, para no volver a cargar el modelo al cambiar de pestaña.
   Qué muestra se le pide con su `Access`: el fichero elegido (`SetContent`), el modelo guardado (`SetModel`) o nada
-  (`ClearModel`).
+  (`ClearModel`). Con un modelo seleccionado que tenga fichero IFC, el botón *Ver en Inicio* del pie lo cierra y lo muestra en
+  Home (ver «Acceso rápido entre Home y los editores»).
 - **Editor de usuarios** (`modules/userEditor`, se abre desde *Edición → Usuarios*): lista de usuarios ordenada por
   nick (nick y nombre completo) con buscador por nick, nombre y apellidos, y un detalle sin pestañas con *Nombre de
   usuario*, *Nombre*, *Apellidos* y *Rol*. Las longitudes máximas de los campos replican las del API.
@@ -351,8 +354,8 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   - **Avisos:** un nick repetido (409) se avisa aparte.
   - **Borrar:** es un borrado lógico, con confirmación, y está desactivado para el usuario de la sesión y para `admin`.
   - **Rol:** no se puede cambiar el de `admin` ni el propio.
-- **Editor de visualizaciones** (`modules/visualizationEditor`, se abre desde *Edición → Visualizaciones* y se descarga
-  aparte, con precarga al mostrarse la barra lateral): lista de visualizaciones con buscador por nombre y descripción, con
+- **Editor de visualizaciones** (`modules/visualizationEditor`, se abre desde *Edición → Visualizaciones* y va en el
+  bundle principal): lista de visualizaciones con buscador por nombre y descripción, con
   un icono que distingue las propias de las de otros usuarios, y un detalle con dos pestañas.
   - **General:** modelo BIM (solo se elige al añadir; después no se puede cambiar, porque las piezas guardan
     coordenadas y elementos de ese modelo), nombre, descripción, observaciones y si es pública.
@@ -386,6 +389,8 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     visualización (`depth=1`), en una petición aparte que se cancela al abrir otra; mientras no están cargadas, o si la
     carga falla, no se pueden editar (y guardar no las toca). El diálogo no se cierra mientras se guarda o se borra.
     Editar y borrar dependen de los permisos (`VISUALIZATIONS_*_OWN` o `_ANY`). Se abre más alto que los demás editores.
+  - **Ver en Inicio:** con una visualización seleccionada cuyo modelo tenga fichero IFC, el botón del pie cierra el editor y la
+    muestra en Home (ver «Acceso rápido entre Home y los editores»).
 - **Directivas** (`shared/directives`): `ReadOnlyDirective` (`appReadOnly`), `SelectReadOnlyDirective`
   (`appSelectReadOnly`), `CheckboxReadOnlyDirective` (`appCheckboxReadOnly`, para casillas e interruptores) y
   `ColorReadOnlyDirective` (`appColorReadOnly`, para los selectores de color), ver
@@ -444,6 +449,24 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     `LAST_BIM_MODEL_CONFIGURATION`, sin cifrar, y el id del usuario en `LAST_BIM_MODEL_USER_ID` para no ofrecérsela a
     otro): el JSON es la propia clase (`JSON.stringify`) y `Convert` hace el camino inverso, dejando el valor por defecto
     en lo que falte o no sea válido.
+- **Acceso rápido entre Home y los editores** (`QuickAccessService`, en `shared/services`): concentra las acciones rápidas, sin
+  rutas en la URL. `OpenModelInEditor` y `OpenVisualizationInEditor` abren el editor en un diálogo (con `MatDialog.open` y
+  `data`) y esperan a que se cierre; la barra lateral los usa también para *Edición*, sin elemento preseleccionado. Los
+  argumentos y el resultado de cada editor (`BimModelEditorArgs` / `BimModelEditorResult`, `VisualizationEditorArgs` /
+  `VisualizationEditorResult`), las acciones de cierre (`EditorCloseAction`) y el tamaño de los diálogos
+  (`EDITOR_MAX_HEIGHT`, `EDITOR_MAX_WIDTH`) están juntos en `shared/definitions/dialogs.definitions.ts`, y el servicio los
+  usa como tipos explícitos de `MatDialog.open`, así que el compilador avisa si cambia uno y el otro no. Home se registra
+  con `RegisterHome` al abrirse (y con `UnregisterHome` al destruirse) y ofrece `IHomeAccess` (`Refresh`, `ShowModel`,
+  `ShowVisualization`). Al cerrarse un editor, Home recarga sus listas (no al guardar), y, si el editor pidió
+  `EditorCloseAction.SHOW_IN_HOME`, muestra lo elegido sin reabrir antes el modelo que tuviera, para no cargarlo dos veces; si
+  ese modelo ya estaba en el visor, conserva su aspecto actual (se considera el mismo modelo si coinciden su `Id`, el nombre
+  y el tamaño del fichero: un IFC sustituido por otro con exactamente el mismo nombre y tamaño no se vuelve a cargar hasta
+  reabrir el modelo). Si la visualización que se veía se borró en el editor, Home muestra el modelo general y avisa
+  (`HOME_VISUALIZATION_REMOVED`). Si Home no se puede actualizar, el usuario recibe un aviso
+  (`WEB_HOME_REFRESH_ERROR`) y el flujo sigue. Con un editor ya abierto, otra petición de abrir se ignora (un doble clic no
+  abre dos), y al cerrarse el foco vuelve al botón que lo abrió. Pedir cualquiera de los dos saltos (*Editar* en Home, *Ver
+  en Inicio* en el editor) abre siempre una confirmación, y *Ver en Inicio* solo aparece si lo seleccionado tiene fichero
+  IFC. Los dos editores van en el bundle principal (importación estática).
 - **Componentes compartidos** (`shared/components`): `EditorShell` (esqueleto de los editores), `EditorCard` (la ficha de
   las listas de los editores), `ValidationAlert` (botón de alerta y panel con los errores de un formulario),
   `ConfirmDialog`, el visor 3D (`BimViewer`) y el espacio de trabajo del modelo con sus piezas (`BimModelWorkspace`,
@@ -472,10 +495,9 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
 ### Decisiones técnicas del front (para la memoria)
 
 - **Visor 3D con ThatOpen** (sobre three.js y web-ifc): es lo que carga IFC directamente en el navegador, sin
-  convertirlo antes. Pesa mucho (el chunk del visor ronda los 5 MB), así que el motor está aislado del resto: un
-  motor sin Angular (`BimViewerEngine`), un componente fino que lo envuelve y una carga diferida (`@defer`) que
-  solo lo descarga al abrir la previsualización (en el editor de modelos) o al abrir un modelo (en el Home). Ni los
-  editores ni el Home esperan al motor para abrirse.
+  convertirlo antes. Pesa mucho (ronda los 5 MB), así que el motor está aislado del resto: un
+  motor sin Angular (`BimViewerEngine`) y un componente fino que lo envuelve. Va en el bundle inicial (sin carga diferida), de modo que el
+  editor de modelos y el Home lo tienen disponible al abrirse; a cambio, el bundle inicial es mayor (abajo).
 - **`web-ifc` fijado a la 0.0.77:** la 0.0.78 publicada es inconsistente (su JS llama a `StreamMeshes` con 4
   argumentos y su `.wasm` espera 3) y la carga del IFC falla. Todas las versiones de las librerías del visor van sin
   rango (exactas) en `package.json`.
@@ -559,9 +581,12 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
 - **Las reglas del API se replican en el front solo como ayuda:** las longitudes máximas y el usuario protegido están
   copiados en el front para avisar antes de enviar; el API los vuelve a comprobar y es quien manda. Los requisitos de
   la contraseña los comprueba solo el API, y el front muestra los que no se cumplen.
-- **Tamaño del bundle:** el inicial (≈ 1,01 MB) lo forman Angular, Material y el CDK, no el visor; los avisos del
-  presupuesto están en 1 MB (aviso) y 1,5 MB (error), y hoy el aviso salta por unos 7 kB. Para no pasar del error, el
-  visor 3D (`@defer`), los editores y las capas de pieza (`import()`) se descargan aparte, bajo demanda.
+- **Carga diferida y tamaño del bundle:** hasta el acceso rápido entre Home y los editores, los editores de modelos y de
+  visualizaciones se descargaban aparte (`import()` al pulsar, con precarga al arrancar la barra lateral) y el bundle inicial
+  rondaba 1 MB. Ahora `QuickAccessService`, que los abre desde Home y desde la barra lateral, los importa de forma estática:
+  van en el bundle inicial y ya no hay precarga. Además se han quitado todos los `@defer`: el visor 3D también va en el bundle inicial, que queda en ≈ 6,48 MB sin
+  comprimir (unos 817 kB transferidos). Se acepta el aumento y los avisos del presupuesto suben a 7 MB (aviso) y 8 MB (error).
+  Solo siguen cargándose aparte, bajo demanda, las capas de pieza (`import()`).
 
 ## Clases: objetos de dominio y DTO
 
@@ -915,11 +940,11 @@ modo demo, también `operator` / `operator`, `operator2` / `operator2` y `viewer
 `settings.json` por defecto, acepta todos; con `is_demo` a `false` hay que añadir `http://localhost:4200` a
 `allowed_origins`. Para probar la aplicación completa en local también se puede usar Docker (abajo). Con la caché vacía, la primera vez el servidor de desarrollo recarga la página unas veces
 mientras prepara las dependencias: conviene esperar a que termine antes de usarla. El servidor de desarrollo
-trabaja sin HMR (`"hmr": false` en `angular.json`): con HMR, Angular carga de golpe todos los `@defer` y el visor 3D
-dejaría de cargarse aparte.
+trabaja sin HMR (`"hmr": false` en `angular.json`); el motivo original (con HMR Angular carga de golpe los `@defer`) ya
+no existe porque no queda ninguno, pero el ajuste se mantiene.
 
-Otros comandos: `ng build` (compilación de producción en `dist/`; el motor 3D queda en un chunk aparte, y el aviso de
-tamaño del bundle inicial está en 800 kB), `ng test` (tests unitarios con Karma; necesita Chrome, y para una sola
+Otros comandos: `ng build` (compilación de producción en `dist/`; los avisos de
+tamaño del bundle inicial están en 7 MB, aviso, y 8 MB, error), `ng test` (tests unitarios con Karma; necesita Chrome, y para una sola
 pasada sin interfaz, `ng test --watch=false --browsers=ChromeHeadless`) y `npm run lint` (ESLint, que debe dar 0 avisos).
 
 ### Con Docker (`Cliso.Docker`)

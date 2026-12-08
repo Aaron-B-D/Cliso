@@ -161,7 +161,9 @@ Estructura funcional de la aplicación. Los diagramas `.drawio` de esta carpeta 
 - Derecha, **detalle** en pestañas (`mat-tab-group`) si tiene más de una, de solo lectura mientras no se edita.
 - **Pie** del modal, sin botones de aceptar ni cancelar, solo con iconos pequeños:
   - Sin editar: *Añadir* (deja el detalle en blanco y entra en edición), *Editar* y *Borrar* (estos dos solo valen
-    con un elemento seleccionado; borrar pide confirmación).
+    con un elemento seleccionado; borrar pide confirmación) y, solo en los editores de modelos y de visualizaciones, *Ver en
+    Inicio* (icono de flecha de atajo): cierra el editor y muestra en Home lo seleccionado, previa confirmación. Solo aparece
+    cuando lo seleccionado se puede mostrar (un modelo, o la visualización de un modelo, con fichero IFC); si no, se oculta.
   - En edición (también al añadir): *Guardar* y *Descartar* sustituyen a los otros tres.
 - **Cambios sin guardar:** cada editor lleva la marca de «sucio». Si la hay, cerrar el modal, cambiar de ficha,
   añadir, volver a la lista o descartar piden confirmación antes de perder los cambios.
@@ -274,6 +276,9 @@ panel apilado debajo.
 del modelo **sustituye al catálogo en la misma pantalla**, con el nombre del modelo y un botón «← Volver a la lista»
 (en escritorio y en móvil). El fichero IFC se descarga con barra de progreso y el motor 3D se carga solo en ese momento.
 Un modelo sin fichero IFC avisa y no se abre.
+Con el visor abierto, un botón *Editar* en la cabecera (icono de miniatura de modal en una esquina) abre en su editor lo que se
+está viendo —la visualización, si se ve una sola, o el modelo—, previa confirmación; al cerrarse el editor, Home recarga sus
+listas y, si el editor pidió *Ver en Inicio*, muestra allí lo seleccionado.
 Mientras se descarga, un **panel de carga** (componente aparte) muestra los datos del modelo, la barra de progreso y los
 botones «Cancelar» y «Reintentar» (estados: descargando, cancelada y error); el visor solo aparece cuando el fichero está
 descargado. El visor lleva encima una **barra de herramientas** (componente que envuelve al visor, que por sí solo no lleva

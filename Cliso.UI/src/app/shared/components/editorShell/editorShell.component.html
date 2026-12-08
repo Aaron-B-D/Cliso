@@ -137,6 +137,16 @@
 					<img class="es_icon" alt="" [src]="DeleteIcon" />
 				</button>
 			}
+			@if (CanShowInHome) {
+				<button mat-icon-button
+					matTooltip="{{ SHOW_IN_HOME_TEXT }}"
+					[attr.aria-label]="SHOW_IN_HOME_TEXT"
+					[disabled]="IsOperationDisabled"
+					(click)="OnShowInHomeClicked()"
+				>
+					<img class="es_icon" alt="" [src]="ShowInHomeIcon" />
+				</button>
+			}
 		}
 	</footer>
 </section>

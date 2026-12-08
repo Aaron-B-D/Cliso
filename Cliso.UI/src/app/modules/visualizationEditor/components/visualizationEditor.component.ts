@@ -1,8 +1,8 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, Inject, OnDestroy, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
-import { MatDialogRef } from '@angular/material/dialog';
+import { MAT_DIALOG_DATA, MatDialogRef } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
@@ -17,7 +17,12 @@ import { EditorCardComponent } from 'src/app/shared/components/editorCard/editor
 import { EditorShellComponent } from 'src/app/shared/components/editorShell/editorShell.component';
 import { IBimModelWorkspaceAccess } from 'src/app/shared/definitions/bimModelViewer.definitions';
 import { ID_NUMERIC_UNDEFINED, STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
-import { ConfirmDialogType } from 'src/app/shared/definitions/dialogs.definitions';
+import {
+	ConfirmDialogType,
+	EditorCloseAction,
+	VisualizationEditorArgs,
+	VisualizationEditorResult
+} from 'src/app/shared/definitions/dialogs.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import { Permission } from 'src/app/shared/definitions/user.definitions';
 import {
@@ -153,6 +158,9 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** Aviso de que no se ha podido guardar la visualización. */
 	private readonly _SAVE_ERROR_TEXT: string = LanguageManager.GetText('VE_SAVE_ERROR');
 
+	/** Pregunta de confirmación antes de cerrar el editor para ver la visualización en Inicio, con su nombre en `{0}`. */
+	private readonly _SHOW_IN_HOME_CONFIRM_TEXT: string = LanguageManager.GetText('VE_SHOW_IN_HOME_CONFIRM');
+
 	/** Aviso de que la visualización se ha modificado. */
 	private readonly _UPDATED_TEXT: string = LanguageManager.GetText('VE_UPDATED');
 
@@ -170,6 +178,9 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 
 	/** `true` si se pueden añadir, quitar, mover y cambiar piezas: se está editando y ya están cargadas. */
 	public CanEditPieces: boolean = false;
+
+	/** `true` si el modelo de la visualización seleccionada tiene fichero IFC: sin él, Inicio no puede mostrarla. */
+	public CanShowSelectionInHome: boolean = false;
 
 	/** Datos de la visualización abierta: son los que se editan, y solo se guardan al pulsar guardar. */
 	public Draft: Visualization = this.createEmptyVisualization();
@@ -230,7 +241,10 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	private readonly _DataAccess: DataAccessService;
 
 	/** Diálogo que contiene el editor, para cerrarlo. */
-	private readonly _DialogRef: MatDialogRef<VisualizationEditorComponent>;
+	private readonly _DialogRef: MatDialogRef<VisualizationEditorComponent, VisualizationEditorResult>;
+
+	/** Identificador de la visualización que se abre al cargar la lista. Es `ID_NUMERIC_UNDEFINED` si no hay que abrir ninguna. */
+	private _InitialId: number;
 
 	/** `true` si hay cambios sin guardar en el detalle. */
 	private _IsDirty: boolean = false;
@@ -268,16 +282,19 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	 * @param dialogRef Diálogo que contiene el editor.
 	 * @param confirm Hace las preguntas de confirmación.
 	 * @param notification Avisa al usuario de los fallos.
+	 * @param data Datos con los que se abre el editor.
 	 */
 	constructor(
 		dataAccess: DataAccessService,
-		dialogRef: MatDialogRef<VisualizationEditorComponent>,
+		dialogRef: MatDialogRef<VisualizationEditorComponent, VisualizationEditorResult>,
 		confirm: ConfirmDialogService,
-		notification: NotificationService
+		notification: NotificationService,
+		@Inject(MAT_DIALOG_DATA) data: VisualizationEditorArgs
 	) {
 		this._Confirm = confirm;
 		this._DataAccess = dataAccess;
 		this._DialogRef = dialogRef;
+		this._InitialId = data.Id;
 		this._Notification = notification;
 	}
 
@@ -404,6 +421,27 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		this.refreshList();
 	}
 
+	public async OnShowInHomeClicked(): Promise<void> {
+		if (!this.IsBusy && !CheckUtils.IsNull(this._Selected)) {
+			const visualization: Visualization = this._Selected;
+
+			// Se pregunta primero para que un clic sin querer no cierre el editor; si hay cambios sin guardar, después se pregunta por ellos
+			if (
+				(await this._Confirm.Show(
+					StringUtils.Format(this._SHOW_IN_HOME_CONFIRM_TEXT, [visualization.Name]),
+					ConfirmDialogType.QUESTION
+				)) &&
+				(await this.confirmDiscard())
+			) {
+				this._DialogRef.close({ Action: EditorCloseAction.SHOW_IN_HOME, Id: visualization.Id });
+			} else {
+				// El usuario prefiere seguir en el editor
+			}
+		} else {
+			// Hay una operación en curso o no hay ninguna visualización seleccionada
+		}
+	}
+
 	public async OnVisualizationSelected(visualization: Visualization): Promise<void> {
 		if (!this.IsBusy && (await this.confirmDiscard())) {
 			this.openVisualization(visualization);
@@ -521,6 +559,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 
 			if (result.Success) {
 				this.Models = (result.Result as BimModel[]).sort((a: BimModel, b: BimModel): number => a.Name.localeCompare(b.Name));
+				this.refreshCanShowSelectionInHome();
 				this.showPreviewModel();
 			} else {
 				// Petición cancelada: no hay nada que hacer
@@ -594,6 +633,7 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 			if (result.Success) {
 				this._Visualizations = result.Result as Visualization[];
 				this.refreshList();
+				this.openInitialVisualization();
 			} else {
 				// Petición cancelada: no hay nada que hacer
 			}
@@ -603,6 +643,23 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		} finally {
 			// Si no se ha podido cargar, la lista se queda vacía: el editor sigue siendo usable
 			this.IsLoadingList = false;
+		}
+	}
+
+	/** Abre la visualización con la que se abrió el editor, si existe y el usuario aún no ha empezado a editar, y no vuelve a hacerlo. */
+	private openInitialVisualization(): void {
+		const visualization: Visualization | undefined = this._Visualizations.find(
+			(item: Visualization): boolean => item.Id === this._InitialId
+		);
+
+		this._InitialId = ID_NUMERIC_UNDEFINED;
+
+		if (CheckUtils.IsUndefined(visualization)) {
+			// No había ninguna que abrir o ya no existe
+		} else if (this.IsEditing || this._IsNew || this._IsDirty) {
+			// La lista llegó cuando el usuario ya había empezado a añadir o editar: abrir otra visualización le haría perder sus cambios
+		} else {
+			this.openVisualization(visualization);
 		}
 	}
 
@@ -642,10 +699,23 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		this.CanEditPieces = this.IsEditing && !this.IsLoadingPieces && !CheckUtils.IsNull(this.Draft.Pieces);
 	}
 
+	/** Calcula si la visualización seleccionada se puede mostrar en Inicio: su modelo tiene que tener fichero IFC. */
+	private refreshCanShowSelectionInHome(): void {
+		if (CheckUtils.IsNull(this._Selected)) {
+			this.CanShowSelectionInHome = false;
+		} else {
+			const bimModelId: number = this._Selected.BimModelId;
+			const model: BimModel | undefined = this.Models.find((item: BimModel): boolean => item.Id === bimModelId);
+
+			this.CanShowSelectionInHome = !CheckUtils.IsUndefined(model) && model.FileName !== STRING_UNDEFINED;
+		}
+	}
+
 	/** Deja calculado lo que la plantilla necesita de la visualización abierta. */
 	private refreshDetail(): void {
 		this.HasDetail = !CheckUtils.IsNull(this._Selected) || this._IsNew;
 		this.HasSelection = !CheckUtils.IsNull(this._Selected);
+		this.refreshCanShowSelectionInHome();
 		this.refreshPermissions();
 	}
 

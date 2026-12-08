@@ -163,9 +163,16 @@ regiones, una clase por fichero...) **no se aplican aquí**.
   Si hay que tolerar fallos parciales, se consulta antes.
 - **Los editores y diálogos abren al instante:** pulsar su botón abre el modal sin esperar a ningún dato; el modal
   muestra «Cargando…» (barra de progreso) mientras llegan sus listas y modelos, que se piden en `ngOnInit` sin bloquear
-  la apertura. Si el componente se carga bajo demanda (`import()`), el menú que lo abre lo precarga en segundo plano
-  al arrancar (ver `Sidebar.ngOnInit()`), para que el `import()` del clic ya esté resuelto. Los datos pesados (el IFC)
-  se piden aparte y con su propia barra de progreso.
+  la apertura. Los editores de modelos y de visualizaciones van en el bundle principal (se importan de forma estática,
+  porque `QuickAccessService` abre ambos), así que no hay nada que precargar; si un componente se cargara bajo demanda
+  (`import()`), quien lo abre tendría que precargarlo para que el `import()` del clic ya esté resuelto. Los datos pesados
+  (el IFC) se piden aparte y con su propia barra de progreso.
+- **Abrir un editor desde otro sitio y mostrar algo en Inicio:** se hace siempre con `QuickAccessService`, no abriendo el
+  diálogo a mano. Los argumentos y el resultado de cada editor (`BimModelEditorArgs` / `BimModelEditorResult`,
+  `VisualizationEditorArgs` / `VisualizationEditorResult`), las acciones de cierre (`EditorCloseAction`) y el tamaño de los
+  diálogos (`EDITOR_MAX_HEIGHT`, `EDITOR_MAX_WIDTH`) se declaran en `shared/definitions/dialogs.definitions.ts`, con tipos
+  explícitos en `MatDialog.open<Componente, Args, Result>` para que el compilador detecte cualquier cambio de un lado que
+  no se haga en el otro. Un salto entre Home y un editor siempre pide confirmación, por si el clic fue sin querer.
 - **Campos de formulario con `ngModel`:** el valor de un campo se lee con `[ngModel]` y `(ngModelChange)="OnXChanged($event)"`
   (el manejador recibe el valor ya tipado), nunca con `(event.target as HTMLInputElement).value` ni con referencias
   de plantilla (`#campo`, `campo.value`). Con `[ngModel]` + `(ngModelChange)` (y no `[(ngModel)]`) el manejador puede marcar

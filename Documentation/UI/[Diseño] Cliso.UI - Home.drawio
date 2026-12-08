@@ -285,6 +285,12 @@
         <mxCell id="m-back" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" value="←" vertex="1">
           <mxGeometry x="344" y="52" width="40" height="40" as="geometry" />
         </mxCell>
+        <mxCell id="m-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="1064" y="52" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="m-edit-icon" parent="1" style="shape=image;html=1;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB2aWV3Qm94PSIwIDAgOTYwIDk2MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMjAgMjAwaDcyMHY1NjBIMTIwWk0xODAgMjYwdjQ0MGg2MDBWMjYwWk00NDAgNDQwaDMwMHYyMjBINDQwWiIvPjwvc3ZnPg0K;" value="" vertex="1">
+          <mxGeometry x="1072" y="60" width="24" height="24" as="geometry" />
+        </mxCell>
         <mxCell id="m-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#E7E9EA;" value="Nave industrial" vertex="1">
           <mxGeometry x="400" y="52" width="500" height="40" as="geometry" />
         </mxCell>
@@ -393,6 +399,12 @@
         <!-- Cabecera del modelo -->
         <mxCell id="v-back" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" value="←" vertex="1">
           <mxGeometry x="344" y="52" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="1064" y="52" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="v-edit-icon" parent="1" style="shape=image;html=1;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB2aWV3Qm94PSIwIDAgOTYwIDk2MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMjAgMjAwaDcyMHY1NjBIMTIwWk0xODAgMjYwdjQ0MGg2MDBWMjYwWk00NDAgNDQwaDMwMHYyMjBINDQwWiIvPjwvc3ZnPg0K;" value="" vertex="1">
+          <mxGeometry x="1072" y="60" width="24" height="24" as="geometry" />
         </mxCell>
         <mxCell id="v-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#E7E9EA;" value="Nave industrial" vertex="1">
           <mxGeometry x="400" y="52" width="500" height="40" as="geometry" />
@@ -508,6 +520,12 @@
         <!-- Cabecera del modelo -->
         <mxCell id="c-back" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" value="←" vertex="1">
           <mxGeometry x="344" y="52" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="1064" y="52" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="c-edit-icon" parent="1" style="shape=image;html=1;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB2aWV3Qm94PSIwIDAgOTYwIDk2MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMjAgMjAwaDcyMHY1NjBIMTIwWk0xODAgMjYwdjQ0MGg2MDBWMjYwWk00NDAgNDQwaDMwMHYyMjBINDQwWiIvPjwvc3ZnPg0K;" value="" vertex="1">
+          <mxGeometry x="1072" y="60" width="24" height="24" as="geometry" />
         </mxCell>
         <mxCell id="c-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#E7E9EA;" value="Nave industrial" vertex="1">
           <mxGeometry x="400" y="52" width="500" height="40" as="geometry" />
@@ -629,6 +647,12 @@
         <!-- Cabecera del modelo -->
         <mxCell id="p-back" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" value="←" vertex="1">
           <mxGeometry x="344" y="52" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="1064" y="52" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p-edit-icon" parent="1" style="shape=image;html=1;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB2aWV3Qm94PSIwIDAgOTYwIDk2MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMjAgMjAwaDcyMHY1NjBIMTIwWk0xODAgMjYwdjQ0MGg2MDBWMjYwWk00NDAgNDQwaDMwMHYyMjBINDQwWiIvPjwvc3ZnPg0K;" value="" vertex="1">
+          <mxGeometry x="1072" y="60" width="24" height="24" as="geometry" />
         </mxCell>
         <mxCell id="p-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=26;fontStyle=1;fontColor=#E7E9EA;" value="Nave industrial" vertex="1">
           <mxGeometry x="400" y="52" width="500" height="40" as="geometry" />
@@ -925,8 +949,14 @@
         <mxCell id="mm-back" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" value="←" vertex="1">
           <mxGeometry x="56" y="120" width="40" height="40" as="geometry" />
         </mxCell>
+        <mxCell id="mm-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="344" y="120" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="mm-edit-icon" parent="1" style="shape=image;html=1;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB2aWV3Qm94PSIwIDAgOTYwIDk2MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMjAgMjAwaDcyMHY1NjBIMTIwWk0xODAgMjYwdjQ0MGg2MDBWMjYwWk00NDAgNDQwaDMwMHYyMjBINDQwWiIvPjwvc3ZnPg0K;" value="" vertex="1">
+          <mxGeometry x="352" y="128" width="24" height="24" as="geometry" />
+        </mxCell>
         <mxCell id="mm-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=23;fontStyle=1;fontColor=#E7E9EA;" value="Nave industrial" vertex="1">
-          <mxGeometry x="108" y="120" width="276" height="40" as="geometry" />
+          <mxGeometry x="108" y="120" width="228" height="40" as="geometry" />
         </mxCell>
 
         <!-- Visor del modelo con su barra de herramientas -->
@@ -1019,8 +1049,14 @@
         <mxCell id="vm-back" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" value="←" vertex="1">
           <mxGeometry x="56" y="120" width="40" height="40" as="geometry" />
         </mxCell>
+        <mxCell id="vm-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="344" y="120" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="vm-edit-icon" parent="1" style="shape=image;html=1;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB2aWV3Qm94PSIwIDAgOTYwIDk2MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMjAgMjAwaDcyMHY1NjBIMTIwWk0xODAgMjYwdjQ0MGg2MDBWMjYwWk00NDAgNDQwaDMwMHYyMjBINDQwWiIvPjwvc3ZnPg0K;" value="" vertex="1">
+          <mxGeometry x="352" y="128" width="24" height="24" as="geometry" />
+        </mxCell>
         <mxCell id="vm-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=23;fontStyle=1;fontColor=#E7E9EA;" value="Nave industrial" vertex="1">
-          <mxGeometry x="108" y="120" width="276" height="40" as="geometry" />
+          <mxGeometry x="108" y="120" width="228" height="40" as="geometry" />
         </mxCell>
 
         <!-- Visor del modelo con las piezas de la visualización elegida -->
@@ -1122,8 +1158,14 @@
         <mxCell id="cm-back" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;fontSize=18;fontColor=#E7E9EA;" value="←" vertex="1">
           <mxGeometry x="56" y="120" width="40" height="40" as="geometry" />
         </mxCell>
+        <mxCell id="cm-edit" parent="1" style="ellipse;whiteSpace=wrap;html=1;fillColor=none;strokeColor=#2F3336;" value="" vertex="1">
+          <mxGeometry x="344" y="120" width="40" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="cm-edit-icon" parent="1" style="shape=image;html=1;aspect=fixed;imageAspect=0;image=data:image/svg+xml,PHN2ZyB2aWV3Qm94PSIwIDAgOTYwIDk2MCIgd2lkdGg9IjI0IiBoZWlnaHQ9IjI0IiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciPjxwYXRoIGZpbGw9IiNmZmZmZmYiIGQ9Ik0xMjAgMjAwaDcyMHY1NjBIMTIwWk0xODAgMjYwdjQ0MGg2MDBWMjYwWk00NDAgNDQwaDMwMHYyMjBINDQwWiIvPjwvc3ZnPg0K;" value="" vertex="1">
+          <mxGeometry x="352" y="128" width="24" height="24" as="geometry" />
+        </mxCell>
         <mxCell id="cm-title" parent="1" style="text;html=1;align=left;verticalAlign=middle;fontSize=23;fontStyle=1;fontColor=#E7E9EA;" value="Nave industrial" vertex="1">
-          <mxGeometry x="108" y="120" width="276" height="40" as="geometry" />
+          <mxGeometry x="108" y="120" width="228" height="40" as="geometry" />
         </mxCell>
 
         <!-- Visor del modelo: sigue operativo mientras cargan las piezas -->
