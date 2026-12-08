@@ -82,16 +82,17 @@ const DEFS: Def[] = [
     ['bim_model', 'user', 'visualization'].every(n => c.has(`Cliso.API/app/domain/models/${n}.py`)) },
   { block: 'back', label: 'Arquitectura hexagonal (dominio, aplicación, adaptadores)', test: c =>
     c.any(/^Cliso\.API\/app\/application\/ports\//) && c.any(/^Cliso\.API\/app\/adapters\//) && c.any(/^Cliso\.API\/app\/domain\//) },
-  { block: 'back', label: 'Configuración (settings.json y SettingsManager)', test: c =>
-    c.has('Cliso.API/settings.json') && c.has('Cliso.API/app/config/settings_manager.py') },
+  { block: 'back', label: 'Configuración de arranque (settings.json y StartupParametersManager)', test: c =>
+    c.has('Cliso.API/settings.json') && c.has('Cliso.API/app/config/startup_parameters_manager.py') },
   { block: 'back', label: 'Log de la aplicación', test: c => c.has('Cliso.API/app/logger/logger.py') },
   { block: 'back', label: 'Adaptadores de base de datos SQLite y MySQL', test: c =>
-    c.has('Cliso.API/app/adapters/outbound/persistence/database_adapter/sqlite/sqlite_adapter.py') &&
-    c.has('Cliso.API/app/adapters/outbound/persistence/database_adapter/mysql/mysql_adapter.py') },
+    c.has('Cliso.API/app/adapters/outbound/persistence/sqlite/sqlite_adapter.py') &&
+    c.has('Cliso.API/app/adapters/outbound/persistence/mysql/mysql_adapter.py') },
   { block: 'back', label: 'Autoinstalación de la BD (esquema, datos básicos y demo)', test: c =>
-    c.has('Cliso.API/app/adapters/outbound/persistence/database_adapter/sqlite/sqlite_schema.sql') &&
-    c.has('Cliso.API/app/adapters/outbound/persistence/database_adapter/sqlite/sqlite_basic_data.sql') &&
-    c.has('Cliso.API/demo_data.json') },
+    c.has('Cliso.API/app/adapters/outbound/persistence/sqlite/sqlite_schema.sql') &&
+    c.has('Cliso.API/app/adapters/outbound/persistence/sqlite/sqlite_basic_data.sql') &&
+    c.has('Cliso.API/app/initializer/database_initializer.py') &&
+    c.has('Cliso.API/app/initializer/demo_data.py') },
   { block: 'back', label: 'Servicio y endpoints de usuarios', test: c =>
     c.has('Cliso.API/app/adapters/inbound/rest/user_router.py') && c.has('Cliso.API/app/application/use_cases/user_service.py') },
   { block: 'back', label: 'Hash de contraseñas', test: c => c.grep(API_PY, HASH) },
@@ -104,7 +105,7 @@ const DEFS: Def[] = [
     c.grep(API_PY, /set_cookie|SessionMiddleware/) },
   { block: 'back', label: 'Repositorio, casos de uso y endpoints de visualizaciones', test: c =>
     c.any(/visualization_repository/) && c.any(/visualization_service/) && c.any(/visualization_router\.py$/) },
-  { block: 'back', label: 'Tests del back (Cliso.API/test)', test: c => c.any(/^Cliso\.API\/test\/.*\.py$/) && c.count(/^Cliso\.API\/test\/.*test.*\.py$/i) > 0 },
+  { block: 'back', label: 'Tests del back (Cliso.API/tests)', test: c => c.count(/^Cliso\.API\/tests\/(.*\/)?test_[^/]*\.py$/) > 0 },
 
   // ----- Front -----
   { block: 'front', label: 'Proyecto Angular configurado', test: c => c.has('Cliso.UI/angular.json') && c.has('Cliso.UI/package.json') },
@@ -124,7 +125,9 @@ const DEFS: Def[] = [
 
   // ----- Requisitos académicos (MP0374) -----
   { block: 'acad', label: 'Memoria redactada (documento en Documentation)', test: c => c.any(/^Documentation\/.*Memoria.*\.(odt|docx)$/i) },
-  { block: 'acad', label: 'Memoria completa: planificación, presupuesto y ejecución', test: async c => !(await c.grep(/^README\.md$/, /por completar/i)) },
+  // Antes se daba por buena con solo no encontrar «por completar» en el README, aunque no hubiera memoria.
+  { block: 'acad', label: 'Memoria completa: planificación, presupuesto y ejecución', test: async c =>
+    c.any(/^Documentation\/.*Memoria.*\.(odt|docx)$/i) && !(await c.grep(/^README\.md$/, /por completar/i)) },
   { block: 'acad', label: 'Memoria exportada a PDF (Apellidos_Nombre_Memoria)', test: c => c.any(/^Documentation\/.*\.pdf$/i) },
   { block: 'acad', label: 'Diagrama de Gantt', test: c => c.any(/gantt/i) },
   { block: 'acad', label: 'Diagrama de la base de datos / modelo relacional', test: c =>
@@ -149,7 +152,7 @@ const DEFS: Def[] = [
   { block: 'acad', label: 'Cifrado/hash de contraseñas', test: c => c.grep(API_PY, HASH) },
   { block: 'acad', label: 'Validación de datos en el servidor', test: c =>
     c.grep(/^Cliso\.API\/app\/.*dto.*\.py$/i, /BaseModel|Field\(|field_validator/) },
-  { block: 'acad', label: 'Formularios con validación en el cliente', test: c => c.grep(UI_SRC, /Validators/) },
+  { block: 'acad', label: 'Formularios con validación en el cliente', test: c => c.any(/^Cliso\.UI\/src\/app\/validators\/.*\.validator\.ts$/) },
   { block: 'acad', label: 'Perfiles de usuario o roles distintos', test: c => c.grep(/^Cliso\.API\/app\/domain\/models\/user\.py$/, /role|rol\b|perfil/i) },
   { block: 'acad', label: 'Uso o gestión de información en ficheros', test: c => c.grep(API_PY, /UploadFile|FileResponse|open\(|read_text|write_text/) },
   { block: 'acad', label: 'Librerías de JavaScript y de CSS', test: c =>
