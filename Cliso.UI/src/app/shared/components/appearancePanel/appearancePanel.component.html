@@ -1,0 +1,29 @@
+<div class="visualizationAppearancePanelDir">
+	<div class="vap_row">
+		<label class="vap_color">
+			<span>{{ COLOR_TEXT }}</span>
+			<input class="vap_color_input" type="color"
+				[appColorReadOnly]="IsReadOnly"
+				[ngModel]="Appearance.Color.HexColor"
+				(ngModelChange)="OnColorChanged($event)"
+			/>
+		</label>
+		<mat-form-field appearance="outline" subscriptSizing="dynamic">
+			<mat-label>{{ OPACITY_TEXT }}</mat-label>
+			<input matInput type="number"
+				[appReadOnly]="IsReadOnly"
+				[max]="MAX_OPACITY_PERCENT"
+				[min]="MIN_OPACITY_PERCENT"
+				[ngModel]="OpacityPercent"
+				[ngModelOptions]="BLUR_OPTIONS"
+				[step]="OPACITY_STEP"
+				(ngModelChange)="OnOpacityChanged($event)"
+			/>
+		</mat-form-field>
+	</div>
+	<mat-slide-toggle
+		[appCheckboxReadOnly]="IsReadOnly"
+		[checked]="Appearance.VisibleThroughModel"
+		(change)="OnVisibleThroughModelChanged($event.checked)"
+	>{{ VISIBLE_THROUGH_MODEL_TEXT }}</mat-slide-toggle>
+</div>

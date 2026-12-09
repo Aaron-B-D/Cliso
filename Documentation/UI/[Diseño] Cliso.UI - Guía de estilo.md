@@ -185,8 +185,8 @@ Estructura funcional de la aplicación. Los diagramas `.drawio` de esta carpeta 
   - La cabecera común del detalle lleva el botón *Ir a la pieza* (una diana) que centra la vista en la pieza
     seleccionada, y *Quitar pieza*.
   - **Marcador:** su panel tiene cuatro secciones: *Contenido* (título, descripción, enlace y dónde se abre: pestaña
-    actual o ventana nueva), *Aspecto* (icono, tamaño en número, color, opacidad, color y posición del título,
-    visible a través del modelo), *Comportamiento* (atenuar si el ratón no está encima y resaltar el elemento anclado al
+    actual o ventana nueva), *Aspecto* (icono, tamaño en número, posición y color del título y, en el bloque de
+    apariencia que comparte con la multilínea, color, opacidad y visible a través del modelo), *Comportamiento* (atenuar si el ratón no está encima y resaltar el elemento anclado al
     pulsar) y *Posición y anclaje* (coordenadas X/Y/Z y anclaje). En el visor, al pasar el ratón aparece una
     información emergente con el título, la descripción y el enlace, y los marcadores muy cercanos en pantalla se
     agrupan en un círculo con su número (pulsarlo acerca la cámara). Se selecciona
@@ -195,7 +195,7 @@ Estructura funcional de la aplicación. Los diagramas `.drawio` de esta carpeta 
     elegir uno ancla el marcador y *Liberar* quita el ancla. Un marcador nuevo nace anclado al elemento donde se coloca.
   - **Multilínea** (diseño «Editor de visualizaciones v2», página «Panel de multilínea»): una serie ordenada de puntos del
     modelo unidos por una línea (un recorrido, una ruta...). Se crea al momento desde *Añadir pieza*, sin puntos y con el
-    modo *Añadir puntos* activo. Su panel tiene tres secciones: *Contenido* (título y descripción), *Aspecto* (color, grosor, opacidad y visible a través del modelo) y *Puntos*. En *Puntos*,
+    modo *Añadir puntos* activo. Su panel tiene tres secciones: *Contenido* (título y descripción), *Aspecto* (grosor y, en el bloque de apariencia que comparte con el marcador, color, opacidad y visible a través del modelo) y *Puntos*. En *Puntos*,
     *Añadir puntos en el modelo* es un interruptor (el mismo componente que *Visible a través del modelo*): mientras está
     activo, cada clic en el modelo añade un punto al final y la línea se redibuja; se desactiva con el mismo interruptor o
     con Esc, y mientras tanto el visor muestra la indicación «Haz clic en el modelo para añadir un punto».
@@ -361,9 +361,9 @@ paleta para que no aparezca ningún tinte (ni azul ni violeta).
 
 ### Qué ocurre con los estilos actuales
 
-`_variables.scss` y `_base.scss` se conservan: son la base del tema. `_components.scss` (`.btn`, `.input`, `.card`,
-`.badge`) es **provisional**: sirve para maquetar mientras se usan los componentes de Material y se irá eliminando a medida que cada
-clase se sustituya por su componente. Seguirán las utilidades de texto (`.text-muted`, `.text-danger`...).
+`_variables.scss` y `_base.scss` se conservan: son la base del tema. Las clases provisionales de `_components.scss`
+(`.btn`, `.input`, `.card`, `.badge`...) ya se han eliminado, porque cada una se sustituyó por su componente de Material;
+quedan solo las utilidades de texto (`.text-muted`, `.text-danger`...).
 
 ## Organización del código
 
@@ -377,7 +377,7 @@ Cliso.UI/src/
     ├── _grid.scss         # Rejilla de 12 columnas de Bootstrap (solo la rejilla)
     ├── _material.scss     # Tema de Angular Material: traduce los tokens a las variables --mat-sys-*
     ├── _base.scss         # Reset, tipografía y elementos HTML
-    └── _components.scss   # Clases provisionales (.btn, .input, .card, .badge...) y utilidades
+    └── _components.scss   # Utilidades de texto (.text-muted, .text-small, .text-danger, .text-success)
 ```
 
 Los colores y medidas se leen siempre de las variables (`var(--color-bg)`); no se escriben valores sueltos en los

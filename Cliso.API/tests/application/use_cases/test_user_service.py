@@ -302,6 +302,14 @@ class TestUserService(unittest.TestCase):
 		self._service.update_user(self._admin_session, 4, new_role, None);
 		self._auth_service.close_user_sessions.assert_called_once_with(4);
 
+	def test_update_user_closes_sessions_when_password_changes(self) -> None:
+		"""Al cambiar la contraseña se cierran las sesiones del usuario, aunque el rol no cambie."""
+		same_role = UserBuilder.build(nick="ana", name="Ana", role=UserRole.OPERATOR);
+
+		self._service.update_user(self._admin_session, 4, same_role, "NuevaClave1!");
+
+		self._auth_service.close_user_sessions.assert_called_once_with(4);
+
 	def test_update_user_propagates_persistence_error(self) -> None:
 		"""Un fallo del almacenamiento se propaga como PersistenceError."""
 		self._repository.error_to_raise = PersistenceError("fallo simulado");

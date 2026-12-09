@@ -16,6 +16,22 @@ import { CheckUtils } from 'src/app/shared/utils/check.utils';
 
 /** Pieza de marcador de una visualización: un icono de un color, con un título, en una coordenada del modelo BIM. */
 export class BimModelVisualizationMarkerPiece extends VisualizationPiece {
+	//#region PUBLIC CONSTANTS
+
+	/** Longitud máxima de la descripción de un marcador. */
+	public static readonly MAX_DESCRIPTION_LENGTH: number = 1000;
+
+	/** Longitud máxima del enlace de un marcador. */
+	public static readonly MAX_LINK_LENGTH: number = 2000;
+
+	/** Tamaño máximo de un marcador. */
+	public static readonly MAX_SIZE: number = 10;
+
+	/** Tamaño mínimo de un marcador. */
+	public static readonly MIN_SIZE: number = 0.1;
+
+	//#endregion PUBLIC CONSTANTS
+
 	//#region PRIVATE CONSTANTS
 
 	/** Tamaño con el que se crea un marcador nuevo: el normal. */

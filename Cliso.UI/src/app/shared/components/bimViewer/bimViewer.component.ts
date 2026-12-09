@@ -268,8 +268,8 @@ export class BimViewerComponent implements AfterViewInit, OnChanges, OnDestroy {
 	private async initViewer(): Promise<void> {
 		try {
 			// El motor genera eventos continuos (render, cámara): se deja fuera de la zona para no provocar una detección de cambios por fotograma
-			await this._NgZone.runOutsideAngular(
-				(): Promise<void> => this._Engine.Init(this._Container.nativeElement, this.SceneStyle, this.EngineAssets)
+			await this._NgZone.runOutsideAngular((): Promise<void> =>
+				this._Engine.Init(this._Container.nativeElement, this.SceneStyle, this.EngineAssets)
 			);
 
 			if (this._IsDestroyed) {

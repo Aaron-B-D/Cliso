@@ -121,7 +121,8 @@ export class VisualizationPieceTypes {
 				Validate: null
 			},
 			{
-				Create: (hit: BimViewerHit | null, title: string): VisualizationPiece => BimModelVisualizationPolylinePiece.CreateEmpty(title),
+				Create: (hit: BimViewerHit | null, title: string): VisualizationPiece =>
+					BimModelVisualizationPolylinePiece.CreateEmpty(title),
 				// Carga diferida: así `three` (que usa la capa) no entra en el paquete inicial
 				CreateLayer: async (): Promise<IVisualizationPieceLayer> =>
 					new (await import('src/app/shared/utils/visualization/polylinePieceLayer.utils')).PolylinePieceLayer(),

@@ -129,7 +129,10 @@ export class ServerHealthMonitor {
 	 * @param statusCode Código HTTP del fallo (0 si la llamada ni siquiera ha obtenido respuesta).
 	 */
 	public static NotifyHttpError(statusCode: number): void {
-		if (!CheckUtils.IsNull(ServerHealthMonitor._DataAccess) && ServerHealthMonitor._COMMUNICATION_ERROR_STATUSES.includes(statusCode)) {
+		if (
+			!CheckUtils.IsNull(ServerHealthMonitor._DataAccess) &&
+			ServerHealthMonitor._COMMUNICATION_ERROR_STATUSES.includes(statusCode)
+		) {
 			ServerHealthMonitor._CommunicationErrors++;
 
 			if (ServerHealthMonitor._CommunicationErrors >= ServerHealthMonitor._COMMUNICATION_ERRORS_THRESHOLD) {
@@ -148,7 +151,9 @@ export class ServerHealthMonitor {
 	 * @param listener Función que se había pasado a `AddListener`.
 	 */
 	public static RemoveListener(listener: ServerHealthListener): void {
-		ServerHealthMonitor._Listeners = ServerHealthMonitor._Listeners.filter((item: ServerHealthListener): boolean => item !== listener);
+		ServerHealthMonitor._Listeners = ServerHealthMonitor._Listeners.filter(
+			(item: ServerHealthListener): boolean => item !== listener
+		);
 	}
 
 	/**

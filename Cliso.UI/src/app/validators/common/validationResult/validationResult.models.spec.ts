@@ -52,9 +52,6 @@ describe('ValidationResult', () => {
 		result.Add(new RequiredBrokenRule('name', 'Nombre'));
 		result.Add(new RequiredBrokenRule('description', 'Descripción'));
 
-		expect(result.GetMessages()).toEqual([
-			'Nombre: el campo es obligatorio',
-			'Descripción: el campo es obligatorio'
-		]);
+		expect(result.GetMessages()).toEqual(['Nombre: el campo es obligatorio', 'Descripción: el campo es obligatorio']);
 	});
 });

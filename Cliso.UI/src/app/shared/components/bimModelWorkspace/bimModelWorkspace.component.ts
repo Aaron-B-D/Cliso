@@ -666,10 +666,10 @@ export class BimModelWorkspaceComponent implements OnChanges, OnDestroy {
 		}
 	}
 
-	/** Traduce el aspecto de la configuración de trabajo para el visor 3D y avisa de que la configuración ha cambiado. */
+	/** Traduce el aspecto de la configuración de trabajo para el visor 3D y el menú de estilos, y avisa de que la configuración ha cambiado. */
 	private applyStyle(): void {
-		this.SceneStyle = BimModelViewerMapper.ToSceneStyle(this._Configuration.Style);
-		this.refreshHighlights();
+		// También se actualiza lo que muestra el menú: si no, al reconstruirse los botones el menú recuperaría los valores anteriores
+		this.refreshStyleFields();
 		this.refreshToolbar();
 		this.emitConfigurationChanged();
 	}

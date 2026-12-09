@@ -141,7 +141,9 @@ describe('NotificationService', () => {
 	describe('SendApiError', () => {
 		beforeEach(async () => {
 			// El monitor es estático y otros specs lo dejan en cualquier estado: se parte de uno conocido (sin respuesta)
-			const fake: unknown = { ServerHealth: { GetHealth: (): Observable<ServerHealth> => throwError((): Error => new Error('sin respuesta')) } };
+			const fake: unknown = {
+				ServerHealth: { GetHealth: (): Observable<ServerHealth> => throwError((): Error => new Error('sin respuesta')) }
+			};
 
 			spyOn(console, 'warn');
 			ServerHealthMonitor.Start(fake as DataAccessService);

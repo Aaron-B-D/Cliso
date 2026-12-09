@@ -63,8 +63,8 @@ class BIMModelVisualizationPolylinePieceContentMapper:
 		# Lo que falta en el JSON toma el valor por defecto de la clase de dominio, el único sitio donde se define.
 		default = BIMModelVisualizationPolylinePiece;
 		items = reader.read_list(piece_id, data, "points");
-		if len(items) < 2:
-			raise ValueError(f"El dato 'points' de la pieza {piece_id} debe tener al menos dos puntos");
+		if len(items) < default.POINTS_MIN:
+			raise ValueError(f"El dato 'points' de la pieza {piece_id} debe tener al menos {default.POINTS_MIN} puntos");
 
 		points: list[BIMModelNamedPoint] = [];
 		for item in items:
@@ -78,7 +78,7 @@ class BIMModelVisualizationPolylinePieceContentMapper:
 			layer_order=reader.read_non_negative_int(piece_id, data, "layer_order", default.layer_order),
 			appearance=VisualizationPieceAppearanceContentMapper.from_data(piece_id, reader.read_object(piece_id, data, "appearance")),
 			description=reader.read_text(piece_id, data, "description", default.description),
-			width=reader.read_range(piece_id, data, "width", default.width, 0.0, 10.0, False),
+			width=reader.read_range(piece_id, data, "width", default.width, default.WIDTH_MIN, default.WIDTH_MAX, False),
 			points=points,
 		);
 

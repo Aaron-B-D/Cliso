@@ -1,4 +1,5 @@
 from dataclasses import dataclass, field;
+from typing import ClassVar;
 
 from app.domain.models.bim_model_point import BIMModelPoint;
 from app.domain.models.visualization_piece import VisualizationPiece;
@@ -9,6 +10,37 @@ from app.domain.models.visualization_piece_type import VisualizationPieceType;
 @dataclass(kw_only=True)
 class BIMModelVisualizationMarkerPiece(VisualizationPiece):
 	"""Pieza que pinta un marcador (un icono de un color, con título) en una coordenada del modelo BIM, libre o anclado a un elemento."""
+
+	# region PUBLIC CONSTANTS
+
+	ANCHOR_ID_MIN: ClassVar[int] = 0;
+	"""Valor mínimo, incluido, del identificador del elemento al que se ancla el marcador."""
+
+	DESCRIPTION_MAX: ClassVar[int] = 1000;
+	"""Longitud máxima, incluida, de la descripción de un marcador."""
+
+	ICONS: ClassVar[tuple[str, ...]] = ("PIN", "INFO", "WARNING", "CHECK", "FLAG");
+	"""Iconos permitidos para un marcador."""
+
+	LINK_MAX: ClassVar[int] = 2000;
+	"""Longitud máxima, incluida, del enlace de un marcador."""
+
+	LINK_PATTERN: ClassVar[str] = r"^(https?://\S+)?$";
+	"""Formato del enlace de un marcador: vacío, o `http://` o `https://` seguido de algo."""
+
+	LINK_TARGETS: ClassVar[tuple[str, ...]] = ("CURRENT_TAB", "NEW_WINDOW");
+	"""Destinos permitidos del enlace de un marcador."""
+
+	SIZE_MAX: ClassVar[float] = 10.0;
+	"""Tamaño máximo de un marcador, incluido."""
+
+	SIZE_MIN: ClassVar[float] = 0.0;
+	"""Límite inferior del tamaño de un marcador, excluido (el tamaño debe ser mayor)."""
+
+	TITLE_POSITIONS: ClassVar[tuple[str, ...]] = ("ABOVE", "BELOW", "RIGHT", "HIDDEN");
+	"""Posiciones permitidas del título de un marcador."""
+
+	# endregion PUBLIC CONSTANTS
 
 	# region PUBLIC PROPERTIES
 

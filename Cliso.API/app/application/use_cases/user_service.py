@@ -190,11 +190,12 @@ class UserService(UserServiceBase):
 			pass;  # La contraseña no cambia: no hay nada que añadir al mensaje.
 		Logger.info(f"Usuario '{stored.nick}' (id {stored.id}) modificado por '{session.nick}'{role_text}{password_text}.");
 
-		# 3. Si ha cambiado de rol, sus sesiones abiertas llevan el rol antiguo: se cierran para que vuelva a entrar.
-		if is_role_changed and stored.id is not None:
+		# 3. Si ha cambiado de rol, sus sesiones abiertas llevan el rol antiguo; si ha cambiado de contraseña, alguien con la
+		# anterior podría seguir dentro. En ambos casos se cierran para que vuelva a entrar.
+		if (is_role_changed or password is not None) and stored.id is not None:
 			self._auth_service.close_user_sessions(stored.id);
 		else:
-			# El rol no cambia: sus sesiones siguen valiendo.
+			# Ni el rol ni la contraseña cambian: sus sesiones siguen valiendo.
 			pass;
 		return stored;
 

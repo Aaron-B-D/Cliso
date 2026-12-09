@@ -3,6 +3,7 @@ import unittest;
 from pydantic import ValidationError;
 
 from app.adapters.inbound.rest import BIMModelVisualizationPolylinePieceDto, VisualizationDto;
+from app.domain.models import BIMModelNamedPoint, BIMModelVisualizationPolylinePiece;
 
 
 class TestBIMModelVisualizationPolylinePieceDto(unittest.TestCase):
@@ -94,6 +95,26 @@ class TestBIMModelVisualizationPolylinePieceDto(unittest.TestCase):
 		self.assertEqual(100, len(dto.title));
 		with self.assertRaises(ValidationError):
 			BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "title": "a" * 101});
+
+	def test_description_length_limit_is_the_domain_one(self) -> None:
+		"""La descripción admite exactamente `DESCRIPTION_MAX` caracteres y rechaza uno más."""
+		maximum = BIMModelVisualizationPolylinePiece.DESCRIPTION_MAX;
+
+		BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "description": "a" * maximum});
+		with self.assertRaises(ValidationError):
+			BIMModelVisualizationPolylinePieceDto.model_validate({"points": self._TWO_POINTS, "description": "a" * (maximum + 1)});
+
+	def test_point_name_and_description_length_limits_are_the_domain_ones(self) -> None:
+		"""El nombre y la descripción de un punto admiten exactamente su máximo y rechazan uno más."""
+		limits = {"name": BIMModelNamedPoint.NAME_MAX, "description": BIMModelNamedPoint.DESCRIPTION_MAX};
+
+		for field_name, maximum in limits.items():
+			valid_point = {"x": 0, "y": 0, "z": 0, field_name: "a" * maximum};
+			invalid_point = {"x": 0, "y": 0, "z": 0, field_name: "a" * (maximum + 1)};
+
+			BIMModelVisualizationPolylinePieceDto.model_validate({"points": [valid_point, self._TWO_POINTS[1]]});
+			with self.assertRaises(ValidationError):
+				BIMModelVisualizationPolylinePieceDto.model_validate({"points": [invalid_point, self._TWO_POINTS[1]]});
 
 	def test_only_polyline_type_is_accepted(self) -> None:
 		"""Un tipo distinto de POLYLINE se rechaza."""

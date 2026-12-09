@@ -1,4 +1,7 @@
+import re;
 from typing import cast;
+
+from app.domain.models import VisualizationPieceAppearance;
 
 
 class VisualizationPieceContentReader:
@@ -78,9 +81,8 @@ class VisualizationPieceContentReader:
 			ValueError: Si el dato falta (y no hay valor por defecto), no es un texto o no tiene el formato `#RRGGBB`.
 		"""
 		value = VisualizationPieceContentReader.read_text(piece_id, data, key, default);
-		# Siete caracteres: la almohadilla y seis dígitos hexadecimales (al quitar estos de lo que sigue, no queda nada)
-		is_valid = len(value) == 7 and value.startswith("#") and value[1:].strip("0123456789abcdefABCDEF") == "";
-		if not is_valid:
+		# El mismo formato que valida la API al recibir un color
+		if re.fullmatch(VisualizationPieceAppearance.COLOR_PATTERN, value) is None:
 			raise ValueError(f"El dato '{key}' de la pieza {piece_id} no es un color #RRGGBB: '{value}'");
 		return value;
 

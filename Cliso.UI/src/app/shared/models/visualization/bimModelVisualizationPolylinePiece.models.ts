@@ -9,6 +9,19 @@ import { CheckUtils } from 'src/app/shared/utils/check.utils';
 
 /** Pieza de multilínea de una visualización: una serie de puntos del modelo BIM unidos en orden, como un recorrido. */
 export class BimModelVisualizationPolylinePiece extends VisualizationPiece {
+	//#region PUBLIC CONSTANTS
+
+	/** Longitud máxima de la descripción de una multilínea. */
+	public static readonly MAX_DESCRIPTION_LENGTH: number = 1000;
+
+	/** Grosor máximo de la línea, en píxeles. */
+	public static readonly MAX_WIDTH: number = 10;
+
+	/** Grosor mínimo de la línea, en píxeles. */
+	public static readonly MIN_WIDTH: number = 0.5;
+
+	//#endregion PUBLIC CONSTANTS
+
 	//#region PRIVATE CONSTANTS
 
 	/** Grosor con el que se crea una multilínea nueva. */

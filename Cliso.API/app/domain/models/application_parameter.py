@@ -5,9 +5,10 @@ from app.domain.models.application_parameter_type import ApplicationParameterTyp
 
 @dataclass(kw_only=True)
 class ApplicationParameter:
-	"""Parámetro de la aplicación guardado en base de datos, que se puede cambiar en caliente.
+	"""Parámetro de la aplicación guardado en base de datos, que se puede editar sin tocar el fichero de arranque.
 
-	Los valores son siempre texto: quien los usa los interpreta según el tipo de parámetro.
+	Los valores son siempre texto: quien los usa los interpreta según el tipo de parámetro. Hay parámetros que se leen
+	en cada uso y otros solo al arrancar, y estos últimos requieren reiniciar para aplicar un cambio.
 	"""
 
 	# region PUBLIC PROPERTIES

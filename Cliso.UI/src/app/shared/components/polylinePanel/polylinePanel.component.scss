@@ -4,25 +4,6 @@
 	gap: var(--space-3);
 }
 
-.vlp_color {
-	align-items: center;
-	display: flex;
-	gap: var(--space-2);
-}
-
-.vlp_color_input {
-	background-color: transparent;
-	border: 0;
-	height: var(--touch-target);
-	padding: 0;
-	width: var(--touch-target);
-
-	// En solo lectura el cursor lo pone la directiva (`colorReadOnlyDir`), que no puede ganar a un selector de este componente
-	&:not(.colorReadOnlyDir) {
-		cursor: pointer;
-	}
-}
-
 .vlp_detail {
 	border: var(--border);
 	border-radius: var(--radius-item);

@@ -2,6 +2,8 @@ from typing import Annotated;
 
 from pydantic import BaseModel, StringConstraints;
 
+from app.domain.models import VisualizationPiece;
+
 
 class VisualizationPieceDto(BaseModel):
 	"""DTO base de las piezas de una visualización, de entrada y de salida: lo que tienen todas las piezas, sea cual sea su tipo.
@@ -18,7 +20,7 @@ class VisualizationPieceDto(BaseModel):
 	layer_order: int = 0;
 	"""Posición de la pieza entre las de su visualización (0 es la primera). El sistema lo reasigna al guardar, según el orden de la lista, así que lo que se envíe se descarta."""
 
-	title: Annotated[str, StringConstraints(max_length=100)] = "";
+	title: Annotated[str, StringConstraints(max_length=VisualizationPiece.TITLE_MAX)] = "";
 	"""Título de la pieza, con el que se distingue de las demás. Vacío si no tiene."""
 
 	# endregion PUBLIC PROPERTIES

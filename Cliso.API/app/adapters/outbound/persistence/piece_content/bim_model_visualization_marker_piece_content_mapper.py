@@ -21,19 +21,6 @@ class BIMModelVisualizationMarkerPieceContentMapper:
 
 	# endregion PUBLIC CONSTANTS
 
-	# region PRIVATE CONSTANTS
-
-	_ICONS: ClassVar[tuple[str, ...]] = ("PIN", "INFO", "WARNING", "CHECK", "FLAG");
-	"""Iconos permitidos para un marcador."""
-
-	_LINK_TARGETS: ClassVar[tuple[str, ...]] = ("CURRENT_TAB", "NEW_WINDOW");
-	"""Destinos permitidos del enlace de un marcador."""
-
-	_TITLE_POSITIONS: ClassVar[tuple[str, ...]] = ("ABOVE", "BELOW", "RIGHT", "HIDDEN");
-	"""Posiciones permitidas del título de un marcador."""
-
-	# endregion PRIVATE CONSTANTS
-
 	# region PUBLIC STATIC METHODS
 
 	@staticmethod
@@ -81,8 +68,8 @@ class BIMModelVisualizationMarkerPieceContentMapper:
 		# Lo que falta en el JSON toma el valor por defecto de la clase de dominio, el único sitio donde se define.
 		default = BIMModelVisualizationMarkerPiece;
 		anchor_id = reader.read_optional_int(piece_id, data, "anchor_id");
-		if anchor_id is not None and anchor_id < 0:
-			raise ValueError(f"El dato 'anchor_id' de la pieza {piece_id} no puede ser negativo: {anchor_id}");
+		if anchor_id is not None and anchor_id < default.ANCHOR_ID_MIN:
+			raise ValueError(f"El dato 'anchor_id' de la pieza {piece_id} no puede ser menor que {default.ANCHOR_ID_MIN}: {anchor_id}");
 		return BIMModelVisualizationMarkerPiece(
 			id=piece_id,
 			title=reader.read_text(piece_id, data, "title", default.title),
@@ -93,16 +80,12 @@ class BIMModelVisualizationMarkerPieceContentMapper:
 			description=reader.read_text(piece_id, data, "description", default.description),
 			dim_when_idle=reader.read_bool(piece_id, data, "dim_when_idle", default.dim_when_idle),
 			highlight_on_select=reader.read_bool(piece_id, data, "highlight_on_select", default.highlight_on_select),
-			icon=reader.read_choice(piece_id, data, "icon", default.icon, BIMModelVisualizationMarkerPieceContentMapper._ICONS),
+			icon=reader.read_choice(piece_id, data, "icon", default.icon, default.ICONS),
 			link=reader.read_text(piece_id, data, "link", default.link),
-			link_target=reader.read_choice(
-				piece_id, data, "link_target", default.link_target, BIMModelVisualizationMarkerPieceContentMapper._LINK_TARGETS
-			),
-			size=reader.read_range(piece_id, data, "size", default.size, 0.0, 10.0, False),
+			link_target=reader.read_choice(piece_id, data, "link_target", default.link_target, default.LINK_TARGETS),
+			size=reader.read_range(piece_id, data, "size", default.size, default.SIZE_MIN, default.SIZE_MAX, False),
 			text_color=reader.read_color(piece_id, data, "text_color", default.text_color),
-			title_position=reader.read_choice(
-				piece_id, data, "title_position", default.title_position, BIMModelVisualizationMarkerPieceContentMapper._TITLE_POSITIONS
-			),
+			title_position=reader.read_choice(piece_id, data, "title_position", default.title_position, default.TITLE_POSITIONS),
 		);
 
 	# endregion PUBLIC STATIC METHODS

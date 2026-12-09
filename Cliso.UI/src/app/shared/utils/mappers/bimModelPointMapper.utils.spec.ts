@@ -3,7 +3,7 @@ import { BimModelPointMapper } from 'src/app/shared/utils/mappers/bimModelPointM
 
 describe('BimModelPointMapper', (): void => {
 	it('convierte el DTO a punto', (): void => {
-		const point: BimModelPoint =BimModelPointMapper.ToModel({ x: 1, y: 2, z: 3 });
+		const point: BimModelPoint = BimModelPointMapper.ToModel({ x: 1, y: 2, z: 3 });
 
 		expect(point.X).toBe(1);
 		expect(point.Y).toBe(2);

@@ -208,7 +208,11 @@ export class ServerStatusIndicatorComponent implements OnDestroy, OnInit {
 		this.Detail = this.getDetail(ServerHealthMonitor.GetCode());
 
 		if (!CheckUtils.IsNull(lastCheck)) {
-			const time: string = lastCheck.toLocaleString(LanguageManager.GetCode(), { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+			const time: string = lastCheck.toLocaleString(LanguageManager.GetCode(), {
+				hour: '2-digit',
+				minute: '2-digit',
+				second: '2-digit'
+			});
 
 			this.LastCheckText = StringUtils.Format(this._LAST_CHECK_TEXT, [time]);
 		} else {

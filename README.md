@@ -106,7 +106,7 @@ Proyecto/
 │       ├── app/          # core/ (arranque, guard e interceptor de sesión), modules/ (una carpeta por pantalla), shared/ (lo común) y validators/ (validación de formularios)
 │       ├── resources/    # img/icons (iconos SVG) y languages (textos multidioma)
 │       ├── styles.scss   # Estilos globales (importa src/styles/)
-│       └── styles/       # Tokens de diseño, breakpoints, rejilla, tema de Material, base, clases provisionales y estilos de las directivas
+│       └── styles/       # Tokens de diseño, breakpoints, rejilla, tema de Material, base, utilidades de texto y estilos de las directivas
 ├── Cliso.Docker/  # Entorno local con Docker Compose (ver "Con Docker")
 │   ├── api/       # Dockerfile de la API y sus settings (SQLite y MySQL)
 │   ├── ui/        # Dockerfile de la UI (Node compila, nginx sirve) y nginx.conf.template (plantilla de nginx, con la API a la que reenvía como variable)
@@ -129,6 +129,9 @@ Los dos proyectos tienen tests. El back, en `Cliso.API/tests/` con `unittest` (l
 nuevas): casos de uso con dobles en memoria de los puertos de salida, DTO, mappers y manejadores de excepciones, SQLite
 contra una base de datos temporal real, y MySQL con conexiones simuladas y comprobación de que su esquema y sus datos
 básicos coinciden con los de SQLite (no hay servidor MySQL en los tests, así que el SQL real de MySQL se valida a mano).
+Dos tests comprueban la coherencia de las piezas: uno recorre de forma recursiva toda la jerarquía de clases de pieza y
+exige que cada una tenga su DTO y sus mappers, y otro que los límites de los valores (rangos, formatos, listas
+cerradas) que usan el DTO y el lector del contenido guardado salen de las constantes de la clase de dominio.
 El front, como ficheros `*.spec.ts` junto al código (Karma y Jasmine): modelos, mappers, utilidades, validadores, el
 catálogo de tipos de pieza, los servicios de acceso a datos (con `HttpTestingController`), el interceptor y el guard de
 sesión y las partes puras del visor; los componentes no tienen tests.
@@ -144,7 +147,7 @@ Decisiones de los tests del back:
   conexiones simuladas y con una comprobación de paridad de esquema y datos básicos respecto a SQLite. Lo que no queda
   cubierto (el SQL real de MySQL) se valida a mano contra un servidor.
 
-La memoria del proyecto (formato `.odt`) se encuentra en la carpeta `Documentation`.
+La memoria del proyecto (formato `.odt`) se guarda en la carpeta `Documentation`, pero no se sube a git.
 
 ## Diseño de la interfaz (front)
 
@@ -370,6 +373,8 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
     el clic. Se pueden arrastrar con el ratón, llevar la vista a una pieza (botón de diana) y quitarlas. El detalle
     (`pieceDetail`) no conoce los datos de ningún tipo: pone la cabecera común y, según el tipo, el subpanel de ese tipo
     (`markerPanel`, para el marcador).
+  - **Aspecto compartido:** el color, la opacidad y si la pieza se ve a través del modelo se editan con un mismo panel
+    (`appearancePanel`), que usan el marcador y la multilínea y recibe la apariencia de la pieza.
   - **Marcador:** título (y dónde se escribe: encima, debajo, a la derecha u oculto), descripción, enlace (solo `http` o
     `https`, y si se abre en la pestaña actual o en una ventana nueva), icono (chincheta, información, aviso, comprobación
     o bandera), tamaño, color, opacidad, color del título, si se ve a través del modelo, si se atenúa cuando el ratón
@@ -471,7 +476,7 @@ Implementado hasta ahora (`Cliso.UI/src/app`):
   las listas de los editores), `ValidationAlert` (botón de alerta y panel con los errores de un formulario),
   `ConfirmDialog`, el visor 3D (`BimViewer`) y el espacio de trabajo del modelo con sus piezas (`BimModelWorkspace`,
   `BimModelDownloadPanel`, `BimModelViewerToolbar`, `BimModelVisualizationsPanel`, `BimModelVisualizationsList` y
-  `BimMarkerTooltip`), más los componentes de piezas (`PieceList`, `PiecePicker`, `PieceDetail`, `MarkerPanel` y `PolylinePanel`).
+  `BimMarkerTooltip`), más los componentes de piezas (`PieceList`, `PiecePicker`, `PieceDetail`, `AppearancePanel`, `MarkerPanel` y `PolylinePanel`).
 - **Acceso al API:** `DataAccessService` agrupa las llamadas por concepto; hoy `Auth` (iniciar y cerrar sesión, y
   consultar la actual), `BimModels` (listar, obtener, crear, modificar, borrar, y subir y descargar el IFC, con
   progreso), `ApplicationSettings` (listar los parámetros y modificar el valor de uno), `Users` (listar, crear,
@@ -671,7 +676,10 @@ La base lleva solo lo que tendrá **cualquier** pieza, también las que aún no 
 sube a la base: es una clase propia que cada tipo incluye como propiedad si la necesita (composición, no herencia):
 `VisualizationPieceAppearance` (`appearance`: `color`, `opacity` y `visible_through_model`) y `BIMModelPoint`
 (`position`: `x`, `y` y `z`, `float`). La herencia queda para las relaciones «es un» (`BIMModelNamedPoint` es un
-`BIMModelPoint`). Los límites de cada valor (rangos, formatos) se definen una sola vez, en la clase compartida, y la
+`BIMModelPoint`). Los límites de cada valor (rangos, formatos, listas cerradas) se definen una sola vez, como constantes de la clase de
+dominio (`VisualizationPieceAppearance.COLOR_PATTERN`, `OPACITY_MIN` y `OPACITY_MAX`; `SIZE_MIN`, `SIZE_MAX`, `ICONS`...
+del marcador; `POINTS_MIN`, `POINTS_MAX`, `WIDTH_MIN` y `WIDTH_MAX` de la multilínea), y las usan tanto el DTO como el
+lector del contenido guardado. El color del aspecto y el del título del marcador comparten el formato `#RRGGBB`. La
 jerarquía es la misma en el DTO y en el front.
 
 | Campo de `VisualizationPieceAppearance` | Tipo | Descripción |
@@ -715,7 +723,7 @@ El front ya la pinta y la edita (ver «Estado del front»).
 
 | Campo | Tipo | Descripción |
 |---|---|---|
-| `type` | `ApplicationParameterType` | Enumerado que identifica el parámetro (`LANGUAGE`, `BIM_MODELS_DIRECTORY`, `SESSION_TIMEOUT_MILLISECONDS`). |
+| `type` | `ApplicationParameterType` | Enumerado que identifica el parámetro (`LANGUAGE`, `BIM_MODELS_DIRECTORY`, `SESSION_TIMEOUT_MILLISECONDS`, `BIM_MODELS_REFRESH_INTERVAL` y `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES`). |
 | `default_value` | `str` | Valor con el que se creó el parámetro. |
 | `value` | `str` | Valor actual (en la tabla, `current_value`). |
 
@@ -775,7 +783,7 @@ marca en cursiva gris las columnas que admiten `NULL`.
 | `visualization` | Visualización de un usuario (`user_id`) sobre un modelo (`bim_model_id`). |
 | `visualization_piece_type` | Tipos de pieza que admite una visualización (`MARKER` y `POLYLINE`), cargados con los datos básicos. Su `id` es el valor del enumerado `VisualizationPieceType`. |
 | `visualization_piece` | Piezas de una visualización (hoy, marcadores y multilíneas; después colores, cámaras...): su tipo, la versión del formato de su contenido y el contenido en JSON. |
-| `application_parameter` | Parámetros propios de la aplicación, editables en caliente. |
+| `application_parameter` | Parámetros propios de la aplicación, editables por la API. La carpeta de modelos y la caducidad de la sesión solo surten efecto al reiniciarla. |
 
 Decisiones de diseño (para la memoria):
 
@@ -827,9 +835,10 @@ Parámetros iniciales de `application_parameter` (los que carga la autoinstalaci
 | Parámetro (`type`) | Qué es | Valor por defecto |
 |---|---|---|
 | `LANGUAGE` | Idioma de la aplicación, con código internacional (por ejemplo, `es-ES`). | `es-ES` |
-| `BIM_MODELS_DIRECTORY` | Ruta, relativa o absoluta, de la carpeta donde se guardan los ficheros `.ifc` de los modelos BIM. Si es relativa, lo es a `Cliso.API`, como `data/` y `logs/`. | `data/models` |
-| `SESSION_TIMEOUT_MILLISECONDS` | Milisegundos de inactividad tras los que caduca una sesión (en milisegundos para poder fijar plazos muy cortos). Debe ser un entero mayor que cero y de 1 año (`31536000000`) como máximo, o la API no arranca. | `1800000` (30 minutos) |
+| `BIM_MODELS_DIRECTORY` | Ruta, relativa o absoluta, de la carpeta donde se guardan los ficheros `.ifc` de los modelos BIM. Si es relativa, lo es a `Cliso.API`, como `data/` y `logs/`. **No cambia en caliente:** la API lo lee al arrancar, así que un cambio requiere reiniciarla (y los ficheros ya subidos no se mueven). | `data/models` |
+| `SESSION_TIMEOUT_MILLISECONDS` | Milisegundos de inactividad tras los que caduca una sesión (en milisegundos para poder fijar plazos muy cortos). Debe ser un entero mayor que cero y de 1 año (`31536000000`) como máximo, o la API no arranca. **No cambia en caliente:** la API lo lee al arrancar, así que un cambio requiere reiniciarla. | `1800000` (30 minutos) |
 | `BIM_MODELS_REFRESH_INTERVAL` | Cada cuántos milisegundos comprueba el front si hay modelos BIM nuevos. La API no lo usa. | `30000` (30 segundos) |
+| `BIM_MODEL_MAX_FILE_SIZE_MEGABYTES` | Tamaño máximo, en megabytes, del fichero IFC de un modelo BIM. | `10240` (10 GB) |
 
 Una base de datos creada antes de añadir un parámetro no lo tiene, y la API no arranca (error «no existe el parámetro de
 la aplicación»): como el arranque no toca una base de datos existente, hay que insertar la fila a mano o recrear la
@@ -967,8 +976,9 @@ puede alcanzar desde otros equipos de la red.
   `CLISO_SETTINGS_FILE=settings.docker.mysql.json` y se arranca con `docker compose --profile mysql up --build`. La
   contraseña de `settings.docker.mysql.json` debe coincidir con `MYSQL_ROOT_PASSWORD` de `.env`; el usuario necesita
   permiso de `CREATE DATABASE`. Es una credencial de desarrollo local: no se usa fuera del equipo.
-- La API lee su configuración del fichero que indica `CLISO_SETTINGS` (`api/settings.docker.json` o
-  `api/settings.docker.mysql.json`, ambos con `is_demo` a `true`). nginx no limita el tamaño de los ficheros IFC.
+- La API lee su configuración del fichero que indica `CLISO_SETTINGS` (en el contenedor, `/config/settings.json`, que el
+  compose monta desde `api/settings.docker.json` o `api/settings.docker.mysql.json` según `CLISO_SETTINGS_FILE`; ambos con
+  `is_demo` a `true`). nginx no limita el tamaño de los ficheros IFC.
 - nginx reenvía la IP real del cliente (`X-Forwarded-For`) y uvicorn arranca con `--proxy-headers`, pero solo se fía de
   esa cabecera si viene de las redes de Docker (`FORWARDED_ALLOW_IPS=172.16.0.0/12` en `docker-compose.yml`). Sin eso,
   la API vería siempre la IP de nginx y la sesión ligada a la IP y el límite de intentos de acceso no distinguirían
@@ -1110,7 +1120,7 @@ los parámetros de arranque, y se llama a `DatabaseInitializer` (`app/initialize
   repositorios de la API, sin ficheros ni sentencias SQL aparte: cuatro modelos (con su fichero IFC, que se copia desde
   `app/initializer/demo_models/` a la carpeta de modelos del parámetro `BIM_MODELS_DIRECTORY`, con nombre fijo: casa de
   muestra, edificio dúplex, Digital Hub y centro de bienestar Sama), tres usuarios, `operator` y `operator2` (rol
-  `OPERATOR`) y `viewer` (rol `VIEWER`), cuya contraseña es su propio nick, y catorce visualizaciones repartidas entre
+  `OPERATOR`) y `viewer` (rol `VIEWER`), cuya contraseña es su propio nick, y veintitrés visualizaciones repartidas entre
   `admin` y los dos operadores (cada modelo tiene al menos tres; unas públicas y otras privadas, con marcadores libres y
   anclados, multilíneas (recorridos, rutas, instalaciones, alguna oculta tras el modelo) y las distintas opciones de aspecto y
   comportamiento, para probar el editor y el visor). Los anclajes y
@@ -1229,7 +1239,7 @@ usuarios activos) y `PasswordUtils` para comprobar la contraseña. Lo crea `main
 | `POST /auth/logout` | Cierra la sesión y borra la cookie. Si no había sesión, responde igual. | 204 |
 | `GET /auth/me` | Devuelve la sesión actual, con sus permisos (el front lo usa al recargar la página). | 200, 401 |
 
-Los routers de usuarios, modelos BIM y parámetros de la aplicación aplican `SessionDependency` a todos sus
+Los routers de usuarios, modelos BIM, visualizaciones y parámetros de la aplicación aplican `SessionDependency` a todos sus
 endpoints: sin cookie, con un token desconocido, con la sesión caducada o desde otra IP, responden 401 sin llegar al
 endpoint. La documentación interactiva (`/docs`) y `/auth/login` no la exigen.
 
@@ -1238,7 +1248,7 @@ Reglas:
 - **Token y cookie:** el token es aleatorio (`secrets.token_urlsafe(32)`) y viaja en la cookie `cliso_session`,
   `HttpOnly` (el JavaScript del navegador no puede leerla), con `path=/` y sin fecha de caducidad (dura hasta que se
   cierra el navegador; la caducidad por inactividad la controla la API). Va marcada `Secure` cuando la API se sirve
-  por https y siempre con `SameSite=none`. La política `SameSite` sale de `session_cookie_same_site`.
+  por https o cuando `session_cookie_same_site` es `none`; su `SameSite` es el que indica ese parámetro (`lax` por defecto).
 - **Sesión en memoria:** un diccionario `token → Session` protegido con un `Lock`, porque los endpoints se ejecutan en
   hilos. No se guarda en la base de datos.
 - **Caducidad por inactividad:** cada petición con sesión válida renueva `last_access_date`; si pasa más de

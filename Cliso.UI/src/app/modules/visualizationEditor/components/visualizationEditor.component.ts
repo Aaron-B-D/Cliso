@@ -348,7 +348,9 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 		if (!CheckUtils.IsNull(this._Selected)) {
 			const visualization: Visualization = this._Selected;
 
-			if (await this._Confirm.Show(StringUtils.Format(this._DELETE_CONFIRM_TEXT, [visualization.Name]), ConfirmDialogType.DANGER)) {
+			if (
+				await this._Confirm.Show(StringUtils.Format(this._DELETE_CONFIRM_TEXT, [visualization.Name]), ConfirmDialogType.DANGER)
+			) {
 				await this.deleteVisualization(visualization);
 			} else {
 				// El usuario cancela el borrado
@@ -555,7 +557,10 @@ export class VisualizationEditorComponent implements OnDestroy, OnInit {
 	/** Carga los modelos BIM entre los que se elige, ordenados por nombre. */
 	private async loadModels(): Promise<void> {
 		try {
-			const result: TryGetResult<BimModel[]> = await RequestUtils.AwaitRequest(this._DataAccess.BimModels.GetAll(), this._Canceller);
+			const result: TryGetResult<BimModel[]> = await RequestUtils.AwaitRequest(
+				this._DataAccess.BimModels.GetAll(),
+				this._Canceller
+			);
 
 			if (result.Success) {
 				this.Models = (result.Result as BimModel[]).sort((a: BimModel, b: BimModel): number => a.Name.localeCompare(b.Name));

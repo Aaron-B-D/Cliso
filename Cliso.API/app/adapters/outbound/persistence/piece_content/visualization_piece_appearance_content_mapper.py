@@ -44,7 +44,7 @@ class VisualizationPieceAppearanceContentMapper:
 		default = VisualizationPieceAppearance();
 		return VisualizationPieceAppearance(
 			color=VisualizationPieceContentReader.read_color(piece_id, data, "color", default.color),
-			opacity=VisualizationPieceContentReader.read_range(piece_id, data, "opacity", default.opacity, 0.0, 1.0, True),
+			opacity=VisualizationPieceContentReader.read_range(piece_id, data, "opacity", default.opacity, VisualizationPieceAppearance.OPACITY_MIN, VisualizationPieceAppearance.OPACITY_MAX, True),
 			visible_through_model=VisualizationPieceContentReader.read_bool(piece_id, data, "visible_through_model", default.visible_through_model),
 		);
 

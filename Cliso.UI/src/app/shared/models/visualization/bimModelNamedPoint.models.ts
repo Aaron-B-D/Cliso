@@ -6,6 +6,9 @@ import { BimModelPoint } from 'src/app/shared/models/visualization/bimModelPoint
 export class BimModelNamedPoint extends BimModelPoint implements ICloneable<BimModelNamedPoint> {
 	//#region PUBLIC CONSTANTS
 
+	/** Longitud máxima de la descripción de un punto. */
+	public static readonly MAX_DESCRIPTION_LENGTH: number = 1000;
+
 	/** Longitud máxima del nombre de un punto. */
 	public static readonly MAX_NAME_LENGTH: number = 100;
 

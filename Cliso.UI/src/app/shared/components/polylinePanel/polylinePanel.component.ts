@@ -6,19 +6,16 @@ import { MatInputModule } from '@angular/material/input';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { VisualizationAppearancePanelComponent } from 'src/app/shared/components/appearancePanel/appearancePanel.component';
 import { BimViewerHit } from 'src/app/shared/components/bimViewer/models/bimViewerHit.models';
 import { IconName } from 'src/app/shared/definitions/icons.definitions';
 import { NotificationLevel } from 'src/app/shared/definitions/notifications.definitions';
 import { IVisualizationPieceEditorAccess, VisualizationPieceType } from 'src/app/shared/definitions/visualization.definitions';
-import { CheckboxReadOnlyDirective } from 'src/app/shared/directives/checkboxReadOnly.directive';
-import { ColorReadOnlyDirective } from 'src/app/shared/directives/colorReadOnly.directive';
 import { ReadOnlyDirective } from 'src/app/shared/directives/readOnly.directive';
-import { Color } from 'src/app/shared/models/color/color.models';
 import { BimModelVisualizationPolylinePiece } from 'src/app/shared/models/visualization/bimModelVisualizationPolylinePiece.models';
 import { BimModelNamedPoint } from 'src/app/shared/models/visualization/bimModelNamedPoint.models';
 import { NotificationService } from 'src/app/shared/services/notification.service';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
-import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { IconsUtils } from 'src/app/shared/utils/icons.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
@@ -44,8 +41,7 @@ type PolylinePointItem = {
 		MatInputModule,
 		MatSlideToggleModule,
 		MatTooltipModule,
-		CheckboxReadOnlyDirective,
-		ColorReadOnlyDirective,
+		VisualizationAppearancePanelComponent,
 		ReadOnlyDirective
 	],
 	templateUrl: './polylinePanel.component.html',
@@ -83,10 +79,10 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	public readonly BLUR_OPTIONS: AbstractControlOptions = { updateOn: 'blur' };
 
 	/** Longitud máxima de la descripción de la multilínea. */
-	public readonly MAX_DESCRIPTION_LENGTH: number = 1000;
+	public readonly MAX_DESCRIPTION_LENGTH: number = BimModelVisualizationPolylinePiece.MAX_DESCRIPTION_LENGTH;
 
-	/** Opacidad máxima en porcentaje. */
-	public readonly MAX_OPACITY_PERCENT: number = VisualizationPieceAppearance.MAX_OPACITY_PERCENT;
+	/** Longitud máxima de la descripción de un punto. */
+	public readonly MAX_POINT_DESCRIPTION_LENGTH: number = BimModelNamedPoint.MAX_DESCRIPTION_LENGTH;
 
 	/** Longitud máxima del nombre de un punto. */
 	public readonly MAX_POINT_NAME_LENGTH: number = BimModelNamedPoint.MAX_NAME_LENGTH;
@@ -95,16 +91,10 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	public readonly MAX_TITLE_LENGTH: number = VisualizationPiece.MAX_TITLE_LENGTH;
 
 	/** Grosor máximo de la línea, en píxeles. */
-	public readonly MAX_WIDTH: number = 10;
-
-	/** Opacidad mínima en porcentaje. */
-	public readonly MIN_OPACITY_PERCENT: number = VisualizationPieceAppearance.MIN_OPACITY_PERCENT;
+	public readonly MAX_WIDTH: number = BimModelVisualizationPolylinePiece.MAX_WIDTH;
 
 	/** Grosor mínimo de la línea, en píxeles. */
-	public readonly MIN_WIDTH: number = 0.5;
-
-	/** Cuánto cambia la opacidad (en porcentaje) con las flechas de la casilla. */
-	public readonly OPACITY_STEP: number = 5;
+	public readonly MIN_WIDTH: number = BimModelVisualizationPolylinePiece.MIN_WIDTH;
 
 	/** Cuánto cambia una coordenada con las flechas de su casilla. */
 	public readonly POSITION_STEP: number = 0.1;
@@ -120,9 +110,6 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 	/** Explicación del modo de añadir puntos. */
 	public readonly ADD_POINTS_TIP_TEXT: string = LanguageManager.GetText('VLP_ADD_POINTS_TIP');
 
-	/** Etiqueta del color. */
-	public readonly COLOR_TEXT: string = LanguageManager.GetText('VLP_COLOR');
-
 	/** Botón que quita un punto. */
 	public readonly DELETE_POINT_TEXT: string = LanguageManager.GetText('VLP_DELETE_POINT');
 
@@ -137,9 +124,6 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 
 	/** Texto cuando aún no hay puntos. */
 	public readonly NO_POINTS_TEXT: string = LanguageManager.GetText('VLP_NO_POINTS');
-
-	/** Etiqueta de la opacidad. */
-	public readonly OPACITY_TEXT: string = LanguageManager.GetText('VLP_OPACITY');
 
 	/** Etiqueta de la descripción de un punto. */
 	public readonly POINT_DESCRIPTION_TEXT: string = LanguageManager.GetText('VLP_POINT_DESCRIPTION');
@@ -161,9 +145,6 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 
 	/** Etiqueta del título. */
 	public readonly TITLE_TEXT: string = LanguageManager.GetText('VLP_TITLE');
-
-	/** Interruptor de ver la línea a través del modelo. */
-	public readonly VISIBLE_THROUGH_MODEL_TEXT: string = LanguageManager.GetText('VLP_VISIBLE_THROUGH_MODEL');
 
 	/** Etiqueta del grosor. */
 	public readonly WIDTH_TEXT: string = LanguageManager.GetText('VLP_WIDTH');
@@ -198,9 +179,6 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 
 	/** `true` si los campos solo se pueden leer: el usuario no puede cambiar la pieza. */
 	public IsReadOnly: boolean = true;
-
-	/** Opacidad de la línea en porcentaje, de 0 a 100. */
-	public OpacityPercent: number = this.MAX_OPACITY_PERCENT;
 
 	/** Puntos para la lista. */
 	public PointItems: PolylinePointItem[] = [];
@@ -284,7 +262,6 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 			// Con permiso de edición se puede seguir añadiendo puntos
 		}
 
-		this.OpacityPercent = Math.round(this.Polyline.Appearance.Opacity * this.MAX_OPACITY_PERCENT);
 		this.WidthValue = this.Polyline.Width;
 		this.refreshPoints();
 	}
@@ -303,8 +280,7 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 		this.setPicking(isOn);
 	}
 
-	public OnColorChanged(color: string): void {
-		this.Polyline.Appearance.Color = new Color(color);
+	public OnAppearanceChanged(): void {
 		this.emitChanged();
 	}
 
@@ -345,20 +321,6 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 		}
 	}
 
-	public OnOpacityChanged(percent: number | null): void {
-		if (!CheckUtils.IsNull(percent)) {
-			// Una opacidad fuera de rango se deja en el límite más cercano. Primero se enseña lo escrito y luego lo corregido: si el
-			// límite ya era el valor de antes, la casilla no se enteraría de que debe cambiar lo que muestra.
-			this.OpacityPercent = percent;
-			this._ChangeDetector.detectChanges();
-			this.OpacityPercent = Math.min(this.MAX_OPACITY_PERCENT, Math.max(this.MIN_OPACITY_PERCENT, percent));
-			this.Polyline.Appearance.Opacity = this.OpacityPercent / this.MAX_OPACITY_PERCENT;
-			this.emitChanged();
-		} else {
-			// Casilla vacía: la línea conserva su opacidad
-		}
-	}
-
 	public OnPointClicked(index: number): void {
 		this._SelectedIndex = index;
 		this.refreshPoints();
@@ -385,11 +347,6 @@ export class VisualizationPolylinePanelComponent implements OnChanges, OnDestroy
 
 	public OnTitleChanged(title: string): void {
 		this.Polyline.Title = title;
-		this.emitChanged();
-	}
-
-	public OnVisibleThroughModelChanged(isOn: boolean): void {
-		this.Polyline.Appearance.VisibleThroughModel = isOn;
 		this.emitChanged();
 	}
 

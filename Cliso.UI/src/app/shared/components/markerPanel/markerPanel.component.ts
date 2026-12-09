@@ -1,4 +1,4 @@
-import { ChangeDetectorRef, Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
+import { Component, EventEmitter, Input, OnChanges, OnDestroy, Output } from '@angular/core';
 import { AbstractControlOptions, FormsModule } from '@angular/forms';
 import { MatAutocompleteModule } from '@angular/material/autocomplete';
 import { MatButtonModule } from '@angular/material/button';
@@ -8,6 +8,7 @@ import { MatSelectModule } from '@angular/material/select';
 import { MatSlideToggleModule } from '@angular/material/slide-toggle';
 import { MatTooltipModule } from '@angular/material/tooltip';
 
+import { VisualizationAppearancePanelComponent } from 'src/app/shared/components/appearancePanel/appearancePanel.component';
 import { BimViewerElement } from 'src/app/shared/components/bimViewer/models/bimViewerElement.models';
 import { STRING_UNDEFINED } from 'src/app/shared/definitions/constants.definitions';
 import {
@@ -25,7 +26,6 @@ import { Color } from 'src/app/shared/models/color/color.models';
 import { BimModelPoint } from 'src/app/shared/models/visualization/bimModelPoint.models';
 import { BimModelVisualizationMarkerPiece } from 'src/app/shared/models/visualization/bimModelVisualizationMarkerPiece.models';
 import { VisualizationPiece } from 'src/app/shared/models/visualization/visualizationPiece.models';
-import { VisualizationPieceAppearance } from 'src/app/shared/models/visualization/visualizationPieceAppearance.models';
 import { CheckUtils } from 'src/app/shared/utils/check.utils';
 import { LanguageManager } from 'src/app/shared/utils/language/languageManager.utils';
 
@@ -65,6 +65,7 @@ type MarkerTitlePositionOption = {
 		MatSelectModule,
 		MatSlideToggleModule,
 		MatTooltipModule,
+		VisualizationAppearancePanelComponent,
 		CheckboxReadOnlyDirective,
 		ColorReadOnlyDirective,
 		ReadOnlyDirective,
@@ -105,28 +106,19 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 	public readonly BLUR_OPTIONS: AbstractControlOptions = { updateOn: 'blur' };
 
 	/** Longitud máxima de la descripción. */
-	public readonly MAX_DESCRIPTION_LENGTH: number = 1000;
+	public readonly MAX_DESCRIPTION_LENGTH: number = BimModelVisualizationMarkerPiece.MAX_DESCRIPTION_LENGTH;
 
 	/** Longitud máxima del enlace. */
-	public readonly MAX_LINK_LENGTH: number = 2000;
-
-	/** Opacidad máxima en porcentaje. */
-	public readonly MAX_OPACITY_PERCENT: number = VisualizationPieceAppearance.MAX_OPACITY_PERCENT;
+	public readonly MAX_LINK_LENGTH: number = BimModelVisualizationMarkerPiece.MAX_LINK_LENGTH;
 
 	/** Tamaño máximo de un marcador. */
-	public readonly MAX_SIZE: number = 10;
+	public readonly MAX_SIZE: number = BimModelVisualizationMarkerPiece.MAX_SIZE;
 
 	/** Longitud máxima del título. */
 	public readonly MAX_TITLE_LENGTH: number = VisualizationPiece.MAX_TITLE_LENGTH;
 
-	/** Opacidad mínima en porcentaje. */
-	public readonly MIN_OPACITY_PERCENT: number = VisualizationPieceAppearance.MIN_OPACITY_PERCENT;
-
 	/** Tamaño mínimo de un marcador. */
-	public readonly MIN_SIZE: number = 0.1;
-
-	/** Cuánto cambia la opacidad (en porcentaje) con las flechas de la casilla. */
-	public readonly OPACITY_STEP: number = 5;
+	public readonly MIN_SIZE: number = BimModelVisualizationMarkerPiece.MIN_SIZE;
 
 	/** Cuánto cambia una coordenada con las flechas de su casilla. */
 	public readonly POSITION_STEP: number = 0.1;
@@ -138,9 +130,6 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	/** Etiqueta del elemento del modelo al que se ancla el marcador. */
 	public readonly ANCHOR_TEXT: string = LanguageManager.GetText('VMP_ANCHOR');
-
-	/** Etiqueta del color. */
-	public readonly COLOR_TEXT: string = LanguageManager.GetText('VMP_COLOR');
 
 	/** Etiqueta de la descripción. */
 	public readonly DESCRIPTION_TEXT: string = LanguageManager.GetText('VMP_DESCRIPTION');
@@ -165,9 +154,6 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	/** Texto del desplegable de anclaje cuando ningún elemento coincide con lo escrito. */
 	public readonly NO_RESULTS_TEXT: string = LanguageManager.GetText('VMP_NO_RESULTS');
-
-	/** Etiqueta de la opacidad. */
-	public readonly OPACITY_TEXT: string = LanguageManager.GetText('VMP_OPACITY');
 
 	/** Botón que quita el anclaje. */
 	public readonly RELEASE_TEXT: string = LanguageManager.GetText('VMP_RELEASE');
@@ -195,9 +181,6 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	/** Etiqueta del título. */
 	public readonly TITLE_TEXT: string = LanguageManager.GetText('VMP_TITLE');
-
-	/** Interruptor de ver el marcador a través del modelo. */
-	public readonly VISIBLE_THROUGH_MODEL_TEXT: string = LanguageManager.GetText('VMP_VISIBLE_THROUGH_MODEL');
 
 	//#endregion LANGUAGE TEXTS
 
@@ -279,18 +262,12 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 	/** La pieza recibida como marcador. Mientras no llegue un marcador, es uno vacío. */
 	public Marker: BimModelVisualizationMarkerPiece = BimModelVisualizationMarkerPiece.CreateDefault();
 
-	/** Opacidad del marcador en porcentaje, de 0 a 100. */
-	public OpacityPercent: number = this.MAX_OPACITY_PERCENT;
-
 	/** Posiciones del título entre las que se elige. */
 	public TitlePositionOptions: MarkerTitlePositionOption[] = [];
 
 	//#endregion PUBLIC PROPERTIES
 
 	//#region PRIVATE PROPERTIES
-
-	/** Detector de cambios, para que una casilla enseñe el valor corregido aunque coincida con el que ya tenía el modelo. */
-	private readonly _ChangeDetector: ChangeDetectorRef;
 
 	/** Texto escrito en el desplegable de anclaje para filtrar los elementos, en minúsculas. */
 	private _AnchorFilter: string = STRING_UNDEFINED;
@@ -302,8 +279,7 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	//#region CONSTRUCTOR
 
-	constructor(changeDetector: ChangeDetectorRef) {
-		this._ChangeDetector = changeDetector;
+	constructor() {
 		this.IconOptions = [
 			{ Text: this._ICON_CHECK_TEXT, Value: VisualizationMarkerIcon.CHECK },
 			{ Text: this._ICON_FLAG_TEXT, Value: VisualizationMarkerIcon.FLAG },
@@ -353,7 +329,6 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 		this._AnchorFilter = STRING_UNDEFINED;
 		this.IsReadOnly = !this.CanEdit;
 		this.refreshLinkTarget();
-		this.OpacityPercent = Math.round(this.Marker.Appearance.Opacity * this.MAX_OPACITY_PERCENT);
 		this.refreshAnchor();
 	}
 
@@ -412,8 +387,7 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 		this.refreshAnchorOptions();
 	}
 
-	public OnColorChanged(color: string): void {
-		this.Marker.Appearance.Color = new Color(color);
+	public OnAppearanceChanged(): void {
 		this.emitChanged();
 	}
 
@@ -464,20 +438,6 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 		this.emitChanged();
 	}
 
-	public OnOpacityChanged(percent: number | null): void {
-		if (!CheckUtils.IsNull(percent)) {
-			// Una opacidad fuera de rango se deja en el límite más cercano. Primero se enseña lo escrito y luego lo corregido: si el
-			// límite ya era el valor de antes, la casilla no se enteraría de que debe cambiar lo que muestra.
-			this.OpacityPercent = percent;
-			this._ChangeDetector.detectChanges();
-			this.OpacityPercent = Math.min(this.MAX_OPACITY_PERCENT, Math.max(this.MIN_OPACITY_PERCENT, percent));
-			this.Marker.Appearance.Opacity = this.OpacityPercent / this.MAX_OPACITY_PERCENT;
-			this.emitChanged();
-		} else {
-			// Casilla vacía: el marcador conserva su opacidad
-		}
-	}
-
 	public OnReleaseClicked(): void {
 		this.Marker.AnchorId = null;
 		this._AnchorFilter = STRING_UNDEFINED;
@@ -507,11 +467,6 @@ export class VisualizationMarkerPanelComponent implements OnChanges, OnDestroy {
 
 	public OnTitlePositionChanged(position: VisualizationMarkerTitlePosition): void {
 		this.Marker.TitlePosition = position;
-		this.emitChanged();
-	}
-
-	public OnVisibleThroughModelChanged(isOn: boolean): void {
-		this.Marker.Appearance.VisibleThroughModel = isOn;
 		this.emitChanged();
 	}
 

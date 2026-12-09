@@ -98,9 +98,8 @@ export class MarkerPieceLayer implements IVisualizationPieceLayer {
 	 * @returns Los marcadores, uno por pieza.
 	 */
 	public static ToViewerMarkers(pieces: VisualizationPiece[]): BimViewerMarker[] {
-		return pieces.map(
-			(piece: VisualizationPiece): BimViewerMarker =>
-				BimModelViewerMarkerMapper.ToViewerMarker(piece as BimModelVisualizationMarkerPiece, piece.LocalId)
+		return pieces.map((piece: VisualizationPiece): BimViewerMarker =>
+			BimModelViewerMarkerMapper.ToViewerMarker(piece as BimModelVisualizationMarkerPiece, piece.LocalId)
 		);
 	}
 

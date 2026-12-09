@@ -1,4 +1,5 @@
 from dataclasses import dataclass;
+from typing import ClassVar;
 
 from app.domain.models.visualization_piece_type import VisualizationPieceType;
 
@@ -9,6 +10,13 @@ class VisualizationPiece:
 
 	Clase base: cada tipo de pieza la especializa con los datos que necesita para mostrarse.
 	"""
+
+	# region PUBLIC CONSTANTS
+
+	TITLE_MAX: ClassVar[int] = 100;
+	"""Longitud máxima, incluida, del título de una pieza."""
+
+	# endregion PUBLIC CONSTANTS
 
 	# region PUBLIC PROPERTIES
 

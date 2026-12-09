@@ -71,6 +71,11 @@ type LoginDto = {
 	password: string;
 };
 
+/** Cuerpo del rechazo (400) del API cuando la contraseña no cumple los requisitos: sus códigos. */
+type PasswordRequirementsDto = {
+	requirements: string[];
+};
+
 /** Resultado de la comprobación de salud del servidor tal y como lo envía el API: solo su código. */
 type ServerHealthDto = {
 	code: string;
@@ -110,11 +115,6 @@ type UserModificationDto = {
 	surname: string;
 	role: string;
 	password: string | null;
-};
-
-/** Cuerpo del rechazo (400) del API cuando la contraseña no cumple los requisitos: sus códigos. */
-type PasswordRequirementsDto = {
-	requirements: string[];
 };
 
 /** Visualización tal y como la envía y la recibe el API. `pieces` es `null` si no se han pedido sus piezas. */

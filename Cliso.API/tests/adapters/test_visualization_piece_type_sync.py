@@ -219,7 +219,7 @@ class TestVisualizationPieceTypeSync(unittest.TestCase):
 			La subclase de `VisualizationPiece` cuyo `type` por defecto es ese tipo, o None si no hay ninguna.
 		"""
 		found: type[VisualizationPiece] | None = None;
-		for domain_class in VisualizationPiece.__subclasses__():
+		for domain_class in self._collect_subclasses(VisualizationPiece):
 			for field in dataclasses.fields(domain_class):
 				if field.name == "type" and field.default == piece_type:
 					found = domain_class;
@@ -266,5 +266,20 @@ class TestVisualizationPieceTypeSync(unittest.TestCase):
 			self.fail(f"Falta el builder de '{piece_type.value}' en tests/builders (añádelo a _PIECE_BUILDERS)");
 
 		return builder();
+
+	def _collect_subclasses(self, base_class: type[VisualizationPiece]) -> list[type[VisualizationPiece]]:
+		"""Reúne todas las clases que descienden de una clase, a cualquier nivel de la jerarquía (hijas, nietas...).
+
+		Args:
+			base_class: Clase de la que se parte.
+
+		Returns:
+			Las clases descendientes, sin incluir la propia `base_class`.
+		"""
+		collected: list[type[VisualizationPiece]] = [];
+		for child in base_class.__subclasses__():
+			collected.append(child);
+			collected.extend(self._collect_subclasses(child));
+		return collected;
 
 	# endregion PRIVATE METHODS

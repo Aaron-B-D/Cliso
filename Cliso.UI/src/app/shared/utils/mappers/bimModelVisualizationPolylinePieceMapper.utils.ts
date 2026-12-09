@@ -29,9 +29,7 @@ export class BimModelVisualizationPolylinePieceMapper {
 			description: piece.Description,
 			id: piece.Id === ID_NUMERIC_UNDEFINED ? null : piece.Id,
 			layer_order: piece.LayerOrder,
-			points: piece.Points.map(
-				(point: BimModelNamedPoint): BimModelNamedPointDto => BimModelNamedPointMapper.ToDto(point)
-			),
+			points: piece.Points.map((point: BimModelNamedPoint): BimModelNamedPointDto => BimModelNamedPointMapper.ToDto(point)),
 			title: piece.Title,
 			type: BimModelVisualizationPolylinePieceMapper._POLYLINE_TYPE,
 			width: piece.Width
@@ -47,9 +45,7 @@ export class BimModelVisualizationPolylinePieceMapper {
 		const piece: BimModelVisualizationPolylinePiece = new BimModelVisualizationPolylinePiece(
 			CheckUtils.IsNull(dto.id) ? ID_NUMERIC_UNDEFINED : dto.id,
 			dto.title,
-			dto.points.map(
-				(pointDto: BimModelNamedPointDto): BimModelNamedPoint => BimModelNamedPointMapper.ToModel(pointDto)
-			),
+			dto.points.map((pointDto: BimModelNamedPointDto): BimModelNamedPoint => BimModelNamedPointMapper.ToModel(pointDto)),
 			VisualizationPieceAppearanceMapper.ToModel(dto.appearance),
 			dto.width
 		);

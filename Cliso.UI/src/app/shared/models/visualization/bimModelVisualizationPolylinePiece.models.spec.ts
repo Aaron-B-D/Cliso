@@ -20,6 +20,16 @@ describe('BimModelVisualizationPolylinePiece', (): void => {
 		expect(piece.Type).toBe(VisualizationPieceType.POLYLINE);
 		expect(piece.Points.length).toBe(0);
 		expect(piece.GetLabel()).toBe('Ruta');
+		expect(piece.Width).toBe(3);
+		expect(piece.Appearance.Color.HexColor).toBe('#FF0000');
+		expect(piece.Appearance.Opacity).toBe(1);
+	});
+
+	it('sus límites son los del API', (): void => {
+		expect(BimModelVisualizationPolylinePiece.MAX_DESCRIPTION_LENGTH).toBe(1000);
+		expect(BimModelVisualizationPolylinePiece.MAX_WIDTH).toBe(10);
+		expect(BimModelNamedPoint.MAX_NAME_LENGTH).toBe(100);
+		expect(BimModelNamedPoint.MAX_DESCRIPTION_LENGTH).toBe(1000);
 	});
 
 	it('no tiene punto de enfoque mientras no tiene puntos', (): void => {
@@ -57,7 +67,10 @@ describe('BimModelVisualizationPolylinePiece', (): void => {
 		piece.Points[0].Name = 'Puerta';
 		piece.Points[0].Description = 'Entrada';
 		piece.Description = 'Recorrido';
+		piece.Title = 'Otro título';
+		piece.Width = 7;
 		piece.Appearance.Opacity = 0.5;
+		piece.Appearance.VisibleThroughModel = false;
 
 		const clone: BimModelVisualizationPolylinePiece = piece.Clone() as BimModelVisualizationPolylinePiece;
 
@@ -66,8 +79,12 @@ describe('BimModelVisualizationPolylinePiece', (): void => {
 		clone.Appearance.Color.HexColor = '#00FF00';
 
 		expect(clone.LocalId).toBe(piece.LocalId);
+		expect(clone.Id).toBe(piece.Id);
+		expect(clone.Title).toBe('Otro título');
+		expect(clone.Width).toBe(7);
 		expect(clone.Description).toBe('Recorrido');
 		expect(clone.Appearance.Opacity).toBe(0.5);
+		expect(clone.Appearance.VisibleThroughModel).toBeFalse();
 		expect(piece.Points.length).toBe(2);
 		expect(piece.Points[0].Name).toBe('Puerta');
 		expect(piece.Points[0].Description).toBe('Entrada');

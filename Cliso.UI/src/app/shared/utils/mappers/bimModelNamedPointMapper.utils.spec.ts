@@ -4,7 +4,13 @@ import { BimModelNamedPointMapper } from 'src/app/shared/utils/mappers/bimModelN
 
 describe('BimModelNamedPointMapper', (): void => {
 	it('convierte el DTO a punto con nombre campo a campo', (): void => {
-		const point: BimModelNamedPoint = BimModelNamedPointMapper.ToModel({ description: 'Entrada', name: 'Puerta', x: 1, y: 2, z: 3 });
+		const point: BimModelNamedPoint = BimModelNamedPointMapper.ToModel({
+			description: 'Entrada',
+			name: 'Puerta',
+			x: 1,
+			y: 2,
+			z: 3
+		});
 
 		expect(point.Name).toBe('Puerta');
 		expect(point.Description).toBe('Entrada');

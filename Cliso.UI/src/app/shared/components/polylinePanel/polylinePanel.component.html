@@ -23,14 +23,6 @@
 
 	<h4 class="vlp_section">{{ SECTION_APPEARANCE_TEXT }}</h4>
 	<div class="vlp_row">
-		<label class="vlp_color">
-			<span>{{ COLOR_TEXT }}</span>
-			<input class="vlp_color_input" type="color"
-				[appColorReadOnly]="IsReadOnly"
-				[ngModel]="Polyline.Appearance.Color.HexColor"
-				(ngModelChange)="OnColorChanged($event)"
-			/>
-		</label>
 		<mat-form-field appearance="outline" subscriptSizing="dynamic">
 			<mat-label>{{ WIDTH_TEXT }}</mat-label>
 			<input matInput type="number"
@@ -43,24 +35,12 @@
 				(ngModelChange)="OnWidthChanged($event)"
 			/>
 		</mat-form-field>
-		<mat-form-field appearance="outline" subscriptSizing="dynamic">
-			<mat-label>{{ OPACITY_TEXT }}</mat-label>
-			<input matInput type="number"
-				[appReadOnly]="IsReadOnly"
-				[max]="MAX_OPACITY_PERCENT"
-				[min]="MIN_OPACITY_PERCENT"
-				[ngModel]="OpacityPercent"
-				[ngModelOptions]="BLUR_OPTIONS"
-				[step]="OPACITY_STEP"
-				(ngModelChange)="OnOpacityChanged($event)"
-			/>
-		</mat-form-field>
 	</div>
-	<mat-slide-toggle
-		[appCheckboxReadOnly]="IsReadOnly"
-		[checked]="Polyline.Appearance.VisibleThroughModel"
-		(change)="OnVisibleThroughModelChanged($event.checked)"
-	>{{ VISIBLE_THROUGH_MODEL_TEXT }}</mat-slide-toggle>
+	<app-visualization-appearance-panel
+		[Appearance]="Polyline.Appearance"
+		[CanEdit]="CanEdit"
+		(changed)="OnAppearanceChanged()"
+	/>
 
 	<h4 class="vlp_section">{{ SECTION_POINTS_TEXT }}</h4>
 	@if (CanEdit) {
@@ -128,7 +108,7 @@
 				<mat-label>{{ POINT_DESCRIPTION_TEXT }}</mat-label>
 				<textarea matInput rows="2"
 					[appReadOnly]="IsReadOnly"
-					[maxlength]="MAX_DESCRIPTION_LENGTH"
+					[maxlength]="MAX_POINT_DESCRIPTION_LENGTH"
 					[ngModel]="SelectedPoint.Description"
 					[ngModelOptions]="BLUR_OPTIONS"
 					(ngModelChange)="OnPointDescriptionChanged($event)"

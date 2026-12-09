@@ -3,6 +3,7 @@ import unittest;
 from pydantic import ValidationError;
 
 from app.adapters.inbound.rest import BIMModelVisualizationMarkerPieceDto;
+from app.domain.models import BIMModelVisualizationMarkerPiece, VisualizationPiece;
 
 
 class TestBIMModelVisualizationMarkerPieceDto(unittest.TestCase):
@@ -66,6 +67,44 @@ class TestBIMModelVisualizationMarkerPieceDto(unittest.TestCase):
 				BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "appearance": {"color": color}});
 		with self.assertRaises(ValidationError):
 			BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "appearance": {"opacity": 1.5}});
+
+	def test_link_accepts_empty_http_and_https(self) -> None:
+		"""El enlace puede estar vacío o empezar por `http://` o `https://` con algo detrás."""
+		for link in ["", "http://a.es", "https://a.es/ruta?x=1"]:
+			dto = BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "link": link});
+
+			self.assertEqual(link, dto.link);
+
+	def test_link_rejects_other_schemes_and_empty_addresses(self) -> None:
+		"""Un enlace con otro esquema, sin nada tras `http://` o con espacios se rechaza."""
+		for link in ["javascript:alert(1)", "ftp://a.es", "http://", "https://", "a.es", "https://a es"]:
+			with self.assertRaises(ValidationError):
+				BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "link": link});
+
+	def test_link_length_limit_is_the_domain_one(self) -> None:
+		"""El enlace admite exactamente `LINK_MAX` caracteres y rechaza uno más."""
+		prefix = "https://";
+		valid_link = prefix + "a" * (BIMModelVisualizationMarkerPiece.LINK_MAX - len(prefix));
+
+		BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "link": valid_link});
+		with self.assertRaises(ValidationError):
+			BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "link": valid_link + "a"});
+
+	def test_description_length_limit_is_the_domain_one(self) -> None:
+		"""La descripción admite exactamente `DESCRIPTION_MAX` caracteres y rechaza uno más."""
+		maximum = BIMModelVisualizationMarkerPiece.DESCRIPTION_MAX;
+
+		BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "description": "a" * maximum});
+		with self.assertRaises(ValidationError):
+			BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "description": "a" * (maximum + 1)});
+
+	def test_title_length_limit_is_the_domain_one(self) -> None:
+		"""El título admite exactamente `TITLE_MAX` caracteres y rechaza uno más."""
+		maximum = VisualizationPiece.TITLE_MAX;
+
+		BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "title": "a" * maximum});
+		with self.assertRaises(ValidationError):
+			BIMModelVisualizationMarkerPieceDto.model_validate({"position": self._POSITION, "title": "a" * (maximum + 1)});
 
 	def test_only_marker_type_is_accepted(self) -> None:
 		"""Un tipo distinto de MARKER se rechaza."""

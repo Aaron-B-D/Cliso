@@ -41,7 +41,15 @@ describe('UserFormValidator', () => {
 		});
 
 		it('exige la contraseña si RequiresPassword es true', () => {
-			const form: UserForm = new UserForm('alias', 'Nombre', 'Apellidos', UserRole.ADMIN, true, STRING_UNDEFINED, STRING_UNDEFINED);
+			const form: UserForm = new UserForm(
+				'alias',
+				'Nombre',
+				'Apellidos',
+				UserRole.ADMIN,
+				true,
+				STRING_UNDEFINED,
+				STRING_UNDEFINED
+			);
 
 			const result: ValidationResult = validator.Validate(form);
 

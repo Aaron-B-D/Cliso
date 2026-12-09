@@ -479,7 +479,10 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 
 			// Se pregunta primero para que un clic sin querer no cierre el editor; si hay cambios sin guardar, después se pregunta por ellos
 			if (
-				(await this._Confirm.Show(StringUtils.Format(this._SHOW_IN_HOME_CONFIRM_TEXT, [model.Name]), ConfirmDialogType.QUESTION)) &&
+				(await this._Confirm.Show(
+					StringUtils.Format(this._SHOW_IN_HOME_CONFIRM_TEXT, [model.Name]),
+					ConfirmDialogType.QUESTION
+				)) &&
 				(await this.confirmDiscard())
 			) {
 				this._DialogRef.close({ Action: EditorCloseAction.SHOW_IN_HOME, Id: model.Id });
@@ -675,7 +678,11 @@ export class BimModelEditorComponent implements OnDestroy, OnInit {
 				// El modelo ya está creado o modificado: solo ha fallado el fichero, y se puede reintentar al guardar de nuevo
 				const isTooLarge: boolean = error instanceof HttpErrorResponse && error.status === HttpStatusCode.PayloadTooLarge;
 
-				this._Notification.SendApiError(error, isTooLarge ? this._UPLOAD_TOO_LARGE_TEXT : this._UPLOAD_ERROR_TEXT, NotificationLevel.DANGER);
+				this._Notification.SendApiError(
+					error,
+					isTooLarge ? this._UPLOAD_TOO_LARGE_TEXT : this._UPLOAD_ERROR_TEXT,
+					NotificationLevel.DANGER
+				);
 				this.refreshDetail();
 			} else {
 				this._Notification.SendApiError(error, this._SAVE_ERROR_TEXT, NotificationLevel.DANGER);

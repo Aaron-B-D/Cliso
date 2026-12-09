@@ -57,7 +57,10 @@ export class RequestUtils {
 		const result$: Observable<TryGetResult<T>> = request$.pipe(
 			takeUntil(canceller.GetToken()),
 			tap((event: HttpEvent<T>): void => {
-				if ((event.type === HttpEventType.UploadProgress || event.type === HttpEventType.DownloadProgress) && !CheckUtils.IsUndefined(event.total)) {
+				if (
+					(event.type === HttpEventType.UploadProgress || event.type === HttpEventType.DownloadProgress) &&
+					!CheckUtils.IsUndefined(event.total)
+				) {
 					const percent: number = Math.round((event.loaded / event.total) * RequestUtils._MAX_PERCENT);
 					const now: number = Date.now();
 

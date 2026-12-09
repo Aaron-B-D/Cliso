@@ -510,6 +510,15 @@ export type LanguageBase = {
 	/** Regla rota: un campo obligatorio vacío; con el nombre del campo en `{0}` (validadores). */
 	VALIDATION_REQUIRED: string;
 
+	/** Etiqueta del color de una pieza (VisualizationAppearancePanel). */
+	VAP_COLOR: string;
+
+	/** Etiqueta de la opacidad de una pieza, en porcentaje (VisualizationAppearancePanel). */
+	VAP_OPACITY: string;
+
+	/** Interruptor de ver una pieza a través del modelo (VisualizationAppearancePanel). */
+	VAP_VISIBLE_THROUGH_MODEL: string;
+
 	/** Número de errores de un formulario cuando son varios, con el número en `{0}` (ValidationAlert). */
 	VA_COUNT_MANY: string;
 
@@ -561,9 +570,6 @@ export type LanguageBase = {
 	/** Explicación del modo de añadir puntos (VisualizationPolylinePanel). */
 	VLP_ADD_POINTS_TIP: string;
 
-	/** Etiqueta del color de la línea (VisualizationPolylinePanel). */
-	VLP_COLOR: string;
-
 	/** Botón que quita un punto de la línea (VisualizationPolylinePanel). */
 	VLP_DELETE_POINT: string;
 
@@ -581,9 +587,6 @@ export type LanguageBase = {
 
 	/** Texto cuando la multilínea aún no tiene puntos (VisualizationPolylinePanel). */
 	VLP_NO_POINTS: string;
-
-	/** Etiqueta de la opacidad de la línea, en porcentaje (VisualizationPolylinePanel). */
-	VLP_OPACITY: string;
 
 	/** Nombre por defecto de un punto sin nombre propio, con su número en `{0}` (VisualizationPolylinePanel). */
 	VLP_POINT_DEFAULT_NAME: string;
@@ -609,17 +612,11 @@ export type LanguageBase = {
 	/** Etiqueta del título de la multilínea (VisualizationPolylinePanel). */
 	VLP_TITLE: string;
 
-	/** Interruptor de ver la línea a través del modelo (VisualizationPolylinePanel). */
-	VLP_VISIBLE_THROUGH_MODEL: string;
-
 	/** Etiqueta del grosor de la línea (VisualizationPolylinePanel). */
 	VLP_WIDTH: string;
 
 	/** Etiqueta del elemento del modelo al que está anclado un marcador (VisualizationMarkerPanel). */
 	VMP_ANCHOR: string;
-
-	/** Etiqueta del color de un marcador (VisualizationMarkerPanel). */
-	VMP_COLOR: string;
 
 	/** Etiqueta de la descripción de un marcador (VisualizationMarkerPanel). */
 	VMP_DESCRIPTION: string;
@@ -663,9 +660,6 @@ export type LanguageBase = {
 	/** Texto del desplegable de anclaje cuando ningún elemento coincide con lo escrito (VisualizationMarkerPanel). */
 	VMP_NO_RESULTS: string;
 
-	/** Etiqueta de la opacidad de un marcador, en porcentaje (VisualizationMarkerPanel). */
-	VMP_OPACITY: string;
-
 	/** Botón que quita el anclaje de un marcador (VisualizationMarkerPanel). */
 	VMP_RELEASE: string;
 
@@ -704,9 +698,6 @@ export type LanguageBase = {
 
 	/** Opción de escribir el título a la derecha del icono (VisualizationMarkerPanel). */
 	VMP_TITLE_POSITION_RIGHT: string;
-
-	/** Interruptor que deja ver un marcador a través del modelo (VisualizationMarkerPanel). */
-	VMP_VISIBLE_THROUGH_MODEL: string;
 
 	/** Botón que quita la pieza seleccionada (VisualizationPieceDetail). */
 	VPD_DELETE: string;

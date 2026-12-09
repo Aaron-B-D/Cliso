@@ -24,8 +24,8 @@ regiones, una clase por fichero...) **no se aplican aquí**.
   Material ya ofrece (botón, campo, diálogo, menú, pestañas, tarjeta, chip...). Se personaliza con los tokens
   `--mat-sys-*` y los mixins `*-overrides`; **nunca con `::ng-deep` ni sobrescribiendo clases internas (`.mdc-*`)**.
   La tabla "Componentes" de la guía de estilo dice qué componente usar para cada necesidad.
-- **`_components.scss` es provisional** (`.btn`, `.input`, `.card`, `.badge`): no se le añaden clases nuevas; cada
-  una se elimina cuando se sustituye por su componente de Material. Solo se mantienen las utilidades de texto.
+- **`_components.scss` solo lleva utilidades de texto** (`.text-muted`, `.text-small`, `.text-danger`, `.text-success`): las
+  clases provisionales (`.btn`, `.input`, `.card`, `.badge`) ya se eliminaron y no se le añaden clases nuevas.
 - **Dependencias mínimas:** no se añade ninguna librería de UI, CSS ni iconos distinta de Angular Material sin
   consultarlo. Los iconos son SVG en `src/resources/img/icons/` (`IconsUtils.GetUrl(IconName.X)` da la
   ruta; el componente la guarda en una propiedad y la plantilla la pinta con `<img>`); sin librería de iconos ni Google Fonts.
