@@ -32,6 +32,12 @@ server {
 		proxy_set_header Host $host;
 	}
 
+	# Los módulos .mjs (el worker del visor 3D) deben servirse como JavaScript: nginx no conoce esa extensión y los
+	# serviría como application/octet-stream, que el navegador rechaza para los módulos.
+	location ~* \.mjs$ {
+		default_type text/javascript;
+	}
+
 	# Aplicación de una sola página: cualquier ruta desconocida devuelve index.html.
 	location / {
 		try_files $uri $uri/ /index.html;
