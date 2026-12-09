@@ -417,7 +417,7 @@ async function requestReadme($: any): Promise<void> {
 const DOCKER_API = /^(Cliso\.API\/(app\/.*|requirements\.txt)|Cliso\.Docker\/api\/Dockerfile)$/
 const DOCKER_UI = /^(Cliso\.UI\/(src\/.*|public\/.*|package(-lock)?\.json|angular\.json|tsconfig[^/]*\.json)|Cliso\.Docker\/ui\/Dockerfile)$/
 // Lo que el Release copia tal cual (no entra en las imágenes): la plantilla de nginx, el compose de entrega y los instaladores.
-const DOCKER_RELEASE = /^Cliso\.(Docker\/ui\/nginx\.conf\.template|Installer\/(templates\/.*|build-release\.bat))$/
+const DOCKER_RELEASE = /^Cliso\.(Release\/nginx\.conf\.template|Installer\/(templates\/.*|build-release\.bat))$/
 // Parámetros de arranque: si cambian, puede que haya que reflejarlos en los settings.docker*.json y en el compose del Release.
 const DOCKER_CONFIG = /^Cliso\.API\/(settings\.json|app\/config\/.*)$/
 // Máximo de ficheros que se nombran por categoría en el panel.

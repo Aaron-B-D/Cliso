@@ -44,7 +44,8 @@ services:
       - "${UI_PORT:-8080}:80"
     volumes:
       # La imagen de nginx convierte las plantillas de /etc/nginx/templates en /etc/nginx/conf.d, sustituyendo las variables.
-      - ./ui/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
+      # Única plantilla de nginx del repositorio: vive en Cliso.Release porque es lo que se descarga sin clonar el código.
+      - ../Cliso.Release/nginx.conf.template:/etc/nginx/templates/default.conf.template:ro
     restart: unless-stopped
 
   db:

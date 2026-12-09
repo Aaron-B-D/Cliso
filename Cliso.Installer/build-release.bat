@@ -46,8 +46,8 @@ copy /y templates\docker-compose.yml Release\ >nul || exit /b 1
 copy /y templates\cliso.env.example Release\ >nul || exit /b 1
 copy /y templates\install.bat Release\ >nul || exit /b 1
 copy /y templates\install.sh Release\ >nul || exit /b 1
-rem La plantilla de nginx es de Cliso.Docker (una sola fuente); el compose de entrega la monta desde la carpeta del Release.
-copy /y ..\Cliso.Docker\ui\nginx.conf.template Release\ >nul || exit /b 1
+rem La plantilla de nginx es de Cliso.Release (una sola fuente); el compose de entrega la monta desde la carpeta del Release.
+copy /y ..\Cliso.Release\nginx.conf.template Release\ >nul || exit /b 1
 
 rem version.env lo lee el instalador junto con cliso.env: asi la version de las imagenes no depende de la configuracion.
 > Release\version.env echo CLISO_VERSION=%CLISO_VERSION%

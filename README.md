@@ -86,7 +86,7 @@ Como mínimo, la versión entregada incluye:
 | Ficheros de modelos | Gestionados por la propia aplicación |
 | Sesión | Inicio de sesión con nick y contraseña; la sesión vive en la memoria de la API y su token viaja en una cookie `HttpOnly` |
 | Entorno local | Docker Compose (`Cliso.Docker`): nginx sirve la UI y reenvía `/api` a la API; MySQL opcional |
-| Entrega | Imágenes Docker empaquetadas (`Cliso.Installer`), instalables por roles en uno o varios equipos |
+| Entrega | Imágenes Docker descargables de ghcr.io sin clonar el código (`Cliso.Release`, publicadas por un workflow de GitHub Actions) o empaquetadas para instalar sin internet (`Cliso.Installer`), por roles en uno o varios equipos |
 | Estado del servidor | `GET /health` público de la API (comprobaciones ligeras, con caché) y un punto de color en la barra lateral del front |
 | Herramientas | Windows 10, Visual Studio Code, GitHub, Trello |
 
@@ -97,6 +97,8 @@ Proyecto/
 ├── .ai/           # Directrices de trabajo con el asistente (comunes, back, front y académicas)
 ├── .claude/       # Skills del asistente (cliso-mensaje-commit y cliso-revisar-tarea) y plugin cliso-tracker (panel de progreso, cambios pendientes del README y control de Docker)
 ├── .claude-plugin/  # marketplace.json: registra el plugin cliso-tracker
+├── .github/
+│   └── workflows/docker.yml  # Al subir un tag vX.Y.Z, construye las imágenes de la API y la UI y las publica en ghcr.io
 ├── Cliso.API/     # API REST (FastAPI)
 │   ├── app/       # Código de la aplicación (ver "Arquitectura hexagonal del back")
 │   ├── tests/     # Tests (`unittest`), con la misma estructura que `app/`, y sus dobles (fakes), constructores y ayudas
@@ -109,16 +111,22 @@ Proyecto/
 │       └── styles/       # Tokens de diseño, breakpoints, rejilla, tema de Material, base, utilidades de texto y estilos de las directivas
 ├── Cliso.Docker/  # Entorno local con Docker Compose (ver "Con Docker")
 │   ├── api/       # Dockerfile de la API y sus settings (SQLite y MySQL)
-│   ├── ui/        # Dockerfile de la UI (Node compila, nginx sirve) y nginx.conf.template (plantilla de nginx, con la API a la que reenvía como variable)
+│   ├── ui/        # Dockerfile de la UI (Node compila, nginx sirve); la plantilla de nginx está en Cliso.Release
 │   ├── docker-compose.yml  # Servicios api, ui y db (MySQL, con perfil opcional)
 │   ├── .env.example        # Puertos y contraseña de MySQL (se copia a .env, que no se sube a git)
 │   ├── cliso-docker.bat    # Arranca y detiene servicios sueltos (lo usa el panel de Cliso)
 │   └── README.md           # Detalle de uso
+├── Cliso.Release/  # Ejecutar Cliso sin clonar el código: descarga las imágenes de ghcr.io (ver "Sin clonar el código")
+│   ├── docker-compose.yml  # Roles ui, api y db con las imágenes ghcr.io/aaron-b-d/cliso-api y cliso-ui
+│   ├── cliso.env.example   # Configuración de ejemplo (se copia a cliso.env)
+│   ├── nginx.conf.template # Plantilla de nginx, con la API a la que reenvía como variable (única copia: la usan también Cliso.Docker y Cliso.Installer)
+│   └── README.md           # Guía de uso
 ├── Cliso.Installer/  # Entrega por imágenes Docker (ver "Instalación con imágenes (Release)")
 │   ├── build-release.bat   # Construye las imágenes y genera la carpeta Release\ (no se sube a git)
 │   ├── run-release.bat     # Controla los servicios del Release en local (lo usa el panel de Cliso)
 │   └── templates/          # Lo que se copia al Release: docker-compose.yml, cliso.env.example, install.bat e install.sh
 ├── Documentation/ # Documentación del proyecto
+│   ├── Academic/  # Memoria (V0, V1, V2 y PDF), requisitos, diagrama de Gantt (Planificación) y presentación de la defensa (Defensa)
 │   ├── Database/  # Diseño de la base de datos: diagrama UML .drawio
 │   ├── Deploy/    # Guía de instalación rápida de las imágenes Docker
 │   └── UI/        # Diseño de la interfaz: guía de estilo y diagramas .drawio
@@ -990,9 +998,29 @@ puede alcanzar desde otros equipos de la red.
 
 El detalle de uso está en `Cliso.Docker/README.md`.
 
-La configuración de nginx es una plantilla (`Cliso.Docker/ui/nginx.conf.template`) que `docker-compose.yml` monta en la
+La configuración de nginx es una plantilla (`Cliso.Release/nginx.conf.template`, la misma que usa la entrega) que `docker-compose.yml` monta en la
 imagen: al arrancar, nginx sustituye `API_UPSTREAM` (por defecto `api:8000`, el servicio de este compose; si la API está en
 otro equipo, su IP y puerto) y resuelve la dirección de la API en cada petición, así que la web puede arrancar sin la API.
+
+### Sin clonar el código (`Cliso.Release`)
+
+Para ejecutar Cliso en cualquier equipo con Docker (Compose 2.23.1 o superior) sin el código ni compilar nada. Bastan los
+tres ficheros de `Cliso.Release` en una carpeta (`docker-compose.yml`, `nginx.conf.template` y `cliso.env.example`, este
+último copiado a `cliso.env`); después:
+
+```
+docker compose --env-file cliso.env up -d
+```
+
+Docker descarga `ghcr.io/aaron-b-d/cliso-api` y `cliso-ui` (la versión sale de `CLISO_VERSION`, por defecto `latest`) y
+la aplicación queda en <http://localhost:8080>. Los roles (web, API, MySQL) se eligen con `COMPOSE_PROFILES` en `cliso.env`,
+como en la instalación con `.tar` de abajo. La guía completa (modos, variables, comandos y problemas frecuentes) está en
+`Cliso.Release/README.md`.
+
+Las imágenes las publica el workflow `.github/workflows/docker.yml` al subir un tag de versión (`git tag v1.0.0` y
+`git push origin v1.0.0`): construye la API y la UI con los Dockerfile de `Cliso.Docker` para `linux/amd64` y `linux/arm64` y
+las sube a ghcr.io con la etiqueta de la versión y `latest` (un prerrelease como `v1.1.0-rc1` no mueve `latest`). Los paquetes
+deben ser públicos para poder descargarlos sin iniciar sesión.
 
 ### Instalación con imágenes (Release, `Cliso.Installer`)
 
@@ -1012,7 +1040,8 @@ datos) pueden ir en el mismo equipo o en equipos distintos:
 
 Sin `--real` la base de datos es la demo (se rehace en cada arranque); con ella, la real, que se conserva.
 `run-release.bat <acción>` (y el panel de Cliso) controla en local los servicios del Release con valores de desarrollo.
-Limitaciones: las imágenes son de una sola arquitectura de CPU (la del equipo que las genera) y la comunicación entre
+Limitaciones: las imágenes de los `.tar` son de una sola arquitectura de CPU (la del equipo que las genera; las de ghcr.io
+sí son multiarquitectura) y la comunicación entre
 equipos va en HTTP sin cifrar. Los pasos detallados están en
 [`Documentation/Deploy/[Guía] Cliso - Instalación rápida de imágenes.md`](<Documentation/Deploy/[Guía] Cliso - Instalación rápida de imágenes.md>).
 
@@ -1520,6 +1549,7 @@ parámetros, usuarios y visualizaciones (ver «Estado del front»). Los dos proy
 - [x] Casos de uso y endpoints de visualizaciones, con su primera pieza (marcador) y recuperación ligera o completa (`depth`).
 - [x] Diagrama de base de datos para la memoria.
 - [x] Entorno local con Docker Compose.
+- [ ] Publicar las imágenes en ghcr.io: el workflow y `Cliso.Release` están creados, pero falta publicar la primera versión y probarlo.
 - [x] Autenticación por credenciales y sesión en cookie; en las visualizaciones, ya con propietario y permisos por rol.
 - [x] Permisos por rol en usuarios, modelos BIM, visualizaciones y parámetros de la aplicación.
 - [x] Front: login, Home con visor 3D, gestión de modelos, parámetros, usuarios y editor de visualizaciones.
@@ -1550,11 +1580,14 @@ Las normas completas están en `.ai/` (`directrices.md` común, `directrices-bac
 - **Gestión de tareas**: Trello.
 - **Control de versiones**: GitHub.
 
-El detalle de tareas, tiempos y presupuesto se recoge en la memoria del proyecto (carpeta `Documentation`). En la memoria actual (V1) los apartados de planificación,
-presupuesto y ejecución aún están por completar.
+El detalle de tareas, tiempos y presupuesto se recoge en la memoria del proyecto (`Documentation/Academic/Memoria`). La
+memoria actual (V2, 09/12/2026) tiene completos todos los apartados, con el diagrama de Gantt real
+(`Documentation/Academic/Planificación`) y el diagrama de la base de datos.
 
 ## Control de versiones del documento
 
 | Versión | Fecha | Observaciones |
 |---|---|---|
 | V0 | 23/09/2026 | Se cubren los primeros apartados exigidos para la definición del proyecto. |
+| V1 | 03/11/2026 | Objetivo, descripción, alcance, planificación, medios, presupuesto y ejecución, con el estado del proyecto a 04/11/2026. |
+| V2 | 09/12/2026 | Versión final de la memoria: diagrama de la base de datos, capturas, Gantt real, alcance y ejecución actualizados y grado de cumplimiento de los objetivos. |

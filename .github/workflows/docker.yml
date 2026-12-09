@@ -1,0 +1,63 @@
+# Publica las imágenes de Cliso (API y UI) en GitHub Container Registry al subir un tag de versión (por ejemplo v1.0.0).
+# Son las que descarga Cliso.Release. Se construyen con los mismos Dockerfile que usa Cliso.Docker.
+#
+# Publicar una versión:   git tag v1.0.0   y   git push origin v1.0.0
+# Resultado:              ghcr.io/aaron-b-d/cliso-api:1.0.0 (y :latest)   y   ghcr.io/aaron-b-d/cliso-ui:1.0.0 (y :latest)
+
+name: Publicar imágenes Docker
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+  # Necesario para subir a ghcr.io con el GITHUB_TOKEN del propio workflow (no hay que guardar contraseñas).
+  packages: write
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - nombre: cliso-api
+            contexto: Cliso.API
+            dockerfile: Cliso.Docker/api/Dockerfile
+          - nombre: cliso-ui
+            contexto: Cliso.UI
+            dockerfile: Cliso.Docker/ui/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      # QEMU y Buildx permiten construir también para ARM (Mac con chip Apple, servidores ARM) desde un runner amd64.
+      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-buildx-action@v3
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Etiquetas: la versión del tag sin la «v» (v1.0.0 -> 1.0.0) y latest. Un prerrelease (v1.1.0-rc1) no mueve latest.
+      # La acción pone el nombre de la imagen en minúsculas.
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ghcr.io/${{ github.repository_owner }}/${{ matrix.nombre }}
+          tags: |
+            type=semver,pattern={{version}}
+            type=raw,value=latest,enable=${{ !contains(github.ref_name, '-') }}
+
+      - uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.contexto }}
+          file: ${{ matrix.dockerfile }}
+          platforms: linux/amd64,linux/arm64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          # Caché de capas de GitHub Actions (una por imagen): acelera las siguientes ejecuciones, sobre todo el build de ARM.
+          cache-from: type=gha,scope=${{ matrix.nombre }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.nombre }}

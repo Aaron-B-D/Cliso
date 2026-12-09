@@ -12,4 +12,5 @@ RUN npx ng build
 
 FROM nginx:${NGINX_VERSION}-alpine
 COPY --from=build /src/dist/Cliso.UI/browser /usr/share/nginx/html
-# nginx.conf.template queda fuera del contexto de construcción: docker-compose.yml lo monta en /etc/nginx/templates/.
+# La plantilla de nginx (Cliso.Release/nginx.conf.template) queda fuera del contexto de construcción:
+# docker-compose.yml la monta en /etc/nginx/templates/.

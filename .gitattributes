@@ -6,3 +6,5 @@ Cliso.Docker/*.bat text eol=crlf
 Cliso.Installer/** text eol=lf
 Cliso.Installer/*.bat text eol=crlf
 Cliso.Installer/templates/*.bat text eol=crlf
+# Cliso.Release: el compose y la plantilla de nginx se montan en contenedores Linux.
+Cliso.Release/** text eol=lf
