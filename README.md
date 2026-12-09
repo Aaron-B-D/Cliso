@@ -126,9 +126,10 @@ Proyecto/
 │   ├── run-release.bat     # Controla los servicios del Release en local (lo usa el panel de Cliso)
 │   └── templates/          # Lo que se copia al Release: docker-compose.yml, cliso.env.example, install.bat e install.sh
 ├── Documentation/ # Documentación del proyecto
-│   ├── Academic/  # Memoria (V0, V1, V2 y PDF), requisitos, diagrama de Gantt (Planificación) y presentación de la defensa (Defensa)
 │   ├── Database/  # Diseño de la base de datos: diagrama UML .drawio
 │   ├── Deploy/    # Guía de instalación rápida de las imágenes Docker
+│   ├── Memoria/   # Memoria del proyecto (versión final V2, en PDF)
+│   ├── Planificación/ # Diagrama de Gantt (.drawio)
 │   └── UI/        # Diseño de la interfaz: guía de estilo y diagramas .drawio
 └── README.md
 ```
@@ -1549,7 +1550,7 @@ parámetros, usuarios y visualizaciones (ver «Estado del front»). Los dos proy
 - [x] Casos de uso y endpoints de visualizaciones, con su primera pieza (marcador) y recuperación ligera o completa (`depth`).
 - [x] Diagrama de base de datos para la memoria.
 - [x] Entorno local con Docker Compose.
-- [ ] Publicar las imágenes en ghcr.io: el workflow y `Cliso.Release` están creados, pero falta publicar la primera versión y probarlo.
+- [x] Publicar las imágenes en ghcr.io (workflow de GitHub Actions) y ejecutar Cliso sin clonar el código con `Cliso.Release`.
 - [x] Autenticación por credenciales y sesión en cookie; en las visualizaciones, ya con propietario y permisos por rol.
 - [x] Permisos por rol en usuarios, modelos BIM, visualizaciones y parámetros de la aplicación.
 - [x] Front: login, Home con visor 3D, gestión de modelos, parámetros, usuarios y editor de visualizaciones.
@@ -1580,9 +1581,9 @@ Las normas completas están en `.ai/` (`directrices.md` común, `directrices-bac
 - **Gestión de tareas**: Trello.
 - **Control de versiones**: GitHub.
 
-El detalle de tareas, tiempos y presupuesto se recoge en la memoria del proyecto (`Documentation/Academic/Memoria`). La
+El detalle de tareas, tiempos y presupuesto se recoge en la memoria del proyecto (`Documentation/Memoria`). La
 memoria actual (V2, 09/12/2026) tiene completos todos los apartados, con el diagrama de Gantt real
-(`Documentation/Academic/Planificación`) y el diagrama de la base de datos.
+(`Documentation/Planificación`) y el diagrama de la base de datos.
 
 ## Control de versiones del documento
 

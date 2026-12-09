@@ -148,7 +148,7 @@ const DEFS: Def[] = [
     (await c.grep(API_PY, /login/i)) || (await c.grep(UI_SRC, /login/i)) },
   { block: 'acad', label: 'Cookies', test: async c =>
     (await c.grep(API_PY, /set_cookie|Cookie\(/)) || (await c.grep(UI_SRC, /document\.cookie|CookieService/)) },
-  { block: 'acad', label: 'Sesiones', test: c => c.grep(API_PY, /SessionMiddleware|session_id|jwt|Authorization/i) },
+  { block: 'acad', label: 'Sesiones', test: c => c.grep(API_PY, /SessionMiddleware|SessionDependency|session_id|jwt|Authorization/i) },
   { block: 'acad', label: 'Cifrado/hash de contraseñas', test: c => c.grep(API_PY, HASH) },
   { block: 'acad', label: 'Validación de datos en el servidor', test: c =>
     c.grep(/^Cliso\.API\/app\/.*dto.*\.py$/i, /BaseModel|Field\(|field_validator/) },
